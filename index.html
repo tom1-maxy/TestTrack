@@ -215,6 +215,9 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .stat.tap{cursor:pointer}.stat.tap:active{opacity:.7}
 .sbody .btn.small{min-height:30px;padding:0 12px;font-size:14px}
 /* v4: Gesundheit, Scanner */
+.bk-card{display:flex;gap:12px;margin-top:10px;padding:14px 16px;border-radius:14px;background:rgba(100,210,255,.1);border:.5px solid rgba(100,210,255,.3);color:#64d2ff}
+.bk-card>svg{width:24px;height:24px;flex:none;margin-top:2px}.bk-card b{display:block;color:var(--l1);font-size:16px}.bk-card span{display:block;font-size:13px;color:var(--l2);margin-top:2px}
+.bk-a{display:flex;gap:8px;margin-top:10px}
 .waste-b{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .waste-b button{display:flex;align-items:center;gap:6px;border:0;background:var(--bg3);color:var(--orange);border-radius:99px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer}
 .waste-b svg{width:15px;height:15px}
@@ -343,6 +346,7 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 @keyframes drawL{to{stroke-dashoffset:0}}@keyframes fadeI{to{opacity:1}}
 /* Ersteinrichtung */
 #onb{position:fixed;inset:0;z-index:90;background:radial-gradient(120% 70% at 50% 0%,#14243a 0%,#000 60%);overflow:auto;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 30px) 22px calc(env(safe-area-inset-bottom) + 30px)}
+.onb-imp{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;color:var(--tint);font-size:15px;cursor:pointer}.onb-imp svg{width:18px;height:18px}
 #onb.out{animation:onbOut .55s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes onbOut{to{opacity:0;transform:scale(1.06)}}
 .onb-in{width:100%;max-width:420px}
@@ -556,7 +560,7 @@ function stockDesc(it){const f=it.form,pu=fmt(it.perUnit||0);
   if(f==='a-syringe')return[it.syrMl?fmt(it.syrMl)+' ml':'',it.gauge?it.gauge+'G':'',it.nmm?fmt(it.nmm)+' mm':'',pu+' Stk./Packung'].filter(Boolean).join(' · ');
   if(f==='a-needle')return[it.gauge?it.gauge+'G':'',it.nmm?fmt(it.nmm)+' mm':'',pu+' Stk./Packung'].filter(Boolean).join(' · ');
   return`${pu} ${uLabel(it.contentUnit,2)} pro ${it.container}`}
-function restTxt(it){if(!(it.perUnit>0))return'';const c=it.qty*it.perUnit;return`${fmt(r2(c))} ${uLabel(it.contentUnit,c)} übrig${it.form==='vial'&&it.conc?' · '+fmt(Math.round(c*it.conc))+' mg':''}`}
+function restTxt(it){if(!(it.perUnit>0))return'';const c=it.qty*it.perUnit;return`${fmt(r2(c))} ${uLabel(it.contentUnit,c)} übrig${it.form==='vial'&&it.conc?' · '+fmt(it.conc)+' mg/ml':''}`}
 const unitOpts=sel=>UNITS.map(u=>`<option value="${u}" ${u===sel?'selected':''}>${uLabel(u,2)}</option>`).join('');
 const MAC=[['kcal','Kalorien','kcal'],['protein','Protein','g'],['fat','Fett','g'],['carbs','Kohlenhydrate','g'],['fiber','Ballaststoffe','g']];
 const MCOL={kcal:'var(--c-k)',protein:'var(--c-p)',fat:'var(--c-f)',carbs:'var(--c-c)',fiber:'#7fd6a1'};
@@ -929,7 +933,9 @@ function showOnboarding(fresh){
     <p class="onb-sub">Training, Ernährung, Supplements und Fortschritt – alles beisammen. Richte kurz dein Profil ein.</p>
     <div class="fgroup"><label>Grösse<input id="o-h" inputmode="decimal" placeholder="cm"></label><label>Gewicht<input id="o-w" inputmode="decimal" placeholder="kg"></label><label>Geburtsdatum<input type="date" id="o-b" value="2005-01-01"></label></div>
     ${fresh?`<div class="seg" id="o-mode" data-v="empty" style="margin-top:18px"><button class="on" data-act="o-mode" data-v="empty">Leer starten</button><button data-act="o-mode" data-v="demo">Mit Beispieldaten</button></div>`:''}
-    <button class="btn primary full" data-act="o-go">Los geht's</button><p class="onb-note">Deine Daten bleiben ausschliesslich auf diesem iPhone.</p></div>`;
+    <button class="btn primary full" data-act="o-go">Los geht's</button>
+    <label class="onb-imp">${ico('download')}Ich habe eine Sicherung – Daten laden<input type="file" accept=".json,application/json" id="f-import" class="vh"></label>
+    <p class="onb-note">Deine Daten bleiben ausschliesslich auf diesem iPhone.</p></div>`;
   document.body.appendChild(o);document.body.classList.add('onb-open');
 }
 function finishOnboarding(){
@@ -1269,6 +1275,8 @@ function renderHome(){
   ${weighDue().due?`<button class="due-card" style="margin-top:10px" data-act="weight-edit">${ico('scale')}<div class="f1"><b>${weighDue().today?'Heute ist Wiegetag':'Wiegetag verpasst'}</b><span>Tippe hier, um dein Gewicht einzutragen.</span></div>${CHEV}</button>`:''}
   ${empty.length||low.length?`<div class="warn-card"><div class="wc-h">${ico('box')}<div class="f1"><b>Bitte nachbestellen</b><span>${empty.length+low.length===1?'Ein Artikel wird':(empty.length+low.length)+' Artikel werden'} knapp</span></div></div>
     ${[...empty,...low].map(it=>`<button class="wc-row" data-act="restock" data-id="${it.id}">${thumb(it,34)}<div class="f1"><b>${esc(it.name)}</b><span class="${it.qty<=0?'red':''}">${it.qty<=0?'Leer – sofort bestellen':leftTxt(it)}</span></div><span class="wc-b">Nachfüllen</span></button>`).join('')}</div>`:''}
+  ${backupDue()?`<div class="bk-card">${ico('download')}<div class="f1"><b>Zeit für eine Sicherung</b><span>${S.lastBackup?'Letzte Sicherung vor '+Math.round((sod(new Date())-parse(S.lastBackup))/864e5)+' Tagen':'Du hast deine Daten noch nie gesichert'}. Speichere sie z.B. in iCloud Drive.</span>
+    <div class="bk-a"><button class="btn small primary" data-act="export">Jetzt sichern</button><button class="btn small ghost" data-act="backup-later">Später</button></div></div></div>`:''}
   <div class="today">
     <button class="td" data-act="supp-today"><div class="td-r">${ring(dueN?done/dueN:0,62,6,'var(--tint)','hs')}<div class="td-v">${done}<small>/${dueN}</small></div></div><b>Supplements</b><span>eingenommen</span></button>
     <button class="td" data-act="h-open" data-k="water"><div class="td-r">${ring(S.health.waterGoal?(dayAgg('water',ts)||0)/S.health.waterGoal:0,62,6,'#64d2ff','hw')}<div class="td-v">${fr((dayAgg('water',ts)||0)/1000,1)}<small>l</small></div></div><b>Wasser</b><span>von ${fr(S.health.waterGoal/1000,1)} l</span></button>
@@ -1509,7 +1517,7 @@ async function shareFile(bytes,name,type){
 }
 
 /* ---------- Erinnerungen (iPhone-Kalender, .ics) ---------- */
-const NDEF={weight:true,weightTime:'08:00',intake:true,lead:0,off:{},eve:true,eveTime:'20:00',stock:true,stockDays:7,warnUses:10,stockTime:'09:00',bp:false,bpTime:'07:30',train:false,trainTime:'17:00'};
+const NDEF={backup:true,backupTime:'19:00',weight:true,weightTime:'08:00',intake:true,lead:0,off:{},eve:true,eveTime:'20:00',stock:true,stockDays:7,warnUses:10,stockTime:'09:00',bp:false,bpTime:'07:30',train:false,trainTime:'17:00'};
 const N=()=>Object.assign({},NDEF,S.notif||{});
 const BYD=['MO','TU','WE','TH','FR','SA','SU'];
 const icsDT=(d,t)=>iso(d).replace(/-/g,'')+'T'+t.replace(':','')+'00';
@@ -1560,6 +1568,8 @@ function buildIcs(){
     push(vevent(`tt-mv-${m.occ.replace(/[@:]/g,'')}-${m.from}@testtrack`,at(parse(m.to),m.time),5,(it.kind==='Medizin'?'💉 ':'💊 ')+it.name+' (verschoben)',`Verschoben vom ${dmy(m.from)}.`,'',+n.lead))});
   if(n.weight){const t0=sod(new Date()),sat=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+((5-wd(t0)+7)%7));let st=at(sat,n.weightTime);if(st<now)st=at(new Date(sat.getFullYear(),sat.getMonth(),sat.getDate()+7),n.weightTime);
     push(vevent('tt-weight@testtrack',st,5,'⚖️ Wiegetag','Trag dein aktuelles Gewicht in TestTrack ein.','RRULE:FREQ=WEEKLY;BYDAY=SA',0))}
+  if(n.backup){const L=new Date(today.getFullYear(),today.getMonth()+1,0);let st=at(L,n.backupTime);if(st<now)st=at(new Date(today.getFullYear(),today.getMonth()+2,0),n.backupTime);
+    push(vevent('tt-backup@testtrack',st,5,'💾 TestTrack sichern','Öffne TestTrack → Einstellungen → «Daten sichern» und speichere die Datei in iCloud Drive.','RRULE:FREQ=MONTHLY;BYMONTHDAY=-1',0))}
   if(n.bp){let st=at(today,n.bpTime);if(st<now)st=at(new Date(today.getFullYear(),today.getMonth(),today.getDate()+1),n.bpTime);push(vevent('tt-bp@testtrack',st,5,'❤️ Blutdruck messen','Messung in TestTrack eintragen.','RRULE:FREQ=DAILY',0))}
   if(n.train){const days=S.training.map((t,i)=>t.rest?-1:i).filter(i=>i>=0);if(days.length){const s={repeat:'weekly',days,start:null,end:null};const f=firstOcc(s,today);
     push(vevent('tt-train@testtrack',at(f,n.trainTime),60,'🏋️ Training heute','Dein Trainingsplan in TestTrack.',rrule(s),0))}}
@@ -1569,11 +1579,14 @@ function buildIcs(){
 function readNotif(){const n=N();
   n.intake=$('#n-intake').checked;n.lead=+$('#n-lead').value;n.eve=$('#n-eve').checked;n.eveTime=$('#n-evet').value||'20:00';
   n.stock=$('#n-stock').checked;n.stockDays=Math.max(0,Math.round(num($('#n-sdays').value)));n.warnUses=Math.max(0,Math.round(num($('#n-wuses').value)));n.stockTime=$('#n-stime').value||'09:00';
-  n.weight=$('#n-wt').checked;n.weightTime=$('#n-wtt').value||'08:00';n.bp=$('#n-bp').checked;n.bpTime=$('#n-bpt').value||'07:30';n.train=$('#n-train').checked;n.trainTime=$('#n-trt').value||'17:00';
+  n.backup=$('#n-bk').checked;n.backupTime=$('#n-bkt').value||'19:00';n.weight=$('#n-wt').checked;n.weightTime=$('#n-wtt').value||'08:00';n.bp=$('#n-bp').checked;n.bpTime=$('#n-bpt').value||'07:30';n.train=$('#n-train').checked;n.trainTime=$('#n-trt').value||'17:00';
   n.off={};$$('.n-sch').forEach(x=>{if(!x.checked)n.off[x.dataset.id]=true});S.notif=n}
 const tog=(id,txt,on,cls='',data='')=>`<label class="row-toggle"><span>${txt}</span><input type="checkbox" id="${id}" class="${cls}" ${data} ${on?'checked':''}></label>`;
 
 /* ---------- Einstellungen ---------- */
+function backupDue(){const t=iso(new Date());if(S.backupSnooze&&S.backupSnooze>t)return false;
+  const has=S.stock.length||Object.keys(S.log||{}).length||Object.keys(S.eat||{}).length;if(!has)return false;
+  const ref=S.lastBackup||S.created||t;return(sod(new Date())-parse(ref))/864e5>=(S.lastBackup?28:3)}
 function renderSettings(){
   $('#settings').innerHTML=`${pageHead('Einstellungen','',true)}
   <div class="list">
@@ -1582,10 +1595,13 @@ function renderSettings(){
     <div class="row tap" data-act="splash-toggle">${sq('pill','var(--gray)')}<div class="rc"><span class="rt f1">Startbildschirm-Animation</span><span class="tv2">${S.splash===false?'Aus':'An'}</span></div></div>
     <div class="row tap" data-act="edit-start">${sq('calendar','var(--tint)')}<div class="rc"><span class="rt f1">Trainingsstart</span><span class="tv2">${dmy(S.startDate)}</span>${CHEV}</div></div>
     <div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><span class="rt f1">Erinnerungen</span>${CHEV}</div></div>
-    <div class="row tap" data-act="export">${sq('share','var(--blue)')}<div class="rc"><span class="rt f1">Backup exportieren</span>${CHEV}</div></div>
-    <label class="row tap">${sq('download','var(--cyan)')}<div class="rc"><span class="rt f1">Backup importieren</span>${CHEV}</div><input type="file" accept=".json,application/json" id="f-import" class="vh"></label>
   </div>
-  <div class="sf">Alle Daten sind nur lokal auf diesem iPhone gespeichert. Mach ab und zu ein Backup – z.B. vor einem Handywechsel.</div>
+  <div class="sh"><span>Daten & Sicherung</span></div>
+  <div class="list">
+    <div class="row tap" data-act="export">${sq('share','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Daten sichern</div><div class="rs">${S.lastBackup?'Letzte Sicherung: '+dmy(S.lastBackup):'Noch nie gesichert'}</div></div>${CHEV}</div></div>
+    <label class="row tap">${sq('download','var(--cyan)')}<div class="rc"><div class="f1"><div class="rt">Sicherung laden</div><div class="rs">Daten aus einer Sicherungsdatei wiederherstellen</div></div>${CHEV}</div><input type="file" accept=".json,application/json" id="f-import" class="vh"></label>
+  </div>
+  <div class="sf">Deine Daten sind nur auf diesem iPhone gespeichert. Sichere sie regelmässig, z.B. in iCloud Drive («In Dateien sichern»). TestTrack erinnert dich alle 4 Wochen daran.</div>
   <div class="list" style="margin-top:24px"><div class="row tap danger" data-act="reset"><div class="rc"><span class="rt">Alles löschen & leer starten</span></div></div></div>
   <p class="foot">TestTrack 3.0 · funktioniert offline</p>`;
 }
@@ -2032,6 +2048,7 @@ const A={
   'goals-save':()=>{const g={train:{},rest:{}};['train','rest'].forEach(t=>MAC.forEach(([k])=>{const v=$(`#g-${t}-${k}`).value.trim();if(v)g[t][k]=Math.round(num(v))}));S.goals=g;closeSheet();save()},
   'goals-reset':()=>{S.goals={};closeSheet();save()},
   'plan-view':b=>{planView=b.dataset.v===dayType()?null:b.dataset.v;renderMeals();runAnims($('#meals'))},
+  'backup-later':()=>{S.backupSnooze=addDays(iso(new Date()),3);save()},
   /* Konto */
   konto:()=>{openSheet('Konto',kontoHtml('all'));runAnims($('#sheet-c'))},
   used:()=>{openSheet('Verbraucht',kontoHtml('used'));runAnims($('#sheet-c'))},
@@ -2052,6 +2069,9 @@ const A={
     <label>Warnen ab … Injektionen / Einnahmen<input id="n-wuses" inputmode="numeric" value="${n.warnUses}"></label>
     <label>Warnen ab … Tagen<input id="n-sdays" inputmode="numeric" value="${n.stockDays}"></label>
     <label>Um<input type="time" id="n-stime" value="${n.stockTime}"></label>
+    <div class="lbl">Sicherung</div>
+    ${tog('n-bk','Am Monatsende ans Sichern erinnern',n.backup)}
+    <label>Um<input type="time" id="n-bkt" value="${n.backupTime}"></label>
     <div class="lbl">Gewicht</div>
     ${tog('n-wt','Samstags ans Wiegen erinnern',n.weight)}
     <label>Um<input type="time" id="n-wtt" value="${n.weightTime}"></label>
@@ -2068,7 +2088,7 @@ const A={
   ics:()=>{readNotif();save();const r=buildIcs();if(!r.count){alert('Es sind keine Erinnerungen eingeschaltet.');return}
     shareFile(new TextEncoder().encode(r.text),'TestTrack-Erinnerungen.ics','text/calendar')},
   /* Backup */
-  export:async()=>{const name=`testtrack-backup-${iso(new Date())}.json`,blob=new Blob([JSON.stringify(S)],{type:'application/json'});
+  export:async()=>{S.lastBackup=iso(new Date());delete S.backupSnooze;save();const name=`TestTrack-Sicherung-${iso(new Date())}.json`,blob=new Blob([JSON.stringify(S)],{type:'application/json'});
     try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'TestTrack Backup'});return}}catch(e){if(e&&e.name==='AbortError')return}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()},
   reset:()=>{if(confirm('Wirklich ALLES löschen? Das kann nicht rückgängig gemacht werden.')){S=emptyState();migrate();save();go('home');showOnboarding(false)}}
@@ -2086,7 +2106,7 @@ document.addEventListener('change',async e=>{
   if(['f-kind','f-form','f-atype'].includes(e.target.id))syncStock();
   if(e.target.id==='f-dunit')doseHint();
   if(e.target.id==='f-img'&&e.target.files[0]){try{pendingImg=await readImg(e.target.files[0]);$('#img-prev').innerHTML=imgPrev(pendingImg,'')}catch(err){alert('Bild konnte nicht gelesen werden.')}}
-  if(e.target.id==='f-import'&&e.target.files[0]){try{const d=JSON.parse(await e.target.files[0].text());if(d.v!==1||!Array.isArray(d.stock))throw 0;if(confirm('Backup laden? Die aktuellen Daten werden ersetzt.')){S=d;migrate();S.profile.onboarded=true;save()}}catch(err){alert('Das ist keine gültige TestTrack-Backup-Datei.')}e.target.value=''}
+  if(e.target.id==='f-import'&&e.target.files[0]){try{const d=JSON.parse(await e.target.files[0].text());if(d.v!==1||!Array.isArray(d.stock))throw 0;if(confirm('Sicherung laden? Die aktuellen Daten auf diesem Gerät werden ersetzt.')){S=d;migrate();S.profile.onboarded=true;save();const o=$('#onb');if(o){o.classList.add('out');document.body.classList.remove('onb-open');setTimeout(()=>o.remove(),600);$$('.page').forEach(p=>p.classList.remove('pre'))}go('home');toast('Sicherung geladen ✓')}}catch(err){alert('Das ist keine gültige TestTrack-Backup-Datei.')}e.target.value=''}
 });
 
 if(DEMO&&!(S.profile&&S.profile.onboarded)){if(FRESH){sampleHistory(S);S.weights=sampleWeights(80)}S.profile=Object.assign(S.profile||{},{height:180,birth:'2000-01-01',onboarded:true});if(!S.weights.length)S.weights=sampleWeights(80)}
