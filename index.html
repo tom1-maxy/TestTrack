@@ -519,6 +519,16 @@ function leftOf(it){const m=it.range||'days',today=iso(new Date());
 const warnAt=(it,l)=>{l=l||leftOf(it);const m=l?l.m:'days';return it.warn>0&&m===(it.range||'days')?it.warn:m==='days'?N().stockDays:N().warnUses};
 function isLow(it){if(!(it.qty>0))return false;const l=leftOf(it);return!!l&&l.n<=warnAt(it,l)}
 const inUse=it=>{const today=iso(new Date());return S.schedule.some(s=>!(s.end&&s.end<today)&&(s.stockId===it.id||accOf(s).some(a=>a.id===it.id)))};
+/* wie viel (in Inhalts-Einheit) eine Einnahme/Injektion verbraucht */
+function perUse(it){const today=iso(new Date());
+  if(it.kind==='Zubehör'){let n=0;S.schedule.forEach(s=>{if(s.end&&s.end<today)return;accOf(s).forEach(a=>{if(a.id===it.id&&!n)n=a.n})});return n||0}
+  const sc=S.schedule.find(s=>s.stockId===it.id&&doseInContent(it,s.dose,s.doseUnit)>0&&!(s.end&&s.end<today));return sc?doseInContent(it,sc.dose,sc.doseUnit):0}
+function adjUnits(it){const u=[],pu=perUse(it),r=(it.range==='doses'||(it.kind!=='Zubehör'&&it.form!=='vial'))?RANGE.doses:RANGE.inj;
+  if(pu>0)u.push(['use',r[1],c=>c/pu,v=>v*pu]);u.push(['c',uLabel(it.contentUnit,2),c=>c,v=>v]);
+  if(it.form==='vial'&&it.conc>0)u.push(['mg','mg',c=>c*it.conc,v=>v/it.conc]);return u}
+function adjPreview(){const it=stockById($('#adj-u').dataset.id),u=adjUnits(it).find(x=>x[0]===$('#adj-u').value),full=Math.max(0,Math.floor(num($('#adj-full').value)||0)),
+  rest=Math.max(0,u[3](num($('#adj-rest').value)||0)),q=full+(it.perUnit>0?rest/it.perUnit:0),tmp={...it,qty:q};
+  $('#adj-prev').textContent=q>0?`Neu: ${fmt(r2(q))} ${cLabel(it.container,q)} · ${leftTxt(tmp)}`:`Neu: leer → kommt in «Verbraucht»`;return q}
 const leftTxt=it=>{const l=leftOf(it);return l?`Reicht noch für ${l.n} ${(RANGE[l.m]||RANGE.days)[l.n===1?0:1]}`:'An Lager'};
 function rangeText(it,dl){const l=leftOf(it);if(l&&l.m!=='days')return`Reicht noch für ${l.n} ${RANGE[l.m][l.n===1?0:1]}`;
   return dl!==null?`Reicht noch ca. ${dl} Tage`:'An Lager'}
@@ -1377,7 +1387,7 @@ function stockHtml(){
       <div class="gauge">${barI('g'+it.id,Math.max(it.qty>0?3:0,lvl*100))}</div>
       <div class="sc-m"><span class="s">${it.qty<=0?'Leer – nachkaufen':rangeText(it,dl)+(isLow(it)?' · bestellen':'')}</span><span>${restTxt(it)}</span></div>
       <div class="sc-m"><span>Total ${chf(it.cost)}</span><span>${up?chf(up)+' / '+it.container:''}</span></div>
-      <div class="sc-a"><button class="btn small ghost" data-act="restock" data-id="${it.id}">${ico('plus')}Nachfüllen</button><button class="btn small gray" data-act="st-edit" data-id="${it.id}">Bearbeiten</button></div></div>`};const main=inStock().filter(x=>x.kind!=='Zubehör'),acc=inStock().filter(x=>x.kind==='Zubehör');
+      <div class="sc-a"><button class="btn small ghost" data-act="restock" data-id="${it.id}">${ico('plus')}Nachfüllen</button><button class="btn small gray" data-act="st-adj" data-id="${it.id}">Bestand</button><button class="btn small gray" data-act="st-edit" data-id="${it.id}">Bearbeiten</button></div></div>`};const main=inStock().filter(x=>x.kind!=='Zubehör'),acc=inStock().filter(x=>x.kind==='Zubehör');
     return (main.length?main.map(card).join(''):listOr('','Noch nichts an Lager.'))+`<div class="sh"><span>Zubehör</span><button class="a" data-act="st-edit" data-kind="Zubehör">Hinzufügen</button></div>`+(acc.length?acc.map(card).join(''):listOr('','Spritzen, Kanülen, Tupfer usw. – wird pro Einnahme automatisch abgezogen.'))})()}
   <div class="list" style="margin-top:12px"><div class="row tap" data-act="used">${sq('folder','var(--indigo)')}<div class="rc"><div class="f1"><div class="rt">Verbraucht</div><div class="rs">${usedUp().length?usedUp().length+' leer · '+chf(sum(usedUp())):'Leere Artikel landen automatisch hier'}</div></div>${usedUp().length?`<span class="badge">${usedUp().length}</span>`:''}${CHEV}</div></div></div>`;
 }
@@ -1690,6 +1700,19 @@ const A={
     const ts=iso(new Date());(S.eat[ts]=S.eat[ts]||[]).push({id:uid(),mealId:b.dataset.meal||null,name:$('#f-ename')?$('#f-ename').value.trim():'',...d});closeSheet();save()},
   'eat-del':b=>{const ts=iso(new Date());S.eat[ts]=eatList(ts).filter(e=>e.id!==b.dataset.id);save()},
   'meal-del':b=>{if(confirm('Mahlzeit löschen?')){S.meals=S.meals.filter(x=>x.id!==b.dataset.id);closeSheet();save()}},
+  'st-adj':b=>{const it=stockById(b.dataset.id),U=adjUnits(it),full=Math.floor(it.qty+1e-9),restC=r2((it.qty-full)*it.perUnit),u0=U[0];
+    openSheet('Bestand anpassen',`<div class="prod-h">${thumb(it,48)}<div class="f1"><div class="rt" style="font-weight:600">${esc(it.name)}</div><div class="rs">Jetzt: ${fmt(r2(it.qty))} ${cLabel(it.container,it.qty)}${restTxt(it)?' · '+restTxt(it):''}</div><div class="rs">${leftTxt(it)}</div></div></div>
+      <div class="lbl">Was ist noch da?</div>
+      <label>Volle ${cLabel(it.container,2)}<input id="adj-full" inputmode="numeric" value="${full}"></label>
+      <label>Angebrochen: noch<input id="adj-rest" inputmode="decimal" value="${fmt(r2(u0[2](restC)))}"></label>
+      <label>Angegeben in<select id="adj-u" data-id="${it.id}" data-prev="${u0[0]}">${U.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>
+      <div class="sf" id="adj-prev" style="margin:-10px 4px 18px;color:var(--tint)"></div>
+      ${it.qty-full>1e-6?`<button class="btn full rm-o" data-act="adj-open-empty" data-id="${it.id}"><b>Angebrochenes ${esc(it.container)} ist leer</b><span>Der Rest darin wird ausgebucht${full?', die '+full+' vollen bleiben':''}.</span></button>`:''}
+      <button class="btn full rm-o danger2" data-act="adj-empty" data-id="${it.id}"><b>Alles aufgebraucht</b><span>Bestand auf 0 – der Artikel kommt in den Ordner «Verbraucht».</span></button>
+      <div class="sheet-actions"><button class="btn primary" data-act="adj-save" data-id="${it.id}">Sichern</button></div>`);adjPreview()},
+  'adj-save':b=>{const it=stockById(b.dataset.id),q=adjPreview();it.qty=+q.toFixed(4);closeSheet();save();toast(q>0?'Bestand angepasst':'Ab in «Verbraucht»')},
+  'adj-open-empty':b=>{const it=stockById(b.dataset.id);it.qty=Math.floor(it.qty+1e-9);closeSheet();save();toast(it.qty>0?'Angebrochenes ausgebucht':'Ab in «Verbraucht»')},
+  'adj-empty':b=>{const it=stockById(b.dataset.id);if(!confirm(`«${it.name}» als aufgebraucht markieren?`))return;it.qty=0;closeSheet();save();toast('Ab in «Verbraucht»')},
   'supp-add':()=>A['st-edit']({dataset:{kind:'Supplement',then:'plan'}}),
   'supp-rm':b=>{const it=stockById(b.dataset.id),ts=iso(new Date()),act=S.schedule.filter(s=>s.stockId===it.id&&!(s.end&&s.end<ts));
     openSheet('Entfernen',`<div class="prod-h">${thumb(it,48)}<div class="f1"><div class="rt" style="font-weight:600">${esc(it.name)}</div><div class="rs">${stockDesc(it)}</div></div></div>
@@ -2032,8 +2055,10 @@ const A={
   reset:()=>{if(confirm('Wirklich ALLES löschen? Das kann nicht rückgängig gemacht werden.')){S=emptyState();migrate();save();go('home');showOnboarding(false)}}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b,e)}});
-document.addEventListener('input',e=>{if(e.target.id==='f-dose'&&$('#dose-hint'))doseHint();if(e.target.id==='p-amt'||e.target.classList.contains('pn'))prodCalc()});
+document.addEventListener('input',e=>{if(e.target.id==='f-dose'&&$('#dose-hint'))doseHint();if(e.target.id==='p-amt'||e.target.classList.contains('pn'))prodCalc();if(e.target.id==='adj-full'||e.target.id==='adj-rest')adjPreview()});
 document.addEventListener('change',async e=>{
+  if(e.target.id==='adj-u'){const el=e.target,it=stockById(el.dataset.id),U=adjUnits(it),from=U.find(x=>x[0]===el.dataset.prev),to=U.find(x=>x[0]===el.value),c=from[3](num($('#adj-rest').value)||0);
+    $('#adj-rest').value=fmt(r2(to[2](c)));el.dataset.prev=el.value;adjPreview()}
   if(e.target.id==='sc-photo'&&e.target.files[0]){const st=$('#sc-st');if(st)st.textContent='Foto wird ausgewertet …';const code=await decodeFile(e.target.files[0]);
     if(code)A.prod({dataset:{code}});else if(st)st.textContent='Kein Barcode erkannt – Foto näher und scharf aufnehmen oder Nummer eingeben.';e.target.value=''}
   if(e.target.id==='f-endmode')syncRep();
