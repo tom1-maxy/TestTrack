@@ -215,6 +215,10 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .stat.tap{cursor:pointer}.stat.tap:active{opacity:.7}
 .sbody .btn.small{min-height:30px;padding:0 12px;font-size:14px}
 /* v4: Gesundheit, Scanner */
+.rm-b{width:30px;height:30px;flex:none;border-radius:50%;border:0;background:rgba(255,69,58,.16);color:var(--red);font-size:22px;font-weight:500;line-height:1;cursor:pointer;margin-right:12px;display:grid;place-items:center;padding:0 0 2px}
+.rm-o{display:flex!important;flex-direction:column;align-items:flex-start!important;text-align:left;gap:3px;padding:14px 16px!important;margin-bottom:10px;background:var(--bg3)!important;color:var(--l1)!important;height:auto;min-height:0!important}
+.rm-o b{font-size:16px}.rm-o span{font-size:13px;color:var(--l2);font-weight:400}
+.rm-o.danger2 b{color:var(--red)}
 .wrow{display:flex;align-items:center;gap:10px;background:var(--bg2);border-radius:14px;padding:12px 12px 12px 14px;margin-top:10px}
 .wrow-m{all:unset;flex:1;display:flex;align-items:center;gap:12px;cursor:pointer;min-width:0}
 .wr-i{width:30px;height:30px;border-radius:8px;background:#64d2ff;display:grid;place-items:center;flex:none}.wr-i svg{width:18px;height:18px;stroke:#003049}
@@ -1320,15 +1324,20 @@ function upcoming(n){
 }
 function renderCal(){
   const now=new Date(),ts=iso(now);
-  let h=`${pageHead('Supplements',calMode==='stock'?phBtn('st-edit','Hinzufügen'):phBtn('sch-edit','Einnahme planen'))}<div class="seg">${[['day','Heute'],['month','Kalender'],['stock','Lager']].map(([v,l])=>`<button class="${calMode===v?'on':''}" data-act="cal-mode" data-m="${v}">${l}</button>`).join('')}</div>`;
+  let h=`${pageHead('Supplements',calMode==='stock'?phBtn('st-edit','Hinzufügen'):phBtn('supp-add','Supplement hinzufügen'))}<div class="seg">${[['day','Heute'],['month','Kalender'],['stock','Lager']].map(([v,l])=>`<button class="${calMode===v?'on':''}" data-act="cal-mode" data-m="${v}">${l}</button>`).join('')}</div>`;
   if(calMode==='stock'){$('#cal').innerHTML=h+stockHtml();return}
   if(calMode==='day'){
     const doses=dosesFor(now),plan=[...S.schedule].filter(s=>stockById(s.stockId)).sort((a,b)=>a.times[0].localeCompare(b.times[0]));
     h+=`<div class="sh"><span>${DAYS[wd(now)]}, ${dmy(ts)}</span><span>${doses.filter(d=>isTaken(ts,d.id)).length} von ${doses.filter(d=>!isSkipped(ts,d.id)).length}</span></div>${checklist(ts,doses,'edit')}
-    <div class="sh"><span>Einnahme-Plan</span></div>
-    <div class="list">${plan.map(s=>{const it=stockById(s.stockId);return`<div class="row tap" data-act="sch-edit" data-id="${s.id}">${thumb(it,30)}
-      <div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${s.times.join(', ')} · ${doseTxt(it,s.dose,s.doseUnit)}${s.times.length>1?' je':''}${accTxt(s.id)}</div><div class="r2" style="color:var(--tint)">${repeatLabel(s)}${pauseLabel(s)}</div></div>${CHEV}</div></div>`}).join('')}
-      ${addRow('Einnahme planen','sch-edit')}</div>
+    <div class="sh"><span>Meine Supplements & Medikamente</span><button class="a" data-act="supp-add">Hinzufügen</button></div>
+    <div class="list">${plan.filter(s=>!(s.end&&s.end<ts)).map(s=>{const it=stockById(s.stockId);return`<div class="row tap" data-act="sch-edit" data-id="${s.id}">${thumb(it,34)}
+      <div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${s.times.join(', ')} · ${doseTxt(it,s.dose,s.doseUnit)}${s.times.length>1?' je':''}${accTxt(s.id)}</div><div class="r2" style="color:var(--tint)">${repeatLabel(s)}${pauseLabel(s)}</div></div>
+      <button class="rm-b" data-act="supp-rm" data-id="${it.id}" aria-label="${esc(it.name)} entfernen">−</button></div></div>`}).join('')}
+      ${S.stock.filter(it=>it.kind!=='Zubehör'&&it.qty>0&&!S.schedule.some(s=>s.stockId===it.id&&!(s.end&&s.end<ts))).map(it=>`<div class="row tap" data-act="sch-edit" data-stock="${it.id}">${thumb(it,34)}
+      <div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">Nicht geplant – tippen, um Uhrzeit & Dosis festzulegen</div></div>
+      <button class="rm-b" data-act="supp-rm" data-id="${it.id}" aria-label="${esc(it.name)} entfernen">−</button></div></div>`).join('')}
+      ${addRow('Supplement hinzufügen','supp-add')}</div>
+    <div class="sf">Tippe auf einen Eintrag, um Uhrzeit, Dosis oder Wiederholung zu ändern. Mit <b style="color:var(--red)">−</b> entfernst du ihn.</div>
     <div class="list" style="margin-top:12px"><div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><div class="f1"><div class="rt">Erinnerungen</div><div class="rs">Benachrichtigungen im iPhone-Kalender</div></div>${CHEV}</div></div></div>`;
   }else{
     const up=upcoming(6);
@@ -1681,6 +1690,16 @@ const A={
     const ts=iso(new Date());(S.eat[ts]=S.eat[ts]||[]).push({id:uid(),mealId:b.dataset.meal||null,name:$('#f-ename')?$('#f-ename').value.trim():'',...d});closeSheet();save()},
   'eat-del':b=>{const ts=iso(new Date());S.eat[ts]=eatList(ts).filter(e=>e.id!==b.dataset.id);save()},
   'meal-del':b=>{if(confirm('Mahlzeit löschen?')){S.meals=S.meals.filter(x=>x.id!==b.dataset.id);closeSheet();save()}},
+  'supp-add':()=>A['st-edit']({dataset:{kind:'Supplement',then:'plan'}}),
+  'supp-rm':b=>{const it=stockById(b.dataset.id),ts=iso(new Date()),act=S.schedule.filter(s=>s.stockId===it.id&&!(s.end&&s.end<ts));
+    openSheet('Entfernen',`<div class="prod-h">${thumb(it,48)}<div class="f1"><div class="rt" style="font-weight:600">${esc(it.name)}</div><div class="rs">${stockDesc(it)}</div></div></div>
+      <p>Was möchtest du tun?</p>
+      ${act.length?`<button class="btn full rm-o" data-act="supp-stop" data-id="${it.id}"><b>Nicht mehr einnehmen</b><span>Verschwindet aus deinem Tagesplan. Bisherige Einnahmen und der Lagerbestand bleiben erhalten.</span></button>`:''}
+      <button class="btn full rm-o danger2" data-act="supp-del" data-id="${it.id}"><b>Ganz löschen</b><span>Löscht ${esc(it.name)} komplett, auch aus dem Lager und dem Einnahme-Plan.</span></button>`)},
+  'supp-stop':b=>{const ts=iso(new Date()),y=addDays(ts,-1);S.schedule=S.schedule.filter(s=>{if(s.stockId!==b.dataset.id||(s.end&&s.end<ts))return true;
+      const takenToday=S.log[ts]&&Object.keys(S.log[ts]).some(k=>k.split('@')[0]===s.id);if(!s.start||s.start>=ts&&!takenToday)return false;s.end=takenToday?ts:y;return true});
+    closeSheet();save();toast('Aus dem Tagesplan entfernt')},
+  'supp-del':b=>{const it=stockById(b.dataset.id);if(!confirm(`«${it.name}» wirklich ganz löschen?`))return;S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);closeSheet();save();toast('Gelöscht')},
   /* Einnahme-Plan */
   'sch-edit':b=>{if(!S.stock.filter(x=>x.kind!=='Zubehör').length){alert('Bitte zuerst im Lager ein Supplement oder Medikament anlegen.');A['st-edit']({dataset:{then:'plan'}});return}
     const id=b.dataset.id,sid0=b.dataset.stock||S.stock.filter(x=>x.kind!=='Zubehör')[0].id,s=S.schedule.find(x=>x.id===id)||sch(sid0,['08:00'],1,'weekly',ALL,defUnit(stockById(sid0)));
