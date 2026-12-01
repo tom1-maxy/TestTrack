@@ -21,7 +21,8 @@
 --c-k:#8ec5ff;--c-p:#86e3d6;--c-f:#b9adff;--c-c:#f6c1e0;
 --sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif;--rd:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth;background:var(--bg)}
+html{scroll-behavior:smooth;background:var(--bg);min-height:calc(100% + env(safe-area-inset-top))}
+#vhfix{position:absolute;top:0;left:0;width:1px;height:100vh;pointer-events:none;opacity:0}
 body{margin:0;background:var(--bg);color:var(--l1);font:17px/1.29 var(--sf);letter-spacing:-.022em;padding-bottom:calc(83px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 body.open{overflow:hidden}
 button{font:inherit;color:inherit;letter-spacing:inherit}
@@ -1579,13 +1580,22 @@ const macroFields=m=>`<div class="g2"><label>Kalorien (kcal)<input id="f-kcal" i
 const readMacros=()=>{const r=id=>{const v=$(id).value.trim();return v?Math.round(num(v)):''};return{kcal:r('#f-kcal'),protein:r('#f-prot'),fat:r('#f-fat'),carbs:r('#f-carb'),fiber:r('#f-fib')}};
 const imgPrev=(src,name)=>thumb({img:src,name:name||'?',kind:($('#f-kind')||{}).value,form:'caps'},64);
 function readImg(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const mx=320,sc=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+/* iOS-Fehler: Nach dem Tippen (Tastatur) bleibt der Bildschirm in Home-Bildschirm-Apps manchmal zu klein -> Leiste rutscht hoch. Hier wird neu gemessen. */
+let maxVH=innerHeight;
+function healViewport(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
+  if(maxVH-innerHeight<=4&&!(window.visualViewport&&maxVH-window.visualViewport.height>4))return;
+  let el=document.getElementById('vhfix');if(!el){el=document.createElement('div');el.id='vhfix';document.body.appendChild(el)}
+  const y=scrollY,m=document.querySelector('main');el.style.display='none';m.style.display='none';void document.body.offsetHeight;el.style.display='';m.style.display='';scrollTo(0,y)}
+addEventListener('resize',()=>{maxVH=Math.max(maxVH,innerHeight);setTimeout(healViewport,200)});
+document.addEventListener('focusout',()=>setTimeout(healViewport,160));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(healViewport,120)});
 function onScroll(){document.body.classList.toggle('scrolled',scrollY>40)}
 let curPage='home';
 function go(id){if(id==='stock'){calMode='stock';renderCal();id='cal'}const sec=document.getElementById(id);if(!sec||!sec.classList.contains('page'))return;const same=id===curPage;curPage=id;
   $$('.page').forEach(p=>p.classList.toggle('on',p.id===id));
   $$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id||(id==='bp'&&b.dataset.s==='health')||(id==='settings'&&b.dataset.s==='home')));
   $('#cur').textContent=sec.dataset.name;scrollTo({top:0,behavior:same?'smooth':'instant'});if(same)return;
-  if(!RM){sec.classList.remove('reveal');void sec.offsetWidth;sec.classList.add('reveal');setTimeout(()=>sec.classList.remove('reveal'),900)}replay(sec);onScroll()}
+  if(!RM){sec.classList.remove('reveal');void sec.offsetWidth;sec.classList.add('reveal');setTimeout(()=>sec.classList.remove('reveal'),900)}replay(sec);onScroll();setTimeout(healViewport,30)}
 const pageHead=(t,act='',back=false)=>`${back?`<button class="backb" data-act="go" data-s="${back===true?'home':back}"><svg viewBox="0 0 11 18"><path d="M9 2 2 9l7 7"/></svg>${back==='health'?'Gesundheit':'Übersicht'}</button>`:''}<div class="ph"><h1>${t}</h1>${act}</div>`;
 const phBtn=(act,label,extra='')=>`<button class="ph-a" data-act="${act}" ${extra} aria-label="${label}">${ico('plus')}</button>`;
 
