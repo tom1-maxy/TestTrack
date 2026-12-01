@@ -317,6 +317,11 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .prof-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px;padding-top:12px;border-top:.5px solid var(--sep)}
 .prof-g div{text-align:center}.prof-g b{display:block;font-family:var(--rd);font-size:20px;font-weight:700;letter-spacing:0}.prof-g span{font-size:11px;color:var(--l2);line-height:1.2;display:block}
 .due-card{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:rgba(165,157,255,.14);border:.5px solid rgba(165,157,255,.4);color:var(--indigo);cursor:pointer;animation:pulseB 2.4s ease-in-out infinite}
+.warn-card{margin-top:10px;background:rgba(255,159,10,.12);border:.5px solid rgba(255,159,10,.35);border-radius:14px;padding:12px 14px 6px}
+.wc-h{display:flex;align-items:center;gap:12px;color:var(--orange);margin-bottom:6px}.wc-h>svg{width:24px;height:24px}.wc-h b{display:block;color:var(--l1);font-size:16px}.wc-h span{font-size:13px;color:var(--l2)}
+.wc-row{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:8px 0;border-top:.5px solid rgba(255,255,255,.08);cursor:pointer}
+.wc-row b{display:block;font-size:15px;font-weight:600;color:var(--l1)}.wc-row span{font-size:13px;color:var(--orange)}.wc-row span.red{color:var(--red)}
+.wc-b{background:rgba(255,159,10,.2);color:var(--orange)!important;font-weight:600;font-size:13px!important;border-radius:99px;padding:6px 11px;flex:none}
 .due-card b{display:block;color:var(--l1);font-size:16px}.due-card span{font-size:13px;color:var(--l2)}.due-card>svg{width:26px;height:26px}
 @keyframes pulseB{0%,100%{box-shadow:0 0 0 0 rgba(165,157,255,.0)}50%{box-shadow:0 0 0 6px rgba(165,157,255,.12)}}
 .hc-due{border:.5px solid rgba(165,157,255,.45);animation:pulseB 2.4s ease-in-out infinite}
@@ -497,12 +502,16 @@ function normUnit(u){u=String(u||'').toLowerCase();
   if(u.startsWith('trop'))return'Tropfen';if(u==='ml')return'ml';if(u==='mg')return'mg';if(u==='iu'||u==='ie')return'IU';if(u==='g')return'g';return'Stück'}
 /* wie viele Behälter (Vials/Dosen) eine Einnahme verbraucht – nur wenn die Einheit zum Inhalt passt */
 const RANGE={days:['Tag','Tage'],inj:['Injektion','Injektionen'],doses:['Einnahme','Einnahmen']};
-function rangeText(it,dl){const m=it.range||'days';
-  if(it.kind==='Zubehör'&&m!=='days'&&it.perUnit>0){const today=iso(new Date());let per=0;
-    S.schedule.forEach(s=>{if(s.end&&s.end<today)return;accOf(s).forEach(a=>{if(a.id===it.id&&!per)per=a.n})});
-    if(per){const n=Math.floor(it.qty*it.perUnit/per+1e-9);return`Reicht noch für ${n} ${RANGE[m][n===1?0:1]}`}}
-  if(m!=='days'&&it.perUnit>0){const today=iso(new Date()),sc=S.schedule.find(s=>s.stockId===it.id&&doseToCont(it,s.dose,s.doseUnit)>0&&!(s.end&&s.end<today));
-    if(sc){const n=Math.floor(it.qty/doseToCont(it,sc.dose,sc.doseUnit)+1e-9);return`Reicht noch für ${n} ${RANGE[m][n===1?0:1]}`}}
+function leftOf(it){const m=it.range||'days',today=iso(new Date());
+  if(m!=='days'&&it.perUnit>0){
+    if(it.kind==='Zubehör'){let per=0;S.schedule.forEach(s=>{if(s.end&&s.end<today)return;accOf(s).forEach(a=>{if(a.id===it.id&&!per)per=a.n})});if(per)return{n:Math.floor(it.qty*it.perUnit/per+1e-9),m}}
+    else{const sc=S.schedule.find(s=>s.stockId===it.id&&doseToCont(it,s.dose,s.doseUnit)>0&&!(s.end&&s.end<today));if(sc)return{n:Math.floor(it.qty/doseToCont(it,sc.dose,sc.doseUnit)+1e-9),m}}}
+  const dl=daysLeft(it);return dl===null?null:{n:dl,m:'days'}}
+const warnAt=(it,l)=>{l=l||leftOf(it);const m=l?l.m:'days';return it.warn>0&&m===(it.range||'days')?it.warn:m==='days'?N().stockDays:N().warnUses};
+function isLow(it){if(!(it.qty>0))return false;const l=leftOf(it);return!!l&&l.n<=warnAt(it,l)}
+const inUse=it=>{const today=iso(new Date());return S.schedule.some(s=>!(s.end&&s.end<today)&&(s.stockId===it.id||accOf(s).some(a=>a.id===it.id)))};
+const leftTxt=it=>{const l=leftOf(it);return l?`Reicht noch für ${l.n} ${(RANGE[l.m]||RANGE.days)[l.n===1?0:1]}`:'An Lager'};
+function rangeText(it,dl){const l=leftOf(it);if(l&&l.m!=='days')return`Reicht noch für ${l.n} ${RANGE[l.m][l.n===1?0:1]}`;
   return dl!==null?`Reicht noch ca. ${dl} Tage`:'An Lager'}
 /* Dosis in die Inhalts-Einheit umrechnen: z.B. 125 mg bei 250 mg/ml = 0.5 ml */
 function doseInContent(it,dose,unit){if(!it)return 0;if(unit===it.contentUnit)return dose;
@@ -1207,7 +1216,7 @@ function renderHome(){
   const now=new Date(),ts=iso(now),w=wd(now),t=S.training[w];
   const doses=dosesFor(now),done=doses.filter(d=>isTaken(ts,d.id)).length,dueN=doses.filter(d=>!isSkipped(ts,d.id)).length;
   const trained=!!S.trainLog[ts],nm=nextMeal(now);
-  const empty=S.stock.filter(x=>x.qty<=0),low=S.stock.filter(x=>x.qty>0&&daysLeft(x)!==null&&daysLeft(x)<=7);
+  const empty=S.stock.filter(x=>x.qty<=0&&inUse(x)),low=S.stock.filter(isLow);
   const title=t.rest?(t.title&&t.title!=='Restday'?t.title:'Erholung'):(t.title||'Training');
   const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-w);
   const week=S.training.map((d,i)=>{const di=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),ok=!d.rest&&S.trainLog[iso(di)];
@@ -1225,6 +1234,8 @@ function renderHome(){
     <div class="week">${week}</div>
   </div>
   ${weighDue().due?`<button class="due-card" style="margin-top:10px" data-act="weight-edit">${ico('scale')}<div class="f1"><b>${weighDue().today?'Heute ist Wiegetag':'Wiegetag verpasst'}</b><span>Tippe hier, um dein Gewicht einzutragen.</span></div>${CHEV}</button>`:''}
+  ${empty.length||low.length?`<div class="warn-card"><div class="wc-h">${ico('box')}<div class="f1"><b>Bitte nachbestellen</b><span>${empty.length+low.length===1?'Ein Artikel wird':(empty.length+low.length)+' Artikel werden'} knapp</span></div></div>
+    ${[...empty,...low].map(it=>`<button class="wc-row" data-act="restock" data-id="${it.id}">${thumb(it,34)}<div class="f1"><b>${esc(it.name)}</b><span class="${it.qty<=0?'red':''}">${it.qty<=0?'Leer – sofort bestellen':leftTxt(it)}</span></div><span class="wc-b">Nachfüllen</span></button>`).join('')}</div>`:''}
   <div class="today">
     <button class="td" data-act="supp-today"><div class="td-r">${ring(dueN?done/dueN:0,62,6,'var(--tint)','hs')}<div class="td-v">${done}<small>/${dueN}</small></div></div><b>Supplements</b><span>eingenommen</span></button>
     <button class="td" data-act="h-open" data-k="water"><div class="td-r">${ring(S.health.waterGoal?(dayAgg('water',ts)||0)/S.health.waterGoal:0,62,6,'#64d2ff','hw')}<div class="td-v">${fr((dayAgg('water',ts)||0)/1000,1)}<small>l</small></div></div><b>Wasser</b><span>von ${fr(S.health.waterGoal/1000,1)} l</span></button>
@@ -1335,12 +1346,12 @@ function stockHtml(){
     <div class="stat tap" data-act="used"><div class="v" style="color:${nEmpty?'var(--red)':'var(--tint2)'}">${nEmpty}</div><div class="l">verbraucht ›</div></div></div>
   <div class="sh"><span>Bestand</span><button class="a" data-act="st-edit">Hinzufügen</button></div>
   ${(()=>{const card=it=>{const dl=daysLeft(it),up=it.bought>0?it.cost/it.bought:0;
-    const cls=it.qty<=0?'empty':(dl!==null&&dl<=7?'low':''),lvl=it.qty<=0?0:dl!==null?Math.min(1,dl/60):1;
+    const cls=it.qty<=0?'empty':(isLow(it)?'low':''),lvl=it.qty<=0?0:dl!==null?Math.min(1,dl/60):1;
     return`<div class="sc ${cls}"><div class="sc-r">${thumb(it,44)}
       <div class="f1"><div class="nm">${esc(it.name)}</div><div class="sub">${stockDesc(it)}</div></div>
       <div class="sc-q"><b>${fmt(it.qty)}</b><span>${cLabel(it.container,it.qty)}</span></div></div>
       <div class="gauge">${barI('g'+it.id,Math.max(it.qty>0?3:0,lvl*100))}</div>
-      <div class="sc-m"><span class="s">${it.qty<=0?'Leer – nachkaufen':rangeText(it,dl)}</span><span>${restTxt(it)}</span></div>
+      <div class="sc-m"><span class="s">${it.qty<=0?'Leer – nachkaufen':rangeText(it,dl)+(isLow(it)?' · bestellen':'')}</span><span>${restTxt(it)}</span></div>
       <div class="sc-m"><span>Total ${chf(it.cost)}</span><span>${up?chf(up)+' / '+it.container:''}</span></div>
       <div class="sc-a"><button class="btn small ghost" data-act="restock" data-id="${it.id}">${ico('plus')}Nachfüllen</button><button class="btn small gray" data-act="st-edit" data-id="${it.id}">Bearbeiten</button></div></div>`};const main=inStock().filter(x=>x.kind!=='Zubehör'),acc=inStock().filter(x=>x.kind==='Zubehör');
     return (main.length?main.map(card).join(''):listOr('','Noch nichts an Lager.'))+`<div class="sh"><span>Zubehör</span><button class="a" data-act="st-edit" data-kind="Zubehör">Hinzufügen</button></div>`+(acc.length?acc.map(card).join(''):listOr('','Spritzen, Kanülen, Tupfer usw. – wird pro Einnahme automatisch abgezogen.'))})()}
@@ -1457,7 +1468,7 @@ async function shareFile(bytes,name,type){
 }
 
 /* ---------- Erinnerungen (iPhone-Kalender, .ics) ---------- */
-const NDEF={weight:true,weightTime:'08:00',intake:true,lead:0,off:{},eve:true,eveTime:'20:00',stock:true,stockDays:7,stockTime:'09:00',bp:false,bpTime:'07:30',train:false,trainTime:'17:00'};
+const NDEF={weight:true,weightTime:'08:00',intake:true,lead:0,off:{},eve:true,eveTime:'20:00',stock:true,stockDays:7,warnUses:10,stockTime:'09:00',bp:false,bpTime:'07:30',train:false,trainTime:'17:00'};
 const N=()=>Object.assign({},NDEF,S.notif||{});
 const BYD=['MO','TU','WE','TH','FR','SA','SU'];
 const icsDT=(d,t)=>iso(d).replace(/-/g,'')+'T'+t.replace(':','')+'00';
@@ -1499,10 +1510,11 @@ function buildIcs(){
       const evStart=st<now?(()=>{const f2=firstOcc(s,new Date(first.getFullYear(),first.getMonth(),first.getDate()+1));return f2?at(new Date(f2.getFullYear(),f2.getMonth(),f2.getDate()-1),n.eveTime):null})():st;
       if(evStart)push(vevent(`tt-eve-${s.id}@testtrack`,evStart,5,`🗓 Morgen: ${it.name}`,`Morgen um ${s.times.join(', ')} ist ${it.name} fällig (${fmt(s.dose)} ${uLabel(s.doseUnit,s.dose)}).${zub}`,rrule(s,-1).replace(/UNTIL=(\d{8})/,(m,d)=>'UNTIL='+iso(new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6)-1)).replace(/-/g,'')),0));}
   });
-  if(n.stock)S.stock.forEach(it=>{const dl=daysLeft(it);if(dl===null&&it.qty>0)return;
-    let d=new Date(today.getFullYear(),today.getMonth(),today.getDate()+Math.max(0,(dl||0)-n.stockDays));let st=at(d,n.stockTime);if(st<now)st=at(new Date(today.getFullYear(),today.getMonth(),today.getDate()+1),n.stockTime);
-    const t=it.qty<=0?`⚠️ Leer: ${it.name}`:`⚠️ Bald leer: ${it.name}`;
-    push(vevent(`tt-stock-${it.id}@testtrack`,st,5,t,it.qty<=0?'Nachkaufen nicht vergessen.':`${rangeText(it,dl)} (Stand ${dmy(todayStr)}). Rechtzeitig nachkaufen.`,'',0))});
+  if(n.stock)S.stock.forEach(it=>{const dl=daysLeft(it),l=leftOf(it);if(it.qty<=0&&!inUse(it))return;if(it.qty>0&&(dl===null||!l))return;
+    let wdays=0;if(it.qty>0){const w=warnAt(it,l);wdays=l.m!=='days'&&l.n>0?Math.floor((l.n-w)*dl/l.n):dl-w}
+    let d=new Date(today.getFullYear(),today.getMonth(),today.getDate()+Math.max(0,wdays));let st=at(d,n.stockTime);if(st<now)st=at(new Date(today.getFullYear(),today.getMonth(),today.getDate()+1),n.stockTime);
+    const t=it.qty<=0?`⚠️ Leer: ${it.name} bestellen`:`⚠️ Bitte nachbestellen: ${it.name}`;
+    push(vevent(`tt-stock-${it.id}@testtrack`,st,5,t,it.qty<=0?'Leer – jetzt bestellen.':`Es reicht bald nur noch für ${warnAt(it,l)} ${(RANGE[l.m]||RANGE.days)[1]}. Jetzt bestellen oder Rezept holen. (Stand ${dmy(todayStr)}: ${leftTxt(it).replace('Reicht noch für ','')})`,'',0))});
   S.moves.filter(m=>m.to>=todayStr).forEach(m=>{const s=schOf(m.occ.split('@')[0]),it=s&&stockById(s.stockId);if(!it||!n.intake||n.off[s.id])return;
     push(vevent(`tt-mv-${m.occ.replace(/[@:]/g,'')}-${m.from}@testtrack`,at(parse(m.to),m.time),5,(it.kind==='Medizin'?'💉 ':'💊 ')+it.name+' (verschoben)',`Verschoben vom ${dmy(m.from)}.`,'',+n.lead))});
   if(n.weight){const t0=sod(new Date()),sat=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+((5-wd(t0)+7)%7));let st=at(sat,n.weightTime);if(st<now)st=at(new Date(sat.getFullYear(),sat.getMonth(),sat.getDate()+7),n.weightTime);
@@ -1515,7 +1527,7 @@ function buildIcs(){
 }
 function readNotif(){const n=N();
   n.intake=$('#n-intake').checked;n.lead=+$('#n-lead').value;n.eve=$('#n-eve').checked;n.eveTime=$('#n-evet').value||'20:00';
-  n.stock=$('#n-stock').checked;n.stockDays=Math.max(0,Math.round(num($('#n-sdays').value)));n.stockTime=$('#n-stime').value||'09:00';
+  n.stock=$('#n-stock').checked;n.stockDays=Math.max(0,Math.round(num($('#n-sdays').value)));n.warnUses=Math.max(0,Math.round(num($('#n-wuses').value)));n.stockTime=$('#n-stime').value||'09:00';
   n.weight=$('#n-wt').checked;n.weightTime=$('#n-wtt').value||'08:00';n.bp=$('#n-bp').checked;n.bpTime=$('#n-bpt').value||'07:30';n.train=$('#n-train').checked;n.trainTime=$('#n-trt').value||'17:00';
   n.off={};$$('.n-sch').forEach(x=>{if(!x.checked)n.off[x.dataset.id]=true});S.notif=n}
 const tog=(id,txt,on,cls='',data='')=>`<label class="row-toggle"><span>${txt}</span><input type="checkbox" id="${id}" class="${cls}" ${data} ${on?'checked':''}></label>`;
@@ -1723,6 +1735,7 @@ const A={
     <label><span>${id?'Noch vorhanden':'Anzahl'} (<span class="cont-n">${cLabel(FORMS[f][1],2)}</span>)</span><input id="f-qty" inputmode="decimal" value="${id?fmt(it.qty):''}" placeholder="z.B. 2 oder 1.5"></label>
     <label>Total bezahlt<input id="f-cost" inputmode="decimal" value="${it.cost}" placeholder="CHF"></label>
     <label>Reichweite anzeigen in<select id="f-range">${[['days','Tagen'],['inj','Injektionen'],['doses','Einnahmen']].map(([k,l])=>`<option value="${k}" ${k===(it.range||'days')?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label>Warnen ab<input id="f-warn" inputmode="numeric" value="${it.warn||''}" placeholder="Standard (${N().warnUses} bzw. ${N().stockDays} Tage)"></label>
     <p id="f-tip"></p>
     <div class="sheet-actions">${id?`<button class="btn danger" data-act="st-del" data-id="${id}">Löschen</button>`:''}<button class="btn primary" data-act="st-save" data-id="${id||''}" data-then="${b.dataset.then||''}">${b.dataset.then?'Weiter zur Einnahme':'Speichern'}</button></div>`);
     syncStock()},
@@ -1734,7 +1747,7 @@ const A={
     if(!name&&f==='a-needle')name=['Nadel',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',n('f-nmm')?fmt(n('f-nmm'))+' mm':''].filter(Boolean).join(' · ').replace('Nadel · ','Nadel ');
     if(!name){alert('Bitte einen Namen eingeben.');return}
     if(!(per>0)){alert(f==='vial'?'Bitte angeben, wie viele ml ein Vial enthält.':'Bitte den Inhalt pro Packung angeben.');return}
-    const qty=n('f-qty'),data={name,kind,form:f,container:FORMS[f][1],contentUnit:FORMS[f][2],perUnit:per,range:$('#f-range').value,qty,cost:n('f-cost'),img:pendingImg||null,
+    const qty=n('f-qty'),data={name,kind,form:f,container:FORMS[f][1],contentUnit:FORMS[f][2],perUnit:per,range:$('#f-range').value,warn:Math.max(0,Math.round(num($('#f-warn').value)))||0,qty,cost:n('f-cost'),img:pendingImg||null,
       conc:f==='vial'?n('f-conc'):0,strength:f==='tabs'||f==='caps'?n('f-str'):0,syrMl:f==='a-syringe'?n('f-sml'):0,gauge:f==='a-syringe'||f==='a-needle'?$('#f-gauge').value.trim().replace(/g$/i,''):'',nmm:f==='a-syringe'||f==='a-needle'?n('f-nmm'):0};
     const it=stockById(b.dataset.id),nid=uid();if(it){Object.assign(it,data);if(it.bought<qty)it.bought=qty}else S.stock.push({id:nid,bought:qty,...data});closeSheet();save();if(b.dataset.then&&b.dataset.then.startsWith('sch:'))setTimeout(()=>A['sch-edit']({dataset:{id:b.dataset.then.slice(4)}}),350);else if(b.dataset.then==='plan')setTimeout(()=>A['sch-edit']({dataset:{stock:it?it.id:nid}}),350)},
   'st-del':b=>{const it=stockById(b.dataset.id);if(confirm(`«${it.name}» löschen? Geplante Einnahmen dafür werden ebenfalls entfernt.`)){S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);closeSheet();save()}},
@@ -1949,7 +1962,8 @@ const A={
     ${plan.map(x=>{const it=stockById(x.stockId);return tog('n-s-'+x.id,esc(it.name)+' <span class="mu">· '+x.times.join(', ')+'</span>',!n.off[x.id],'n-sch',`data-id="${x.id}"`)}).join('')||'<p>Noch keine Einnahmen geplant.</p>'}
     <div class="lbl">Lager</div>
     ${tog('n-stock','Warnen, wenn etwas knapp wird',n.stock)}
-    <label>Tage im Voraus<input id="n-sdays" inputmode="numeric" value="${n.stockDays}"></label>
+    <label>Warnen ab … Injektionen / Einnahmen<input id="n-wuses" inputmode="numeric" value="${n.warnUses}"></label>
+    <label>Warnen ab … Tagen<input id="n-sdays" inputmode="numeric" value="${n.stockDays}"></label>
     <label>Um<input type="time" id="n-stime" value="${n.stockTime}"></label>
     <div class="lbl">Gewicht</div>
     ${tog('n-wt','Samstags ans Wiegen erinnern',n.weight)}
