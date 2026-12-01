@@ -208,6 +208,96 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .badge{background:var(--fill);color:var(--l2);font-size:14px;border-radius:99px;padding:1px 8px}
 .stat.tap{cursor:pointer}.stat.tap:active{opacity:.7}
 .sbody .btn.small{min-height:30px;padding:0 12px;font-size:14px}
+/* v4: Gesundheit, Scanner */
+.wrow{display:flex;align-items:center;gap:10px;background:var(--bg2);border-radius:14px;padding:12px 12px 12px 14px;margin-top:10px}
+.wrow-m{all:unset;flex:1;display:flex;align-items:center;gap:12px;cursor:pointer;min-width:0}
+.wr-i{width:30px;height:30px;border-radius:8px;background:#64d2ff;display:grid;place-items:center;flex:none}.wr-i svg{width:18px;height:18px;stroke:#003049}
+.wrow .mtop{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}.wrow .k{font-weight:600}
+.wr-p{border:0;background:rgba(100,210,255,.16);color:#64d2ff;font-weight:600;font-size:14px;border-radius:99px;padding:8px 12px;cursor:pointer;flex:none}
+.hint-c{background:rgba(255,159,10,.12);color:var(--l1);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:18px}
+.today{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--bg2);border-radius:14px;padding:14px 8px 12px;margin-top:10px}
+.td{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;cursor:pointer;text-align:center}
+.td-r{position:relative;width:62px;height:62px;margin-bottom:8px}.td-r svg{position:absolute;inset:0}
+.td-v{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:1px;font-family:var(--rd);font-size:17px;font-weight:700;letter-spacing:0}
+.td-v small{font-size:11px;color:var(--l2);font-family:var(--sf)}
+.td b{font-size:13px;font-weight:600}.td span{font-size:11.5px;color:var(--l2)}
+.today-a{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 2px 0}
+.today-a .btn svg{width:15px;height:15px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.qk{all:unset;box-sizing:border-box;background:var(--bg2);border-radius:12px;padding:11px 12px;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.qk:active{transform:scale(.97)}.qk b{display:flex;align-items:center;gap:6px;font-size:15px}.qk b svg{width:17px;height:17px}.qk span{font-size:12.5px;color:var(--l2)}
+.mtop2{display:flex;align-items:center;gap:16px}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.qbtn{border:0;background:var(--fill);color:var(--l1);border-radius:10px;padding:7px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start}
+.qbtn b{font-size:14px;color:var(--tint)}.qbtn span{font-size:11px;color:var(--l2)}
+.scale{display:flex;gap:4px;flex-wrap:nowrap}
+.scale button{flex:1;min-width:0;border:0;background:var(--bg3);color:var(--l1);border-radius:9px;height:40px;font-size:15px;font-weight:600;cursor:pointer}
+.scale button.on{background:var(--tint);color:var(--on-tint)}
+.chipsel{display:flex;flex-wrap:wrap;gap:6px}
+.chipsel button{border:0;background:var(--bg3);color:var(--l1);border-radius:99px;padding:8px 13px;font-size:14px;cursor:pointer}
+.chipsel button.on{background:var(--tint);color:var(--on-tint);font-weight:600}
+.hab{margin-bottom:12px}.hab-c{display:flex;align-items:center;gap:12px;margin-top:12px}
+.hab-b{width:52px;height:52px;border-radius:50%;border:0;background:var(--fill);color:var(--l1);font-size:28px;font-weight:300;cursor:pointer;flex:none}
+.hab-b.plus{background:rgba(255,159,10,.2);color:var(--orange)}
+.bv-row{display:grid;grid-template-columns:1fr 1fr 24px;gap:6px;background:var(--bg3);border-radius:12px;padding:8px;margin-bottom:8px}
+.bv-row .bv-n{grid-column:1 / 3}.bv-row input{background:var(--bg2)!important;font-size:15px!important;padding:9px 10px!important}
+.bv-row .icon{align-self:center}
+.bv-val{font-family:var(--rd);font-weight:700;font-size:17px;white-space:nowrap}.bv-val small{font-family:var(--sf);font-size:12px;color:var(--l2);font-weight:500}
+.scan-cta{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;margin-top:12px;padding:13px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(142,197,255,.2),rgba(142,197,255,.06));border:.5px solid rgba(142,197,255,.35);cursor:pointer;color:var(--tint)}
+.scan-cta>svg{width:26px;height:26px}.scan-cta b{display:block;color:var(--l1);font-size:16px}.scan-cta span{font-size:12.5px;color:var(--l2)}
+.ph-r{display:flex;gap:8px}
+.scanbox{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.sc-frame{position:absolute;left:8%;right:8%;top:30%;bottom:30%;border:2px solid rgba(255,255,255,.85);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.sc-frame i{position:absolute;left:6%;right:6%;top:50%;height:2px;background:#ff453a;box-shadow:0 0 8px #ff453a;animation:scanL 1.6s ease-in-out infinite}
+@keyframes scanL{0%,100%{transform:translateY(-28px)}50%{transform:translateY(28px)}}
+.sc-st{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 4px #000;padding:0 12px}
+.code-in{display:flex;gap:8px}.code-in input{flex:1}
+.prod-h{display:flex;gap:14px;align-items:center;background:var(--bg3);border-radius:12px;padding:12px}
+.prod-h img{width:64px;height:64px;object-fit:contain;border-radius:10px;background:#fff}
+.amt-q{display:flex;flex-wrap:wrap;gap:6px;margin:-12px 0 22px}
+.amt-q button{border:0;background:var(--bg3);color:var(--tint);border-radius:99px;padding:7px 12px;font-size:14px;cursor:pointer}
+.spin{width:30px;height:30px;border:3px solid var(--fill);border-top-color:var(--tint);border-radius:50%;margin:0 auto;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:rgba(44,44,46,.95);color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:.3s;z-index:60;white-space:nowrap;backdrop-filter:blur(10px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+/* v3: Seiten, Übersichts-Kacheln, Blitze */
+.page{display:none}
+.page.on{display:block}
+.page.reveal>*{animation:fadeUp .45s cubic-bezier(.2,.85,.25,1) both}
+.page.reveal>*:nth-child(2){animation-delay:.03s}.page.reveal>*:nth-child(3){animation-delay:.06s}.page.reveal>*:nth-child(4){animation-delay:.09s}.page.reveal>*:nth-child(n+5){animation-delay:.12s}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:6px 4px 2px}
+.ph h1{font-size:34px}
+.ph-a{width:36px;height:36px;border-radius:50%;border:0;background:var(--tint15);color:var(--tint);display:grid;place-items:center;cursor:pointer;margin-bottom:4px;flex:none}
+.ph-a svg{width:18px;height:18px;stroke-width:2.4}
+.backb{display:flex;align-items:center;gap:6px;background:none;border:0;color:var(--tint);font-size:17px;padding:4px 0 0;cursor:pointer}
+.backb svg{width:10px;height:17px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lt-r{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.gear{width:40px;height:40px;border-radius:12px;border:.5px solid var(--line);background:var(--bg2);color:var(--l2);display:grid;place-items:center;cursor:pointer}
+.gear svg{width:21px;height:21px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tl2{all:unset;box-sizing:border-box;background:var(--bg2);border-radius:14px;padding:12px 12px 12px 14px;display:flex;flex-direction:column;min-height:122px;cursor:pointer;min-width:0;transition:transform .15s}
+.tl2:active{transform:scale(.96)}
+.tl-h{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600}
+.tl-h svg.ico{width:16px;height:16px}.tl-h .chev{margin-left:auto;width:7px;height:12px}
+.tl-b{display:flex;align-items:flex-end;justify-content:space-between;margin-top:auto;padding-top:10px;gap:6px;min-width:0}
+.tl-v{font-family:var(--rd);font-size:27px;font-weight:700;line-height:1;letter-spacing:0;white-space:nowrap}
+.tl-v small{font-family:var(--sf);font-size:13px;color:var(--l2);margin-left:2px;font-weight:600}
+.tl-s{font-size:12px;color:var(--l2);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-ring{position:relative;width:34px;height:34px;flex:none}.tl-ring svg{position:absolute;inset:0}
+.tl-spark svg{display:block}.tl-bars{width:62px;flex:none}
+.wk .wk-s{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+/* Blitze */
+.sp-imgw{position:absolute;inset:0}
+.sp-imgw img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:spImg 2.6s cubic-bezier(.2,.75,.2,1) both}
+.sp-b{position:absolute;inset:0;pointer-events:none}
+.sp-bolts{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 1.5px rgba(220,238,255,.9)) drop-shadow(0 0 5px rgba(110,175,255,.55))}
+.bolt{fill:none;stroke:#eef6ff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:0;animation:bolt .42s linear both}
+.bolt.thin{stroke-width:.7;stroke:#cfe5ff}
+@keyframes bolt{0%{opacity:0}6%{opacity:1}16%{opacity:.25}26%{opacity:.95}40%{opacity:.4}55%{opacity:.8}100%{opacity:0}}
+.sp-white{position:absolute;inset:0;background:radial-gradient(circle at var(--x,60%) var(--y,49%),rgba(200,225,255,.28),rgba(110,170,255,.08) 30%,transparent 55%);opacity:0;animation:spWhite .45s both;pointer-events:none}
+.sp-white.w2{animation-duration:.35s}
+@keyframes spWhite{0%{opacity:0}8%{opacity:1}22%{opacity:.3}34%{opacity:.8}100%{opacity:0}}
 /* v2: Einnahme-Optionen, Statistik, Fortschritt, Start */
 .row.skipped .rt{color:var(--l2)}
 .ck.sk{border-color:var(--orange);opacity:1}.ck.sk svg{stroke:var(--orange)}
@@ -253,7 +343,7 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 #onb .fgroup input[type=date]{flex:none;background:var(--fill);border-radius:8px;padding:6px 10px;text-align:center}
 /* Startbildschirm */
 #splash{position:fixed;inset:0;z-index:100;background:#000;overflow:hidden;cursor:pointer}
-#splash img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:spImg 2.6s cubic-bezier(.2,.75,.2,1) both}
+
 @keyframes spImg{0%{opacity:0;transform:scale(1.18) translateY(8px);filter:brightness(.3) blur(8px)}35%{opacity:1;filter:brightness(.85) blur(0)}100%{opacity:1;transform:scale(1.03);filter:brightness(1)}}
 .sp-vig{position:absolute;inset:0;background:radial-gradient(70% 55% at var(--x,60%) var(--y,49%),transparent 0%,rgba(0,0,0,.25) 55%,rgba(0,0,0,.85) 100%),linear-gradient(transparent 60%,#000 98%)}
 .sp-glow,.sp-flash,.sp-ring{position:absolute;left:var(--x,60%);top:var(--y,49%);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
@@ -354,9 +444,10 @@ input::placeholder,textarea::placeholder{color:var(--l3)}
 <header class="top"><div class="logo">Test<b>Track</b></div><div class="cur" id="cur">Übersicht</div></header>
 <main>
   <section class="page" id="home" data-name="Übersicht"></section>
-  <section class="page" id="training" data-name="Trainingsplan"></section>
-  <section class="page" id="meals" data-name="Ernährungsplan"></section>
-  <section class="page" id="cal" data-name="Supplement-Kalender"></section>
+  <section class="page" id="training" data-name="Training"></section>
+  <section class="page" id="meals" data-name="Ernährung"></section>
+  <section class="page" id="cal" data-name="Supplements"></section>
+  <section class="page" id="health" data-name="Gesundheit"></section>
   <section class="page" id="bp" data-name="Blutdruck"></section>
   <section class="page" id="stock" data-name="Lager"></section>
   <section class="page" id="settings" data-name="Einstellungen"></section>
@@ -365,8 +456,8 @@ input::placeholder,textarea::placeholder{color:var(--l3)}
   <button data-act="go" data-s="home" class="on"><svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/></svg>Übersicht</button>
   <button data-act="go" data-s="training"><svg viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Training</button>
   <button data-act="go" data-s="meals"><svg viewBox="0 0 24 24"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 0-3.5 2.5-3.5 6.5S15 13 17 13"/></svg>Ernährung</button>
-  <button data-act="go" data-s="cal"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Kalender</button>
-  <button data-act="go" data-s="stock"><svg viewBox="0 0 24 24"><path d="M12 3 20.5 7.5v9L12 21l-8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>Lager</button>
+  <button data-act="go" data-s="cal"><svg viewBox="0 0 24 24"><path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/><path d="m8.5 8.5 7 7"/></svg>Supplements</button>
+  <button data-act="go" data-s="health"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>Gesundheit</button>
 </nav>
 <div class="sheet-bg" data-act="close"></div>
 <div class="sheet" id="sheet-c"></div>
@@ -409,16 +500,35 @@ function rangeText(it,dl){const m=it.range||'days';
   if(it.kind==='Zubehör'&&m!=='days'&&it.perUnit>0){const today=iso(new Date());let per=0;
     S.schedule.forEach(s=>{if(s.end&&s.end<today)return;accOf(s).forEach(a=>{if(a.id===it.id&&!per)per=a.n})});
     if(per){const n=Math.floor(it.qty*it.perUnit/per+1e-9);return`Reicht noch für ${n} ${RANGE[m][n===1?0:1]}`}}
-  if(m!=='days'&&it.perUnit>0){const today=iso(new Date()),sc=S.schedule.find(s=>s.stockId===it.id&&s.doseUnit===it.contentUnit&&s.dose>0&&!(s.end&&s.end<today));
-    if(sc){const n=Math.floor(it.qty*it.perUnit/sc.dose+1e-9);return`Reicht noch für ${n} ${RANGE[m][n===1?0:1]}`}}
+  if(m!=='days'&&it.perUnit>0){const today=iso(new Date()),sc=S.schedule.find(s=>s.stockId===it.id&&doseToCont(it,s.dose,s.doseUnit)>0&&!(s.end&&s.end<today));
+    if(sc){const n=Math.floor(it.qty/doseToCont(it,sc.dose,sc.doseUnit)+1e-9);return`Reicht noch für ${n} ${RANGE[m][n===1?0:1]}`}}
   return dl!==null?`Reicht noch ca. ${dl} Tage`:'An Lager'}
-const doseToCont=(it,dose,unit)=>it&&it.perUnit>0&&unit===it.contentUnit?dose/it.perUnit:0;
+/* Dosis in die Inhalts-Einheit umrechnen: z.B. 125 mg bei 250 mg/ml = 0.5 ml */
+function doseInContent(it,dose,unit){if(!it)return 0;if(unit===it.contentUnit)return dose;
+  if(unit==='mg'&&it.contentUnit==='ml'&&it.conc>0)return dose/it.conc;
+  if(unit==='mg'&&(it.contentUnit==='Tablette'||it.contentUnit==='Kapsel')&&it.strength>0)return dose/it.strength;return 0}
+const doseToCont=(it,dose,unit)=>it&&it.perUnit>0?doseInContent(it,dose,unit)/it.perUnit:0;
+const r2=v=>Math.round(v*100)/100;
+function doseTxt(it,dose,unit){const c=doseInContent(it,dose,unit);return`${fmt(dose)} ${uLabel(unit,dose)}${it&&unit!==it.contentUnit&&c>0?` (${fmt(r2(c))} ${uLabel(it.contentUnit,c)})`:''}`}
+const defUnit=it=>it&&it.form==='vial'&&it.conc>0?'mg':(it||{}).contentUnit||'Stück';
+const FORMS={vial:['Vial (Injektion)','Vial','ml'],tabs:['Tabletten','Packung','Tablette'],caps:['Kapseln','Dose','Kapsel'],powder:['Pulver','Dose','g'],liquid:['Flüssigkeit','Flasche','ml'],other:['Sonstiges','Packung','Stück'],
+  'a-syringe':['Spritze','Packung','Stück'],'a-needle':['Nadel / Kanüle','Packung','Stück'],'a-other':['Sonstiges','Packung','Stück']};
+function guessForm(it){if(it.kind==='Zubehör')return/spritze/i.test(it.name)?'a-syringe':/nadel|kanüle/i.test(it.name)?'a-needle':'a-other';
+  const u=it.contentUnit;return u==='ml'&&['Vial','Ampulle','Pen'].includes(it.container)?'vial':u==='Tablette'?'tabs':u==='Kapsel'?'caps':u==='g'?'powder':u==='ml'?'liquid':'other'}
+function stockDesc(it){const f=it.form,pu=fmt(it.perUnit||0);
+  if(f==='vial')return`${it.conc?fmt(it.conc)+' mg/ml · ':''}${pu} ml pro Vial`;
+  if(f==='tabs'||f==='caps')return`${pu} ${uLabel(it.contentUnit,2)} pro ${it.container}${it.strength?' · '+fmt(it.strength)+' mg':''}`;
+  if(f==='powder')return`${pu} g pro Dose`;if(f==='liquid')return`${pu} ml pro Flasche`;
+  if(f==='a-syringe')return[it.syrMl?fmt(it.syrMl)+' ml':'',it.gauge?it.gauge+'G':'',it.nmm?fmt(it.nmm)+' mm':'',pu+' Stk./Packung'].filter(Boolean).join(' · ');
+  if(f==='a-needle')return[it.gauge?it.gauge+'G':'',it.nmm?fmt(it.nmm)+' mm':'',pu+' Stk./Packung'].filter(Boolean).join(' · ');
+  return`${pu} ${uLabel(it.contentUnit,2)} pro ${it.container}`}
+function restTxt(it){if(!(it.perUnit>0))return'';const c=it.qty*it.perUnit;return`${fmt(r2(c))} ${uLabel(it.contentUnit,c)} übrig${it.form==='vial'&&it.conc?' · '+fmt(Math.round(c*it.conc))+' mg':''}`}
 const unitOpts=sel=>UNITS.map(u=>`<option value="${u}" ${u===sel?'selected':''}>${uLabel(u,2)}</option>`).join('');
-const MAC=[['kcal','Kalorien','kcal'],['protein','Protein','g'],['fat','Fett','g'],['carbs','Kohlenhydrate','g']];
-const MCOL={kcal:'var(--c-k)',protein:'var(--c-p)',fat:'var(--c-f)',carbs:'var(--c-c)'};
-const chipsOf=m=>{const c=[['kcal','',' kcal'],['protein','P ',' g'],['fat','F ',' g'],['carbs','KH ',' g']].filter(([k])=>m[k]).map(([k,a,b])=>`<span class="chip"><i style="background:${MCOL[k]}"></i>${a}${m[k]}${b}</span>`).join('');return c?`<div class="chips">${c}</div>`:''};
-const macroTxt=o=>[o.kcal?o.kcal+' kcal':'',o.protein?'P '+o.protein+' g':'',o.fat?'F '+o.fat+' g':'',o.carbs?'KH '+o.carbs+' g':''].filter(Boolean).join(' · ');
-const goalOf=k=>S.meals.reduce((a,m)=>a+(+m[k]||0),0);
+const MAC=[['kcal','Kalorien','kcal'],['protein','Protein','g'],['fat','Fett','g'],['carbs','Kohlenhydrate','g'],['fiber','Ballaststoffe','g']];
+const MCOL={kcal:'var(--c-k)',protein:'var(--c-p)',fat:'var(--c-f)',carbs:'var(--c-c)',fiber:'#7fd6a1'};
+const chipsOf=m=>{const c=[['kcal','',' kcal'],['protein','P ',' g'],['fat','F ',' g'],['carbs','KH ',' g'],['fiber','BS ',' g']].filter(([k])=>m[k]).map(([k,a,b])=>`<span class="chip"><i style="background:${MCOL[k]}"></i>${a}${m[k]}${b}</span>`).join('');return c?`<div class="chips">${c}</div>`:''};
+const macroTxt=o=>[o.kcal?o.kcal+' kcal':'',o.protein?'P '+o.protein+' g':'',o.fat?'F '+o.fat+' g':'',o.carbs?'KH '+o.carbs+' g':'',o.fiber?'BS '+o.fiber+' g':''].filter(Boolean).join(' · ');
+const goalOf=k=>{const g=S.meals.reduce((a,m)=>a+(+m[k]||0),0);return k==='fiber'&&!g?30:g};
 const eatList=ds=>S.eat[ds]||[];
 const eatenOf=(ds,k)=>eatList(ds).reduce((a,e)=>a+(+e[k]||0),0);
 
@@ -440,28 +550,28 @@ function defaults(){
       {rest:false,title:'Arme / Core',exercises:[{name:'Dips',sets:3,reps:'10'},{name:'Hammer-Curls',sets:3,reps:'12'},{name:'Plank',sets:3,reps:'60s'}]},
       {rest:true,title:'Restday',exercises:[]}],
     meals:[
-      {id:uid(),time:'07:00',name:'Frühstück',desc:'Haferflocken, Beeren, Joghurt',kcal:550,protein:30,fat:15,carbs:70},
-      {id:uid(),time:'12:00',name:'Mittagessen',desc:'Reis, Poulet, Gemüse',kcal:750,protein:50,fat:20,carbs:85},
-      {id:uid(),time:'16:30',name:'Pre-Workout',desc:'Banane, Reiswaffeln',kcal:250,protein:5,fat:2,carbs:55},
-      {id:uid(),time:'19:30',name:'Abendessen',desc:'Kartoffeln, Lachs, Salat',kcal:700,protein:45,fat:25,carbs:70},
-      {id:uid(),time:'22:00',name:'Nacht-Snack',desc:'Magerquark',kcal:200,protein:25,fat:3,carbs:12}],
+      {id:uid(),time:'07:00',name:'Frühstück',desc:'Haferflocken, Beeren, Joghurt',kcal:550,protein:30,fat:15,carbs:70,fiber:8},
+      {id:uid(),time:'12:00',name:'Mittagessen',desc:'Reis, Poulet, Gemüse',kcal:750,protein:50,fat:20,carbs:85,fiber:9},
+      {id:uid(),time:'16:30',name:'Pre-Workout',desc:'Banane, Reiswaffeln',kcal:250,protein:5,fat:2,carbs:55,fiber:4},
+      {id:uid(),time:'19:30',name:'Abendessen',desc:'Kartoffeln, Lachs, Salat',kcal:700,protein:45,fat:25,carbs:70,fiber:8},
+      {id:uid(),time:'22:00',name:'Nacht-Snack',desc:'Magerquark',kcal:200,protein:25,fat:3,carbs:12,fiber:0}],
     stock:[
-      {id:vc,name:'Vitamin C',kind:'Supplement',container:'Dose',perUnit:60,contentUnit:'Tablette',qty:0.1,bought:1,cost:12.90,img:null},
-      {id:vb,name:'Vitamin B',kind:'Supplement',container:'Dose',perUnit:30,contentUnit:'Kapsel',qty:1.2,bought:2,cost:19.00,img:null},
-      {id:kr,name:'Kreatin',kind:'Supplement',container:'Dose',perUnit:500,contentUnit:'g',qty:0.8,bought:1,cost:29.90,img:null},
-      {id:mg,name:'Magnesium',kind:'Supplement',container:'Dose',perUnit:60,contentUnit:'Kapsel',qty:0,bought:1,cost:14.90,img:null},
-      {id:wh,name:'Whey Protein',kind:'Supplement',container:'Dose',perUnit:1000,contentUnit:'g',qty:0.66,bought:1,cost:39.90,img:null},
-      {id:trt,name:'TRT',kind:'Medizin',range:'inj',container:'Vial',perUnit:10,contentUnit:'ml',qty:2,bought:2,cost:0,img:null},
-      {id:sp1,name:'Spritzen 2 ml (Aufziehen)',kind:'Zubehör',range:'inj',container:'Packung',perUnit:100,contentUnit:'Stück',qty:1,bought:1,cost:14.90,img:null},
-      {id:sp2,name:'Spritzen 1 ml (Injektion)',kind:'Zubehör',range:'inj',container:'Packung',perUnit:100,contentUnit:'Stück',qty:0.3,bought:1,cost:16.90,img:null},
-      {id:tup,name:'Desinfektionstücher',kind:'Zubehör',range:'inj',container:'Packung',perUnit:200,contentUnit:'Stück',qty:1,bought:1,cost:7.90,img:null}],
+      {id:vc,name:'Vitamin C',kind:'Supplement',form:'tabs',strength:500,container:'Packung',perUnit:60,contentUnit:'Tablette',qty:0.1,bought:1,cost:12.90,img:null},
+      {id:vb,name:'Vitamin B',kind:'Supplement',form:'caps',container:'Dose',perUnit:30,contentUnit:'Kapsel',qty:1.2,bought:2,cost:19.00,img:null},
+      {id:kr,name:'Kreatin',kind:'Supplement',form:'powder',container:'Dose',perUnit:500,contentUnit:'g',qty:0.8,bought:1,cost:29.90,img:null},
+      {id:mg,name:'Magnesium',kind:'Supplement',form:'caps',container:'Dose',perUnit:60,contentUnit:'Kapsel',qty:0,bought:1,cost:14.90,img:null},
+      {id:wh,name:'Whey Protein',kind:'Supplement',form:'powder',container:'Dose',perUnit:1000,contentUnit:'g',qty:0.66,bought:1,cost:39.90,img:null},
+      {id:trt,name:'TRT',kind:'Medizin',form:'vial',conc:250,range:'inj',container:'Vial',perUnit:10,contentUnit:'ml',qty:2,bought:2,cost:0,img:null},
+      {id:sp1,name:'Spritze 2 ml (Aufziehen)',kind:'Zubehör',form:'a-syringe',syrMl:2,gauge:'',nmm:'',range:'inj',container:'Packung',perUnit:100,contentUnit:'Stück',qty:1,bought:1,cost:14.90,img:null},
+      {id:sp2,name:'Spritze 1 ml · 28G · 30 mm',kind:'Zubehör',form:'a-syringe',syrMl:1,gauge:'28',nmm:30,range:'inj',container:'Packung',perUnit:100,contentUnit:'Stück',qty:0.3,bought:1,cost:16.90,img:null},
+      {id:tup,name:'Desinfektionstücher',kind:'Zubehör',form:'a-other',range:'inj',container:'Packung',perUnit:200,contentUnit:'Stück',qty:1,bought:1,cost:7.90,img:null}],
     schedule:[
       sch(vc,['08:00'],1,'weekly',ALL,'Tablette'),
       sch(vb,['08:00'],1,'weekly',[1,3],'Kapsel'),
       sch(kr,['17:00'],5,'weekly',ALL,'g'),
       sch(wh,['18:30'],30,'weekly',[1,2,4,5],'g'),
       sch(mg,['22:00'],1,'weekly',ALL,'Kapsel'),
-      {...sch(trt,['08:00'],0.5,'interval',ALL,'ml'),every:3,start:'2026-12-03',acc:[{id:sp1,n:1},{id:sp2,n:1},{id:tup,n:2}]}],
+      {...sch(trt,['08:00'],125,'interval',ALL,'mg'),every:3,start:'2026-12-03',acc:[{id:sp1,n:1},{id:sp2,n:1},{id:tup,n:2}]}],
     log:{},trainLog:{},eat:{},profile:{name:''},bp:sampleBP(),created:iso(new Date(Date.now()-60*864e5))};
   st.schedule.forEach(x=>{if(x.start===iso(new Date()))x.start=st.created});return st;
 }
@@ -484,6 +594,8 @@ S.stock.forEach(it=>{if(!it.container){const cap=Math.max(+it.bought||0,+it.qty|
   it.container='Dose';it.contentUnit=normUnit(it.unit);it.perUnit=cap;it.qty=+((+it.qty||0)/cap).toFixed(4);it.bought=(+it.bought||cap)/cap;delete it.unit}});
 S.schedule.forEach(x=>{if(!x.doseUnit){const it=stockById(x.stockId);x.doseUnit=it?it.contentUnit:'Stück'}});
 Object.values(S.log).forEach(day=>Object.keys(day).forEach(k=>{const sc=S.schedule.find(x=>x.id===k.split('@')[0]);if(sc&&caps[sc.stockId])day[k]=day[k]/caps[sc.stockId]}));
+  S.stock.forEach(it=>{if(!it.form)it.form=guessForm(it)});
+  S.health=Object.assign({logs:{},habits:[{id:uid(),name:'Zigaretten',unit:'Stück',price:0,quit:null},{id:uid(),name:'Snus',unit:'Portionen',price:0,quit:null}],habitLog:{},waterGoal:3000,products:[],blood:[]},S.health||{});
   S.skips=S.skips||{};S.moves=S.moves||[];S.weights=S.weights||[];
   S.schedule.forEach(x=>{x.pauses=x.pauses||[];x.anchors=x.anchors||[]});
   if(!S.created){const ks=Object.keys(S.log).sort();S.created=ks[0]&&ks[0]<iso(new Date())?ks[0]:iso(new Date())}
@@ -552,6 +664,15 @@ const IC={
   stop:'<rect x="6" y="6" width="12" height="12" rx="2.5"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   more:'<circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  drop:'<path d="M12 3.5s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10.5 12 3.5 12 3.5z"/>',
+  dropf:'<path d="M12 3.5s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10.5 12 3.5 12 3.5z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
+  cup:'<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2M11 3v2.5M14 3.5v2"/>',
+  bolt:'<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',
+  leaf:'<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zM5 19l7-7"/>',
+  flame:'<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 5-3 8a6 6 0 0 0 6 6z"/>',
+  camera:'<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  barcode:'<path d="M4 6v12M7 6v12M10 6v12M14 6v12M16 6v12M20 6v12"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.01"/>',
   calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
@@ -580,7 +701,7 @@ let JUST=null;
 function thumb(it,size){
   const st=`style="width:${size}px;height:${size}px;border-radius:${Math.round(size*.225)}px"`;
   if(it&&it.img)return`<img class="th" ${st} src="${it.img}" alt="">`;
-  const c=it&&it.container,n=it&&it.kind==='Zubehör'?'syringe':['Vial','Ampulle','Pen'].includes(c)?'vial':['Dose','Flasche'].includes(c)?'jar':'pill';
+  const c=it&&it.container,n=it&&it.kind==='Zubehör'?(/a-(syringe|needle)/.test(it.form||'')?'syringe':'box'):['Vial','Ampulle','Pen'].includes(c)?'vial':['Dose','Flasche'].includes(c)?'jar':'pill';
   const k=it&&it.kind==='Medizin'?'med':it&&it.kind==='Zubehör'?'acc':it&&it.kind==='Sonstiges'?'oth':'sup';
   return`<div class="th ${k}" ${st}><svg viewBox="0 0 24 24">${IC[n]}</svg></div>`;
 }
@@ -609,7 +730,7 @@ function checklist(ds,doses,mode){
     return`<div class="row tap ${on?'done':''} ${sk?'skipped':''}" data-act="occ" data-d="${ds}" data-id="${d.id}">
       <button class="ck ${on?'on':''} ${sk?'sk':''} ${JUST===d.id?'just':''}" ${future||sk?'disabled':''} data-act="take" data-d="${ds}" data-id="${d.id}" aria-label="abhaken">${on?'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':sk?'<svg viewBox="0 0 24 24"><path d="M7 12h10"/></svg>':''}</button>
       ${thumb(it,38)}
-      <div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${d.time} · ${fmt(d.dose)} ${uLabel(d.unit,d.dose)}${sk?' · <span class="orc">ausgelassen</span>':''}${d.moved?' · <span style="color:var(--tint)">verschoben vom '+short(d.moved)+'</span>':''}${accTxt(d.sid)}${it.qty<=0&&!on&&!sk?' · <span class="red">nicht an Lager</span>':''}</div></div>
+      <div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${d.time} · ${doseTxt(it,d.dose,d.unit)}${sk?' · <span class="orc">ausgelassen</span>':''}${d.moved?' · <span style="color:var(--tint)">verschoben vom '+short(d.moved)+'</span>':''}${accTxt(d.sid)}${it.qty<=0&&!on&&!sk?' · <span class="red">nicht an Lager</span>':''}</div></div>
       <span class="ib more" aria-hidden="true">${ico('more')}</span></div>
     </div>`}).join(''),'Heute ist nichts geplant.');
 }
@@ -697,7 +818,7 @@ function statData(mode){
   const eatDays=days.filter(ds=>eatList(ds).length),avg=k=>eatDays.length?Math.round(eatDays.reduce((a,ds)=>a+eatenOf(ds,k),0)/eatDays.length):0;
   const trainPlanned=days.filter(ds=>!S.training[wd(parse(ds))].rest&&(ds<iso(today)||S.trainLog[ds])).length,trainDone=days.filter(ds=>S.trainLog[ds]).length;
   const bps=S.bp.filter(m=>days.includes(m.ts.slice(0,10))),ws=[...S.weights].filter(w=>days.includes(w.date)).sort((a,b)=>a.date.localeCompare(b.date));
-  return{buckets,per:Object.values(per).sort((a,b)=>b.t-a.t),acc:Object.values(acc),P,T,avgK:avg('kcal'),avgP:avg('protein'),avgF:avg('fat'),avgC:avg('carbs'),eatDays:eatDays.length,trainPlanned,trainDone,bp:bpStats(bps),ws,from:days[0]};
+  return{buckets,per:Object.values(per).sort((a,b)=>b.t-a.t),acc:Object.values(acc),P,T,avgK:avg('kcal'),avgP:avg('protein'),avgF:avg('fat'),avgC:avg('carbs'),avgFi:avg('fiber'),eatDays:eatDays.length,trainPlanned,trainDone,bp:bpStats(bps),ws,from:days[0]};
 }
 function barsSvg(bk,valKey,maxKey,col){const W=340,H=110,B=18,n=bk.length,gap=n>14?2:n>8?5:8,bw=(W-gap*(n-1))/n;
   const max=Math.max(1,...bk.map(b=>maxKey?b[maxKey]:b[valKey]));
@@ -719,8 +840,15 @@ function statsHtml(){
     ${d.acc.length?`<div class="lbl">Zubehör verbraucht</div><div class="list">${d.acc.map(a=>`<div class="row">${thumb(a.it,34)}<div class="rc"><span class="rt f1">${esc(a.it.name)}</span><span class="tv2">${Math.round(a.n)} Stück</span></div></div>`).join('')}</div>`:''}
     <div class="lbl">Ernährung</div>
     <div class="mcard"><div class="hb" style="margin:0"><div class="big">${d.avgK}<small>kcal Ø pro Tag</small></div><span class="mu sm">${d.eatDays} Tage erfasst</span></div>
-      <div class="chips" style="margin:10px 0 12px"><span class="chip"><i style="background:var(--c-p)"></i>Protein Ø ${d.avgP} g</span><span class="chip"><i style="background:var(--c-f)"></i>Fett Ø ${d.avgF} g</span><span class="chip"><i style="background:var(--c-c)"></i>KH Ø ${d.avgC} g</span></div>
+      <div class="chips" style="margin:10px 0 12px"><span class="chip"><i style="background:var(--c-p)"></i>Protein Ø ${d.avgP} g</span><span class="chip"><i style="background:var(--c-f)"></i>Fett Ø ${d.avgF} g</span><span class="chip"><i style="background:var(--c-c)"></i>KH Ø ${d.avgC} g</span><span class="chip"><i style="background:#7fd6a1"></i>BS Ø ${d.avgFi} g</span></div>
       ${barsSvg(kb,'avgk',null,'var(--cyan)')}</div>
+    <div class="lbl">Gesundheit</div>
+    <div class="list">${(()=>{const days=rangeOf(statMode),row=(k,icon,col,l,dec,unit)=>{const st=statsOf(days.map(ds=>dayAgg(k,ds)));return`<div class="row tap" data-act="h-open" data-k="${k}">${sq(icon,col)}<div class="rc"><span class="rt f1">${l}</span><span class="tv2">${st?fr(st.avg,dec)+' '+unit:'–'}</span>${CHEV}</div></div>`};
+      const st2=statsOf(days.map(ds=>dayAgg('mood',ds,'stress')));
+      return row('sleep','moon','#a59dff','Schlaf Ø',1,'h')+row('water','drop','#64d2ff','Wasser Ø pro Tag',0,'ml').replace(/>([\d.]+) ml</,(x,v)=>'>'+wfmt(+v)+'<')+row('caffeine','cup','#c08552','Koffein Ø pro Tag',0,'mg')+row('mood','bolt','#e6b800','Energie Ø',1,'/10')
+        +`<div class="row">${sq('bolt','#8e8e93')}<div class="rc"><span class="rt f1">Stress Ø</span><span class="tv2">${st2?fr(st2.avg)+' /10':'–'}</span></div></div>`
+        +row('glucose','dropf','#ff9f0a','Blutzucker Ø',1,'mmol/l')+row('digestion','leaf','#30d158','Bauchgefühl Ø',1,'/5')
+        +S.health.habits.map(h=>{const st=statsOf(days.map(ds=>habCount(h.id,ds))),q=quitInfo(h);return`<div class="row tap" data-act="habits">${sq('flame','#ff9f0a')}<div class="rc"><span class="rt f1">${esc(h.name)}</span><span class="tv2">${q?q.d+' Tage frei':st?fr(st.avg)+' / Tag':'–'}</span>${CHEV}</div></div>`}).join('')})()}</div>
     <div class="lbl">Training, Blutdruck & Gewicht</div>
     <div class="list">
       <div class="row">${sq('dumbbell','var(--tint)')}<div class="rc"><span class="rt f1">Trainings</span><span class="tv2">${d.trainDone} von ${d.trainPlanned}</span></div></div>
@@ -733,11 +861,24 @@ function statCard(){const d=statData('week'),pct=d.P?Math.round(d.T/d.P*100):0;
 
 /* ---------- Ersteinrichtung & Startbildschirm ---------- */
 function sampleHistory(st){
-  const today=sod(new Date()),sv=S;S=st;
+  const today=sod(new Date()),sv=S;S=st;migrate();
   for(let i=60;i>=1;i--){const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()-i),ds=iso(d);
     dosesFor(d).forEach((o,k)=>{if((i*7+k*3)%10<9){(S.log[ds]=S.log[ds]||{})[o.id]=0}});
     if(!S.training[wd(d)].rest&&(i%9)!==0)S.trainLog[ds]=true;
-    if(i%6!==0)S.eat[ds]=S.meals.filter((m,k)=>(i+k)%7!==0).map(m=>({id:uid(),mealId:m.id,kcal:Math.round(m.kcal*(0.9+((i*13+m.kcal)%20)/100)),protein:m.protein,fat:m.fat,carbs:m.carbs}));}
+    const R=(a,b)=>a+((i*37+b*13)%100)/100*(b-a);
+    (S.health.logs.sleep=S.health.logs.sleep||[]).push({id:uid(),ts:ds+'T08:00',h:Math.round(R(5.8,8.6)*2)/2,q:1+Math.floor(R(2,4.99))});
+    (S.health.logs.water=S.health.logs.water||[]).push({id:uid(),ts:ds+'T12:00',ml:Math.round(R(1500,3400)/50)*50});
+    (S.health.logs.caffeine=S.health.logs.caffeine||[]).push({id:uid(),ts:ds+'T07:30',mg:[95,158,190,253,295][i%5],src:'Kaffee'});
+    (S.health.logs.mood=S.health.logs.mood||[]).push({id:uid(),ts:ds+'T08:00',energy:Math.round(R(4,9)),stress:Math.round(R(2,8)),note:''});
+    if(i%7===0)(S.health.logs.glucose=S.health.logs.glucose||[]).push({id:uid(),ts:ds+'T07:00',v:Math.round(R(4.6,5.8)*10)/10,note:''});
+    if(i%2===0)(S.health.logs.digestion=S.health.logs.digestion||[]).push({id:uid(),ts:ds+'T09:00',type:[3,4,4,5,4][i%5],feel:3+i%3,sym:i%6===0?['Blähungen']:[]});
+    if(!S.training[wd(d)].rest&&i%3===0)(S.health.logs.soreness=S.health.logs.soreness||[]).push({id:uid(),ts:ds+'T09:00',mus:[['Brust','Schultern'],['Rücken'],['Oberschenkel vorne','Waden']][i%3],lvl:3+i%5});
+    if(i>12){S.health.habitLog[ds]=S.health.habitLog[ds]||{};S.health.habitLog[ds][S.health.habits[0].id]=Math.round(R(4,12));S.health.habitLog[ds][S.health.habits[1].id]=Math.round(R(2,7))}
+    else{S.health.habitLog[ds]=S.health.habitLog[ds]||{};S.health.habitLog[ds][S.health.habits[1].id]=Math.round(R(2,6))}
+    if(i%6!==0)S.eat[ds]=S.meals.filter((m,k)=>(i+k)%7!==0).map(m=>({id:uid(),mealId:m.id,kcal:Math.round(m.kcal*(0.9+((i*13+m.kcal)%20)/100)),protein:m.protein,fat:m.fat,carbs:m.carbs,fiber:m.fiber}));}
+  S.health.habits[0].quit=iso(new Date(today.getFullYear(),today.getMonth(),today.getDate()-12));S.health.habits[0].price=0.45;S.health.habits[1].price=0.4;
+  S.health.blood=[{id:uid(),date:iso(new Date(today.getFullYear(),today.getMonth(),today.getDate()-45)),lab:'Hausarzt',vals:[{n:'Testosteron gesamt',v:'24.1',u:'nmol/l',lo:'8.6',hi:'29'},{n:'Östradiol (E2)',v:'118',u:'pmol/l',lo:'41',hi:'159'},{n:'Hämatokrit',v:'47',u:'%',lo:'40',hi:'52'},{n:'Hämoglobin',v:'158',u:'g/l',lo:'135',hi:'175'},{n:'HDL',v:'1.1',u:'mmol/l',lo:'1',hi:''},{n:'LDL',v:'3.2',u:'mmol/l',lo:'',hi:'3'}]},
+    {id:uid(),date:iso(new Date(today.getFullYear(),today.getMonth(),today.getDate()-5)),lab:'Hausarzt',vals:[{n:'Testosteron gesamt',v:'27.8',u:'nmol/l',lo:'8.6',hi:'29'},{n:'Östradiol (E2)',v:'171',u:'pmol/l',lo:'41',hi:'159'},{n:'Hämatokrit',v:'50',u:'%',lo:'40',hi:'52'},{n:'Hämoglobin',v:'166',u:'g/l',lo:'135',hi:'175'},{n:'HDL',v:'1.0',u:'mmol/l',lo:'1',hi:''},{n:'LDL',v:'3.4',u:'mmol/l',lo:'',hi:'3'}]}];
   S=sv;
 }
 function showOnboarding(fresh){
@@ -762,18 +903,272 @@ function finishOnboarding(){
   const o=$('#onb');o.classList.add('out');document.body.classList.remove('onb-open');setTimeout(()=>o.remove(),600);save();$$('.page').forEach(p=>{p.classList.remove('pre');p.classList.add('reveal');replay(p);setTimeout(()=>p.classList.remove('reveal'),1100)});
 }
 function sampleWeights(cur){const out=[],t=sod(new Date());for(let i=8;i>=1;i--){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-((wd(t)+2)%7)-7*(i-1));if(iso(d)===iso(t))continue;out.push({id:uid(),date:iso(d),kg:Math.round((cur+i*0.35+((i*7)%3-1)*0.2)*10)/10,note:''})}return out}
+/* natürliche Blitze: Mittelpunkt-Verschiebung (fraktal), kurze Verästelungen */
+function mpd(x1,y1,x2,y2,disp,depth,pts){if(!depth){pts.push([x2,y2]);return}
+  const mx=(x1+x2)/2+(Math.random()-.5)*disp,my=(y1+y2)/2+(Math.random()-.5)*disp;mpd(x1,y1,mx,my,disp/2,depth-1,pts);mpd(mx,my,x2,y2,disp/2,depth-1,pts)}
+function boltD(x1,y1,x2,y2,disp,depth){const pts=[[x1,y1]];mpd(x1,y1,x2,y2,disp,depth,pts);return{d:'M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' L'),pts}}
+function burst(x,y,t0,main){let o='';const R=Math.random,
+    add=(d,cls,delay)=>{o+=`<path class="bolt ${cls}" d="${d}" style="animation-delay:${delay.toFixed(2)}s"/>`};
+  /* Knistern direkt an der Berührungsstelle */
+  for(let k=0;k<4;k++){const a=R()*Math.PI*2,l=18+R()*38,b=boltD(x,y,x+Math.cos(a)*l,y+Math.sin(a)*l,l*.45,3);add(b.d,'thin',t0+R()*.08)}
+  /* ein bis zwei längere Entladungen, leicht nach oben zur Klaue bzw. nach unten zur Hand */
+  for(let k=0;k<main;k++){const a=(k%2?0.9:-2.3)+(R()-.5)*.7,l=120+R()*110,ex=x+Math.cos(a)*l,ey=y+Math.sin(a)*l,b=boltD(x,y,ex,ey,l*.32,6),d=t0+R()*.06;
+    add(b.d,'',d);
+    for(let n=0;n<3;n++){if(R()<.35)continue;const q=b.pts[4+Math.floor(R()*(b.pts.length-8))],ba=a+(R()<.5?-1:1)*(.4+R()*.6),bl=l*(.15+R()*.25);
+      add(boltD(q[0],q[1],q[0]+Math.cos(ba)*bl,q[1]+Math.sin(ba)*bl,bl*.4,4).d,'thin',d+.02)}}
+  return o}
 function splash(done){
   if(S.splash===false||RM||/demo/.test(location.search)){done();return}
   const sp=document.createElement('div');sp.id='splash';
-  sp.innerHTML=`<img src="splash.jpg" alt=""><div class="sp-vig"></div><div class="sp-glow"></div><div class="sp-flash"></div><div class="sp-ring"></div><div class="sp-ring r2"></div>
+  sp.innerHTML=`<div class="sp-imgw"><img src="splash.jpg" alt=""></div><div class="sp-vig"></div><div class="sp-white" style="animation-delay:1s"></div><div class="sp-white w2" style="animation-delay:1.42s"></div><div class="sp-b"></div>
     <div class="sp-logo"><span>Test</span><b>Track</b></div><div class="sp-tag">Train · Track · Transform</div><div class="sp-bar"><i></i></div>`;
   document.body.appendChild(sp);
   const img=sp.querySelector('img'),place=()=>{const nw=img.naturalWidth||900,nh=img.naturalHeight||1600,vw=innerWidth,vh=innerHeight,s=Math.max(vw/nw,vh/nh);
-    const x=(vw-nw*s)/2+0.598*nw*s,y=(vh-nh*s)/2+0.487*nh*s;sp.style.setProperty('--x',x+'px');sp.style.setProperty('--y',y+'px')};
+    const x=(vw-nw*s)/2+0.598*nw*s,y=(vh-nh*s)/2+0.487*nh*s;sp.style.setProperty('--x',x+'px');sp.style.setProperty('--y',y+'px');
+    sp.querySelector('.sp-b').innerHTML=`<svg class="sp-bolts" viewBox="0 0 ${vw} ${vh}">${burst(x,y,1.0,2)}${burst(x,y,1.42,1)}${burst(x,y,1.9,1)}</svg>`};
   img.complete?place():img.onload=place;
   let fin=false;const end=()=>{if(fin)return;fin=true;sp.classList.add('out');setTimeout(()=>{sp.remove()},700);done()};
-  setTimeout(end,3100);sp.addEventListener('click',end);
+  setTimeout(end,3300);sp.addEventListener('click',end);
 }
+
+/* ================= Gesundheit: Tracker, Statistik, Protokolle ================= */
+const BRISTOL=['Typ 1 – harte Klumpen','Typ 2 – klumpig, wurstförmig','Typ 3 – wurstförmig, rissig','Typ 4 – glatt & weich (ideal)','Typ 5 – weiche Stücke','Typ 6 – breiig','Typ 7 – flüssig'];
+const MUSCLES=['Brust','Schultern','Nacken','Rücken','Bizeps','Trizeps','Unterarme','Bauch','Po','Oberschenkel vorne','Oberschenkel hinten','Waden'];
+const gluCat=v=>v<3.9?['Niedrig','var(--blue)']:v<5.6?['Normal','var(--green)']:v<7?['Erhöht','var(--orange)']:['Stark erhöht','var(--red)'];
+const MET={
+  sleep:{name:'Schlaf',icon:'moon',col:'#a59dff',date:true,agg:'avg',main:'h',unit:'h',
+    fields:[{k:'h',l:'Schlafdauer',t:'num',u:'h',ph:'z.B. 7.5'},{k:'q',l:'Schlafqualität',t:'scale',max:5}],
+    txt:e=>`${fmt(e.h)} h${e.q?' · Qualität '+e.q+'/5':''}`,note:'Erwachsene brauchen meist 7–9 Stunden Schlaf.'},
+  water:{name:'Wasser',icon:'drop',col:'#64d2ff',agg:'sum',main:'ml',unit:'ml',quick:[[250,'Glas'],[330,'Dose'],[500,'Flasche'],[750,'Shaker']],
+    fields:[{k:'ml',l:'Menge',t:'num',u:'ml',ph:'z.B. 500'}],txt:e=>wfmt(e.ml)},
+  caffeine:{name:'Koffein',icon:'cup',col:'#d4a373',agg:'sum',main:'mg',unit:'mg',limit:400,
+    quick:[[63,'Espresso'],[95,'Kaffee'],[80,'Energy'],[200,'Pre-Workout']],
+    fields:[{k:'mg',l:'Koffein',t:'num',u:'mg',ph:'z.B. 95'},{k:'src',l:'Quelle',t:'text',ph:'z.B. Kaffee'}],txt:e=>`${e.mg} mg${e.src?' · '+esc(e.src):''}`,
+    note:'Für gesunde Erwachsene gelten bis etwa 400 mg Koffein pro Tag als unbedenklich.'},
+  glucose:{name:'Nüchternblutzucker',icon:'dropf',col:'#ff9f0a',agg:'avg',main:'v',unit:'mmol/l',
+    fields:[{k:'v',l:'Wert',t:'num',u:'mmol/l',ph:'z.B. 5.1'},{k:'note',l:'Notiz',t:'text',ph:'optional'}],txt:e=>`${fmt(e.v)} mmol/l · ${gluCat(e.v)[0]}`,
+    note:'Orientierung nüchtern: unter 5.6 mmol/l normal, 5.6–6.9 erhöht, ab 7.0 stark erhöht. Auffällige Werte ärztlich abklären.'},
+  mood:{name:'Stress & Energie',icon:'bolt',col:'#ffd60a',date:true,agg:'avg',main:'energy',unit:'/10',
+    fields:[{k:'energy',l:'Energielevel',t:'scale',max:10},{k:'stress',l:'Stresslevel',t:'scale',max:10},{k:'note',l:'Notiz',t:'text',ph:'optional'}],
+    txt:e=>`Energie ${e.energy??'–'}/10 · Stress ${e.stress??'–'}/10`},
+  digestion:{name:'Verdauung',icon:'leaf',col:'#30d158',agg:'avg',main:'feel',unit:'/5',
+    fields:[{k:'type',l:'Stuhltyp (Bristol)',t:'select',opts:BRISTOL},{k:'feel',l:'Bauchgefühl',t:'scale',max:5},{k:'sym',l:'Beschwerden',t:'chips',opts:['Blähungen','Krämpfe','Völlegefühl','Sodbrennen','Übelkeit']}],
+    txt:e=>[e.type?'Typ '+e.type:'',e.feel?'Gefühl '+e.feel+'/5':'',(e.sym||[]).join(', ')].filter(Boolean).join(' · ')||'Eintrag',note:'Bristol-Skala: Typ 3–4 gilt als ideal.'},
+  soreness:{name:'Muskelkater',icon:'dumbbell',col:'#ff6482',agg:'max',main:'lvl',unit:'/10',
+    fields:[{k:'mus',l:'Welche Muskeln?',t:'chips',opts:MUSCLES},{k:'lvl',l:'Stärke',t:'scale',max:10}],
+    txt:e=>`${e.lvl??'–'}/10${(e.mus||[]).length?' · '+e.mus.join(', '):''}`}
+};
+const WU={ml:1,cl:10,dl:100,l:1000},wu=()=>S.health.waterUnit||'ml';
+const wv=ml=>fr(ml/WU[wu()],wu()==='l'?2:wu()==='dl'?1:0),wfmt=ml=>wv(ml)+' '+wu();
+const mUnit=k=>k==='water'?wu():MET[k].unit,mVal=(k,v,d)=>v===null||v===undefined?'–':k==='water'?wv(v):fr(v,d);
+const HL=k=>(S.health.logs[k]=S.health.logs[k]||[]);
+const hexRgb=h=>{h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255)};
+const lastOf=k=>[...HL(k)].sort((a,b)=>b.ts.localeCompare(a.ts))[0];
+function dayAgg(k,ds,f){const m=MET[k],L=HL(k).filter(e=>e.ts.startsWith(ds)&&e[f||m.main]!==undefined&&e[f||m.main]!=='');if(!L.length)return null;const v=L.map(e=>+e[f||m.main]);
+  return m.agg==='sum'?v.reduce((a,b)=>a+b,0):m.agg==='max'?Math.max(...v):v.reduce((a,b)=>a+b,0)/v.length}
+function rangeOf(mode){const t=sod(new Date()),n=mode==='week'?7:mode==='month'?30:365,out=[];for(let i=n-1;i>=0;i--)out.push(iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i)));return out}
+function seriesOf(mode,fn){const days=rangeOf(mode);if(mode==='year'){const t=new Date(),bk=[];for(let i=11;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1),ym=d.getFullYear()+'-'+pad(d.getMonth()+1),vs=days.filter(x=>x.startsWith(ym)).map(fn).filter(v=>v!==null);
+    bk.push({l:MONTHS[d.getMonth()].slice(0,3),v:vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:0})}return bk}
+  return days.map(ds=>{const d=parse(ds),v=fn(ds);return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:v??0}})}
+function statsOf(vals){const v=vals.filter(x=>x!==null);if(!v.length)return null;return{n:v.length,avg:v.reduce((a,b)=>a+b,0)/v.length,min:Math.min(...v),max:Math.max(...v)}}
+const fr=(v,d=1)=>v===null||v===undefined||isNaN(v)?'–':String(Math.round(v*10**d)/10**d);
+function metricSummary(k){const m=MET[k],ts=iso(new Date());
+  if(m.agg==='sum'){const t=dayAgg(k,ts)||0;return k==='water'?`Heute ${wfmt(t)} von ${wfmt(S.health.waterGoal)}`:`Heute ${t} mg`}
+  const l=lastOf(k);return l?`${dtLabel(l.ts).split(' · ')[0]} · ${m.txt(l)}`:'Noch kein Eintrag'}
+let mMode='week';
+function metricHtml(k){
+  const m=MET[k],ts=iso(new Date()),days=rangeOf(mMode),st=statsOf(days.map(ds=>dayAgg(k,ds))),L=[...HL(k)].sort((a,b)=>b.ts.localeCompare(a.ts)),last=L[0];
+  let top;
+  if(m.agg==='sum'){const tot=Math.round(dayAgg(k,ts)||0),goal=k==='water'?S.health.waterGoal:m.limit;
+    top=`<div class="mtop2"><div class="st-ring">${ring(goal?tot/goal:0,96,10,tot>goal&&k==='caffeine'?'var(--red)':m.col,'m'+k)}<div class="mc-c"><b style="font-size:21px">${mVal(k,tot)}</b><span>${mUnit(k)} heute</span></div></div>
+      <div class="f1"><div class="rs">${k==='water'?`<button class="link" style="font-size:14px;margin:0;display:inline" data-act="water-goal">Tagesziel ${wfmt(goal)} ›</button>`:'Empfohlenes Maximum '+goal+' mg'}</div>${k==='caffeine'&&tot>goal?'<div class="r2 red">Über dem empfohlenen Maximum</div>':''}
+      <div class="qa">${m.quick.map(([v,l])=>`<button class="qbtn" data-act="h-quick" data-k="${k}" data-v="${v}" data-src="${l}"><b>+${k==='water'?wfmt(v):v}</b><span>${l}</span></button>`).join('')}</div></div></div>`}
+  else top=last?`<div class="hh"><span class="k" style="color:${m.col}">${ico(m.icon)}Letzter Eintrag</span><span class="r">${dtLabel(last.ts)}</span></div>
+      <div class="big" style="margin-top:8px;font-size:26px">${k==='glucose'?fmt(last.v)+'<small>mmol/l</small>':k==='sleep'?fmt(last.h)+'<small>Stunden</small>':esc(m.txt(last))}</div>
+      ${k==='glucose'?`<div class="hf"><span class="catdot" style="background:${gluCat(last.v)[1]}"></span>${gluCat(last.v)[0]}</div>`:k==='sleep'&&last.q?`<div class="hf">Qualität ${'★'.repeat(last.q)}${'☆'.repeat(5-last.q)}</div>`:''}`
+    :`<div class="mu">Noch kein Eintrag.</div>`;
+  const extra=[];
+  if(k==='sleep'){const q=statsOf(days.map(ds=>dayAgg(k,ds,'q')));extra.push(['Ø Qualität',q?fr(q.avg)+'/5':'–'])}
+  if(k==='mood'){const s2=statsOf(days.map(ds=>dayAgg(k,ds,'stress')));extra.push(['Ø Stress',s2?fr(s2.avg)+'/10':'–'])}
+  if(k==='digestion'){const c={};HL(k).filter(e=>days.includes(e.ts.slice(0,10))&&e.type).forEach(e=>c[e.type]=(c[e.type]||0)+1);const top1=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];extra.push(['Häufigster Typ',top1?'Typ '+top1[0]:'–'])}
+  if(k==='soreness'){const c={};HL(k).filter(e=>days.includes(e.ts.slice(0,10))).forEach(e=>(e.mus||[]).forEach(x=>c[x]=(c[x]||0)+1));const t2=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);extra.push(['Am häufigsten',t2.join(', ')||'–'])}
+  const lab={week:'7 Tage',month:'30 Tage',year:'12 Monate'}[mMode],dec=k==='glucose'||k==='sleep'?1:0;
+  return`<div class="mcard">${top}</div>
+    <div class="seg" style="margin:14px 0 0">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${mMode===v?'on':''}" data-act="m-mode" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>
+    <div class="calc" style="margin-top:10px">${barsSvg(seriesOf(mMode,ds=>dayAgg(k,ds)),'v',null,m.col)}
+      <div class="bpst"><div><b>${st?mVal(k,st.avg,dec):'–'}</b><span>Ø ${m.agg==='sum'?mUnit(k)+' pro Tag':m.unit}</span></div><div><b>${st?mVal(k,st.min,dec):'–'}</b><span>Min.</span></div><div><b>${st?mVal(k,st.max,dec):'–'}</b><span>Max.</span></div><div><b>${st?st.n:0}</b><span>Tage erfasst</span></div></div>
+      ${extra.length?`<div class="bpst" style="grid-template-columns:repeat(${extra.length},1fr)">${extra.map(([l,v])=>`<div><b style="font-size:15px">${v}</b><span>${l}</span></div>`).join('')}</div>`:''}</div>
+    <div class="row-btns" style="margin-top:14px"><button class="btn primary" style="flex:1" data-act="h-edit" data-k="${k}">${ico('plus')}Eintrag</button><button class="btn ghost" style="flex:1" data-act="h-pdf" data-k="${k}">${ico('share')}PDF · ${lab}</button></div>
+    <div class="lbl" style="margin-top:22px">Einträge</div>
+    <div class="list">${L.slice(0,40).map(e=>`<div class="row tap" data-act="h-edit" data-k="${k}" data-id="${e.id}"><div class="rc"><div class="f1"><div class="rt">${esc(m.txt(e))}</div><div class="rs">${dtLabel(e.ts)}${e.note?' · '+esc(e.note):''}</div></div>${CHEV}</div></div>`).join('')||'<div class="row"><div class="rc"><span class="mu">Noch keine Einträge.</span></div></div>'}</div>
+    ${m.note?`<p>${m.note}</p>`:''}`;
+}
+function entryForm(k,e){const m=MET[k],n=new Date(),now=iso(n)+'T'+pad(n.getHours())+':'+pad(n.getMinutes());
+  let h=m.date?`<label>Datum<input type="date" id="h-ts" value="${(e.ts||now).slice(0,10)}" max="${iso(n)}"></label>`:`<label>Zeitpunkt<input type="datetime-local" id="h-ts" value="${e.ts||now}"></label>`;
+  m.fields.forEach(f=>{const v=e[f.k];
+    if(k==='water'&&f.k==='ml')h+=`<label>Menge<input id="h-ml" inputmode="decimal" value="${v!==undefined&&v!==''?wv(v):''}" placeholder="z.B. ${wv(500)}"></label><label>Einheit<select id="h-wu">${Object.keys(WU).map(u=>`<option ${u===wu()?'selected':''} value="${u}">${{ml:'Milliliter (ml)',cl:'Zentiliter (cl)',dl:'Deziliter (dl)',l:'Liter (l)'}[u]}</option>`).join('')}</select></label>`;
+    else if(f.t==='num')h+=`<label>${f.l}<input id="h-${f.k}" inputmode="decimal" value="${v??''}" placeholder="${f.ph||f.u}"></label>`;
+    else if(f.t==='text')h+=`<label>${f.l}<input id="h-${f.k}" value="${esc(v??'')}" placeholder="${f.ph||''}"></label>`;
+    else if(f.t==='select')h+=`<label>${f.l}<select id="h-${f.k}"><option value="">–</option>${f.opts.map((o,i)=>`<option value="${i+1}" ${+v===i+1?'selected':''}>${o}</option>`).join('')}</select></label>`;
+    else if(f.t==='scale')h+=`<div class="lbl">${f.l}</div><div class="scale" id="h-${f.k}" data-v="${v??''}">${Array.from({length:f.max},(_,i)=>`<button type="button" class="${+v===i+1?'on':''}" data-act="h-scale" data-v="${i+1}">${i+1}</button>`).join('')}</div>`;
+    else if(f.t==='chips')h+=`<div class="lbl">${f.l}</div><div class="chipsel" id="h-${f.k}">${f.opts.map(o=>`<button type="button" class="${(v||[]).includes(o)?'on':''}" data-act="h-chip">${o}</button>`).join('')}</div>`});
+  return h}
+
+/* ---------- Gewohnheiten / Sucht-Zähler ---------- */
+const habCount=(hid,ds)=>(S.health.habitLog[ds]||{})[hid]||0;
+function habAvgBefore(h,ds,n=14){let t=0;for(let i=1;i<=n;i++)t+=habCount(h.id,addDays(ds,-i));return t/n}
+function quitInfo(h){if(!h.quit)return null;const ms=Date.now()-parse(h.quit).getTime(),d=Math.floor(ms/864e5),hrs=Math.floor(ms/36e5)%24,avg=habAvgBefore(h,h.quit),avoided=Math.round(avg*ms/864e5);
+  return{d,hrs,avoided,saved:avoided*(+h.price||0)}}
+let hbMode='week';
+function habitsHtml(){const ts=iso(new Date());
+  return S.health.habits.map(h=>{const q=quitInfo(h),c=habCount(h.id,ts),wk=statsOf(rangeOf('week').map(ds=>habCount(h.id,ds)));
+    return`<div class="mcard hab"><div class="hh"><span class="k" style="color:${h.quit?'var(--green)':'var(--orange)'}">${ico(h.quit?'check':'flame')}${esc(h.name)}</span><button class="link" style="font-size:15px;margin:0;padding:0;line-height:1" data-act="hab-edit" data-id="${h.id}">Bearbeiten</button></div>
+      ${q?`<div class="big" style="margin-top:10px">${q.d}<small>${q.d===1?'Tag':'Tage'} ${q.hrs} Std. frei</small></div>
+        <div class="hf">Seit ${dmy(h.quit)}${q.avoided?' · ca. '+q.avoided+' '+esc(h.unit)+' vermieden':''}${q.saved?' · '+chf(q.saved)+' gespart':''}</div>
+        <div class="row-btns"><button class="btn small ghost" data-act="hab-cnt" data-id="${h.id}" data-n="1">Rückfall eintragen</button></div>`
+      :`<div class="hab-c"><button class="hab-b" data-act="hab-cnt" data-id="${h.id}" data-n="-1">−</button><div class="f1" style="text-align:center"><div class="big">${c}</div><div class="hf" style="margin:2px 0 0">${esc(h.unit)} heute · Ø ${fr(wk?wk.avg:0)}/Tag</div></div><button class="hab-b plus" data-act="hab-cnt" data-id="${h.id}" data-n="1">+</button></div>
+        <div style="margin-top:10px">${barsSvg(seriesOf(hbMode,ds=>habCount(h.id,ds)),'v',null,'var(--orange)')}</div>
+        <div class="row-btns"><button class="btn small ghost" data-act="hab-quit" data-id="${h.id}">Ich habe aufgehört</button></div>`}</div>`}).join('')+
+  `<div class="seg" style="margin:12px 0 0">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${hbMode===v?'on':''}" data-act="hb-mode" data-v="${v}">${t}</button>`).join('')}</div>
+   <div class="row-btns" style="margin-top:12px"><button class="btn ghost" style="flex:1" data-act="hab-edit">${ico('plus')}Gewohnheit</button><button class="btn ghost" style="flex:1" data-act="hab-pdf">${ico('share')}PDF</button></div>
+   <p>Zähle, wie viel du konsumierst. Sobald du aufhörst, zeigt TestTrack, wie lange du schon frei bist, was du vermieden und gespart hast.</p>`}
+
+/* ---------- Blutwerte ---------- */
+const MARKERS=[['Testosteron gesamt','nmol/l'],['Testosteron frei','pmol/l'],['Östradiol (E2)','pmol/l'],['SHBG','nmol/l'],['LH','U/l'],['FSH','U/l'],['Prolaktin','µg/l'],['PSA','µg/l'],
+  ['Hämoglobin','g/l'],['Hämatokrit','%'],['Erythrozyten','T/l'],['Leukozyten','G/l'],['Thrombozyten','G/l'],['Cholesterin gesamt','mmol/l'],['HDL','mmol/l'],['LDL','mmol/l'],['Triglyceride','mmol/l'],
+  ['HbA1c','%'],['Glukose','mmol/l'],['ALT (GPT)','U/l'],['AST (GOT)','U/l'],['GGT','U/l'],['Kreatinin','µmol/l'],['eGFR','ml/min'],['Harnsäure','µmol/l'],['Ferritin','µg/l'],['Vitamin D (25-OH)','nmol/l'],['Vitamin B12','pmol/l'],['TSH','mU/l'],['CRP','mg/l'],['Kalium','mmol/l'],['Natrium','mmol/l']];
+const bvFlag=x=>x.lo!==''&&x.lo!==undefined&&+x.v<+x.lo?['↓','var(--blue)','tief']:x.hi!==''&&x.hi!==undefined&&+x.v>+x.hi?['↑','var(--red)','hoch']:['','var(--l2)','ok'];
+function markerHist(name){return S.health.blood.flatMap(p=>p.vals.filter(v=>v.n===name).map(v=>({...v,date:p.date}))).sort((a,b)=>a.date.localeCompare(b.date))}
+function bloodHtml(){const panels=[...S.health.blood].sort((a,b)=>b.date.localeCompare(a.date)),names=[...new Set(panels.flatMap(p=>p.vals.map(v=>v.n)))];
+  return`<div class="row-btns"><button class="btn primary" style="flex:1" data-act="blood-edit">${ico('plus')}Erfassen</button><button class="btn ghost" style="flex:1" data-act="blood-pdf">${ico('share')}PDF</button></div>
+    <div class="lbl" style="margin-top:20px">Aktuelle Werte</div>
+    <div class="list">${names.map(n=>{const h=markerHist(n),l=h.at(-1),pv=h.at(-2),f=bvFlag(l),tr=pv?(+l.v>+pv.v?'▲':+l.v<+pv.v?'▼':'='):'';
+      return`<div class="row tap" data-act="marker" data-n="${esc(n)}"><div class="rc"><div class="f1"><div class="rt">${esc(n)}</div><div class="rs">${dmy(l.date)}${l.lo!==''||l.hi!==''?' · Ref. '+(l.lo||'…')+'–'+(l.hi||'…'):''}</div></div>
+        <span class="bv-val" style="color:${f[1]}">${fmt(+l.v)} <small>${esc(l.u)}</small> ${f[0]}</span><span class="mu sm" style="width:14px">${tr}</span>${CHEV}</div></div>`}).join('')||'<div class="row"><div class="rc"><span class="mu">Noch keine Blutwerte erfasst.</span></div></div>'}</div>
+    ${panels.length?`<div class="lbl" style="margin-top:20px">Laborberichte</div><div class="list">${panels.map(p=>`<div class="row tap" data-act="blood-edit" data-id="${p.id}">${sq('dropf','var(--red)')}<div class="rc"><div class="f1"><div class="rt">${dmy(p.date)}</div><div class="rs">${p.vals.length} Werte${p.lab?' · '+esc(p.lab):''}</div></div>${CHEV}</div></div>`).join('')}</div>`:''}
+    <p>Trag die Referenzbereiche von deinem Laborbericht ein – dann markiert TestTrack Werte ausserhalb automatisch (↑ hoch, ↓ tief). Die Bewertung gehört immer zu deiner Ärztin oder deinem Arzt.</p>`}
+const bvRow=v=>`<div class="bv-row"><input class="bv-n" list="markers" value="${esc(v.n||'')}" placeholder="Wert, z.B. Testosteron gesamt"><button type="button" class="icon xs" data-act="bv-del">✕</button>
+  <input class="bv-v" inputmode="decimal" value="${v.v??''}" placeholder="Wert"><input class="bv-u" list="bunits" value="${esc(v.u||'')}" placeholder="Einheit">
+  <input class="bv-lo" inputmode="decimal" value="${v.lo??''}" placeholder="Ref. min"><input class="bv-hi" inputmode="decimal" value="${v.hi??''}" placeholder="Ref. max"></div>`;
+function lineSvg(pts,col,lo,hi){if(!pts.length)return'';const W=340,H=150,L=34,R=10,T=12,B=22,vs=pts.map(p=>p[1]).concat([lo,hi].filter(x=>x!==''&&x!==undefined&&!isNaN(x)).map(Number));
+  let mn=Math.min(...vs),mx=Math.max(...vs);const pd=(mx-mn)*.15||1;mn-=pd;mx+=pd;const t0=+parse(pts[0][0]),t1=+parse(pts.at(-1)[0]),sp=t1-t0||1;
+  const X=d=>pts.length===1?(L+W-R)/2:L+(parse(d)-t0)/sp*(W-L-R),Y=v=>T+(1-(v-mn)/(mx-mn))*(H-T-B);
+  let g=[0,.5,1].map(f=>{const v=mn+(mx-mn)*f;return`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(235,235,245,.1)"/><text x="${L-6}" y="${Y(v)+3.5}" text-anchor="end">${fr(v)}</text>`}).join('');
+  if(lo!==''&&hi!==''&&lo!==undefined&&hi!==undefined&&!isNaN(lo)&&!isNaN(hi))g=`<rect x="${L}" y="${Y(+hi)}" width="${W-L-R}" height="${Math.max(0,Y(+lo)-Y(+hi))}" fill="rgba(48,209,88,.1)"/>`+g;
+  const P=pts.map(p=>[X(p[0]),Y(p[1])]);
+  return`<svg class="wchart" viewBox="0 0 ${W} ${H}">${g}<text x="${L}" y="${H-5}">${short(pts[0][0])}</text><text x="${W-R}" y="${H-5}" text-anchor="end">${short(pts.at(-1)[0])}</text>
+    ${P.length>1?`<polyline class="draw" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${P.map(p=>p.map(x=>x.toFixed(1)).join(',')).join(' ')}" pathLength="1"/>`:''}${P.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="#000" stroke="${col}" stroke-width="2"/>`).join('')}</svg>`}
+
+/* ---------- PDF-Dokument (mehrseitig, ohne Internet) ---------- */
+const GR=[.45,.45,.47];
+function PdfDoc(title,sub){const pages=[];let p,y;
+  const np=()=>{p=new PdfPage();pages.push(p);p.rect(0,812,595,30,[.06,.07,.09]);p.text(40,822,'TestTrack',11,true,[.56,.77,1]);p.text(555,822,title,9,false,[.8,.8,.8],'right');y=790};
+  np();p.text(40,768,title,22,true);p.text(40,749,sub,11,false,GR);y=722;
+  const need=h=>{if(y-h<60)np()};
+  return{h2(t){need(48);y-=6;p.text(40,y,t,13,true);y-=16},
+    kpis(list){if(!list.length)return;need(62);const w=(515-(list.length-1)*8)/list.length;list.forEach(([l,v],i)=>{const x=40+i*(w+8);p.rect(x,y-50,w,50,[.95,.95,.96]);p.text(x+8,y-16,String(l).toUpperCase(),6.8,false,GR);p.text(x+8,y-38,String(v),13,true)});y-=62},
+    bars(vals,labels,col){need(140);const H=96,x0=60,x1=555,base=y-H-6,mx=Math.max(1,...vals);
+      [0,.5,1].forEach(f=>{const yy=base+H*f;p.line(x0,yy,x1,yy,[.88,.88,.9],.4);p.text(x0-6,yy-3,fr(mx*f),7,false,GR,'right')});
+      const n=vals.length,g=n>14?1.5:5,bw=(x1-x0-g*(n-1))/n;vals.forEach((v,i)=>{const h=v/mx*H;if(h>0)p.rect(x0+i*(bw+g),base,bw,h,col);if(labels[i])p.text(x0+i*(bw+g)+bw/2,base-11,labels[i],6.5,false,GR,'center')});y=base-26},
+    table(cols,rows){const head=()=>{p.rect(40,y-5,515,17,[.12,.12,.13]);cols.forEach(([x,t])=>p.text(x+4,y,t,8,true,[1,1,1]));y-=18};need(44);head();
+      rows.forEach((r,i)=>{if(y<70){np();head()}if(i%2)p.rect(40,y-5,515,16,[.965,.965,.97]);
+        r.forEach((c,j)=>{const t=String(c??''),mc=Math.floor(((cols[j+1]?cols[j+1][0]:555)-cols[j][0]-6)/4.2);p.text(cols[j][0]+4,y,t.length>mc?t.slice(0,mc-1)+'…':t,8)});y-=16});
+      if(!rows.length){p.text(44,y,'Keine Einträge im Zeitraum.',8.5,false,GR);y-=16}y-=8},
+    note(t){need(20);p.text(40,y,t,7.5,false,GR);y-=14},
+    done(){pages.forEach((pg,i)=>{pg.line(40,48,555,48,[.85,.85,.87],.5);pg.text(40,34,'Erstellt mit TestTrack am '+dmy(iso(new Date()))+'. Ersetzt keine ärztliche Beurteilung.',7.5,false,GR);pg.text(555,34,'Seite '+(i+1)+' von '+pages.length,7.5,false,GR,'right')});return buildPdf(pages)}}}
+function metricSection(doc,k,mode,withChart=true){const m=MET[k],days=rangeOf(mode),st=statsOf(days.map(ds=>dayAgg(k,ds))),dec=k==='glucose'||k==='sleep'?1:0;
+  const rows=HL(k).filter(e=>days.includes(e.ts.slice(0,10))).sort((a,b)=>a.ts.localeCompare(b.ts)).map(e=>[DS[wd(parse(e.ts.slice(0,10)))]+', '+dmy(e.ts.slice(0,10)),m.date?'':e.ts.slice(11,16),m.txt(e).replace(/&amp;/g,'&'),e.note||'']);
+  doc.kpis([['Ø '+(m.agg==='sum'?'pro Tag':m.unit),st?mVal(k,st.avg,dec)+(m.agg==='sum'?' '+mUnit(k):''):'–'],['Minimum',st?mVal(k,st.min,dec):'–'],['Maximum',st?mVal(k,st.max,dec):'–'],['Tage erfasst',st?st.n:0]]);
+  if(withChart){const s=seriesOf(mode,ds=>dayAgg(k,ds));doc.bars(s.map(b=>b.v),s.map(b=>b.l),hexRgb(m.col))}
+  doc.table([[40,'Datum'],[140,'Zeit'],[180,'Eintrag'],[430,'Notiz']],rows)}
+const modeLabel=m=>({week:'letzte 7 Tage',month:'letzte 30 Tage',year:'letzte 12 Monate'}[m]);
+function healthReport(){const mode='month',doc=PdfDoc('Gesundheitsbericht',modeLabel(mode)+' · bis '+dmy(iso(new Date())));
+  Object.keys(MET).forEach(k=>{if(!HL(k).some(e=>rangeOf(mode).includes(e.ts.slice(0,10))))return;doc.h2(MET[k].name);metricSection(doc,k,mode,false)});
+  const days=rangeOf(mode),bps=S.bp.filter(b=>days.includes(b.ts.slice(0,10))),bs=bpStats(bps);
+  if(bps.length){doc.h2('Blutdruck');doc.kpis([['Messungen',bs.n],['Ø mmHg',bs.sys+'/'+bs.dia],['Ø Puls',bs.pulse||'–'],['Höchster',bs.max.sys+'/'+bs.max.dia]])}
+  const ws=S.weights.filter(w=>days.includes(w.date)).sort((a,b)=>a.date.localeCompare(b.date));
+  if(ws.length){doc.h2('Gewicht');doc.kpis([['Start',kg(ws[0].kg)+' kg'],['Aktuell',kg(ws.at(-1).kg)+' kg'],['Veränderung',(ws.at(-1).kg-ws[0].kg>=0?'+':'')+kg(ws.at(-1).kg-ws[0].kg)+' kg']])}
+  S.health.habits.forEach(h=>{const st=statsOf(days.map(ds=>habCount(h.id,ds))),q=quitInfo(h);doc.h2(h.name);doc.kpis([['Ø pro Tag',st?fr(st.avg):'–'],['Total 30 Tage',days.reduce((a,ds)=>a+habCount(h.id,ds),0)],['Status',q?q.d+' Tage frei':'aktiv']])});
+  const bl=S.health.blood.filter(p=>days.includes(p.date));bl.forEach(p=>{doc.h2('Blutwerte '+dmy(p.date)+(p.lab?' · '+p.lab:''));doc.table([[40,'Wert'],[200,'Ergebnis'],[290,'Einheit'],[360,'Referenz'],[470,'Status']],p.vals.map(v=>[v.n,fmt(+v.v),v.u,(v.lo||'…')+' – '+(v.hi||'…'),bvFlag(v)[2]]))});
+  return doc.done()}
+
+/* ---------- Barcode-Scanner (EAN-13 / EAN-8 / UPC-A) ---------- */
+const EAN_L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const runsOf=b=>{const r=[];let c=1;for(let i=1;i<b.length;i++){if(b[i]===b[i-1])c++;else{r.push(c);c=1}}r.push(c);return r};
+const PL=EAN_L.map(runsOf),PG=PL.map(r=>[...r].reverse());
+const PARITY=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function digitOf(w,allowG){const T=w[0]+w[1]+w[2]+w[3];let best=null,be=9;
+  const test=(arr,typ)=>{for(let d=0;d<10;d++){let e=0;for(let i=0;i<4;i++)e+=Math.abs(w[i]*7/T-arr[d][i]);if(e<be){be=e;best=[d,typ]}}};
+  test(PL,'L');if(allowG)test(PG,'G');return be<1.7?best:null}
+const eanOk=ds=>{const n=ds.length;let s=0;for(let i=0;i<n-1;i++)s+=ds[n-2-i]*(i%2?1:3);return(10-s%10)%10===ds[n-1]};
+function decodeRuns(r){
+  for(let s=1;s<r.length-42;s++){if(!r[s].c)continue;const m=(r[s].w+r[s+1].w+r[s+2].w)/3;
+    if(r[s+1].c||[0,1,2].some(i=>r[s+i].w<m*.45||r[s+i].w>m*2.1)||r[s-1].w<m*2.2)continue;
+    const L=(i,n,allowG)=>{const out=[];for(let k=0;k<n;k++){const j=i+k*4;if(r[j+3]===undefined)return null;const d=digitOf([r[j].w,r[j+1].w,r[j+2].w,r[j+3].w],allowG);if(!d)return null;out.push(d)}return out};
+    if(s+59<=r.length&&!r[s+3].c){const a=L(s+3,6,true);if(a&&r[s+27]&&!r[s+27].c){const b=L(s+32,6,false);if(b){const par=a.map(x=>x[1]).join(''),f=PARITY.indexOf(par);
+      if(f>=0){const ds=[f,...a.map(x=>x[0]),...b.map(x=>x[0])];if(eanOk(ds))return ds.join('')}}}}
+    if(s+43<=r.length&&!r[s+3].c){const a=L(s+3,4,false);if(a){const b=L(s+24,4,false);if(b){const ds=[...a,...b].map(x=>x[0]);if(eanOk(ds))return ds.join('')}}}
+  }return null}
+function decodeRow(g){const W=g.length,win=Math.max(8,Math.round(W/22)),pre=new Float64Array(W+1);for(let i=0;i<W;i++)pre[i+1]=pre[i]+g[i];
+  let mn=255,mx=0;for(let i=0;i<W;i++){if(g[i]<mn)mn=g[i];if(g[i]>mx)mx=g[i]}if(mx-mn<35)return null;
+  for(const mode of [0,1]){const runs=[];let cur=-1;
+    for(let x=0;x<W;x++){const a=Math.max(0,x-win),b=Math.min(W,x+win),mean=(pre[b]-pre[a])/(b-a),th=mode?(mn+mx)/2:mean-(mx-mn)*.03,c=g[x]<th?1:0;
+      if(c===cur)runs[runs.length-1].w++;else{runs.push({c,w:1});cur=c}}
+    if(runs.length<45)continue;const r1=decodeRuns(runs);if(r1)return r1;const r2=decodeRuns([...runs].reverse());if(r2)return r2}
+  return null}
+function decodeImage(ctx,w,h,full){const d=ctx.getImageData(0,0,w,h).data,found={};
+  const y0=full?Math.round(h*.05):Math.round(h*.3),y1=full?Math.round(h*.95):Math.round(h*.7),step=Math.max(2,Math.round((y1-y0)/(full?60:28)));
+  for(let y=y0;y<y1;y+=step){const g=new Uint8ClampedArray(w);for(let x=0;x<w;x++){const i=(y*w+x)*4;g[x]=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)}
+    const c=decodeRow(g);if(c){found[c]=(found[c]||0)+1;if(found[c]>=2)return c}}
+  const best=Object.entries(found).sort((a,b)=>b[1]-a[1])[0];return full&&best?best[0]:null}
+let scanStream=null,scanTimer=null;
+function stopScan(){if(scanTimer){clearTimeout(scanTimer);scanTimer=null}if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}}
+async function startScan(){const v=$('#sc-v'),st=$('#sc-st');if(!v)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){st.textContent='Kamera nicht verfügbar – nutze «Foto» oder gib den Code ein.';return}
+  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});v.srcObject=scanStream;await v.play();
+    st.textContent='Barcode in den Rahmen halten …';const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});let last=null;
+    const tick=()=>{if(!scanStream||!$('#sc-v'))return;const vw=v.videoWidth,vh=v.videoHeight;if(vw){const w=Math.min(960,vw),h=Math.round(vh*w/vw);c.width=w;c.height=h;ctx.drawImage(v,0,0,w,h);
+      const code=decodeImage(ctx,w,h,false);if(code){if(code===last){stopScan();if(navigator.vibrate)navigator.vibrate(40);A.prod({dataset:{code}});return}last=code}}
+      scanTimer=setTimeout(tick,110)};tick()}
+  catch(e){st.textContent='Kein Kamerazugriff. Erlaube die Kamera in den iPhone-Einstellungen oder nutze «Foto» bzw. die Eingabe.'}}
+async function decodeFile(file){const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();
+  for(const rot of [0,90]){const s=Math.min(1,1400/Math.max(img.width,img.height)),w=Math.round(img.width*s),h=Math.round(img.height*s),c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});
+    if(rot){c.width=h;c.height=w;ctx.translate(h,0);ctx.rotate(Math.PI/2)}else{c.width=w;c.height=h}ctx.drawImage(img,0,0,w,h);const code=decodeImage(ctx,c.width,c.height,true);if(code){URL.revokeObjectURL(url);return code}}
+  URL.revokeObjectURL(url);return null}
+async function offLookup(code){const cached=S.health.products.find(p=>p.code===code);if(cached&&cached.brand==='eigene Angaben')return cached;
+  try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_de,brands,image_front_small_url,nutriments,serving_quantity,quantity`);
+    const j=await r.json();if(j.status!==1||!j.product)return cached||{notFound:true};const p=j.product,n=p.nutriments||{},g=k=>{const v=n[k+'_100g'];return v===undefined||v===''?null:+v};
+    let kcal=g('energy-kcal');if(kcal===null&&g('energy')!==null)kcal=g('energy')/4.184;
+    const prod={code,name:p.product_name_de||p.product_name||'Unbekanntes Produkt',brand:(p.brands||'').split(',')[0].trim(),img:p.image_front_small_url||'',unit:/\d\s*(ml|cl|l)\b/i.test(p.quantity||'')?'ml':'g',serving:+p.serving_quantity||0,
+      per:{kcal,protein:g('proteins'),fat:g('fat'),satfat:g('saturated-fat'),carbs:g('carbohydrates'),sugar:g('sugars'),fiber:g('fiber'),salt:g('salt')}};
+    S.health.products=[prod,...S.health.products.filter(x=>x.code!==code)].slice(0,40);save();return prod}
+  catch(e){return cached||{offline:true}}}
+const NUTR=[['kcal','Kalorien','kcal'],['fat','Fett','g'],['satfat','davon gesättigt','g'],['carbs','Kohlenhydrate','g'],['sugar','davon Zucker','g'],['fiber','Ballaststoffe','g'],['protein','Protein','g'],['salt','Salz','g']];
+function prodCalc(){const p=window.__prod;if(!p)return;$$('.pn').forEach(i=>{const v=i.value.trim();p.per[i.dataset.k]=v===''?null:num(v)});const a=num($('#p-amt').value),f=a/100,o={};NUTR.forEach(([k])=>o[k]=p.per[k]===null?null:p.per[k]*f);
+  $('#p-sum').innerHTML=a>0?[['kcal','',' kcal'],['protein','P ',' g'],['fat','F ',' g'],['carbs','KH ',' g'],['fiber','BS ',' g']].filter(([k])=>o[k]!==null).map(([k,x,u])=>`<span class="chip"><i style="background:${MCOL[k]}"></i>${x}${fr(o[k],k==='kcal'?0:1)}${u}</span>`).join(''):''}
+function curMealId(){const nm=new Date().getHours()*60+new Date().getMinutes(),ms=[...S.meals].sort((a,b)=>a.time.localeCompare(b.time));let id='';ms.forEach(m=>{if(toMin(m.time)<=nm+45)id=m.id});return id}
+
+function renderHealth(){const ts=iso(new Date()),w=dayAgg('water',ts)||0,c=dayAgg('caffeine',ts)||0,sl=lastOf('sleep'),lw=lastW(),lb=[...S.bp].sort((a,b)=>b.ts.localeCompare(a.ts))[0];
+  const hRow=(k,icon,col,title,sub,act='h-open')=>`<div class="row tap" data-act="${act}" data-k="${k}">${sq(icon,col)}<div class="rc"><div class="f1"><div class="rt">${title}</div><div class="rs">${sub}</div></div>${CHEV}</div></div>`;
+  const habSub=S.health.habits.map(h=>{const q=quitInfo(h);return q?`${esc(h.name)}: ${q.d} Tage frei`:`${esc(h.name)}: ${habCount(h.id,ts)} heute`}).join(' · ')||'Zigaretten, Snus …';
+  $('#health').innerHTML=`${pageHead('Gesundheit')}
+  <div class="quick">
+    <button class="qk" data-act="h-quick" data-k="water" data-v="250"><b style="color:#64d2ff">${ico('drop')}+${wfmt(250)}</b><span>Wasser · ${wfmt(w)}</span></button>
+    <button class="qk" data-act="h-quick" data-k="caffeine" data-v="95" data-src="Kaffee"><b style="color:#d4a373">${ico('cup')}Kaffee</b><span>Koffein · ${c} mg</span></button>
+    <button class="qk" data-act="h-edit" data-k="sleep"><b style="color:#a59dff">${ico('moon')}Schlaf</b><span>${sl&&sl.ts.startsWith(ts)?fmt(sl.h)+' h ✓':'eintragen'}</span></button>
+    <button class="qk" data-act="h-edit" data-k="mood"><b style="color:#ffd60a">${ico('bolt')}Befinden</b><span>${HL('mood').some(e=>e.ts.startsWith(ts))?'erfasst ✓':'eintragen'}</span></button>
+  </div>
+  <div class="sh"><span>Täglich</span></div>
+  <div class="list">${hRow('sleep','moon','#a59dff','Schlaf',metricSummary('sleep'))}${hRow('water','drop','#64d2ff','Wasser',metricSummary('water'))}${hRow('caffeine','cup','#c08552','Koffein',metricSummary('caffeine'))}
+    ${hRow('mood','bolt','#e6b800','Stress & Energie',metricSummary('mood'))}${hRow('digestion','leaf','#30d158','Verdauung',metricSummary('digestion'))}${hRow('soreness','dumbbell','#ff6482','Muskelkater',metricSummary('soreness'))}</div>
+  <div class="sh"><span>Messwerte</span></div>
+  <div class="list">${hRow('weight','scale','#a59dff','Gewicht',lw?kg(lw.kg)+' kg · '+short(lw.date):'Noch kein Eintrag')}${hRow('bp','heart','var(--red)','Blutdruck',lb?lb.sys+'/'+lb.dia+' mmHg · '+dtLabel(lb.ts).split(' · ')[0]:'Noch keine Messung')}
+    ${hRow('glucose','dropf','#ff9f0a','Nüchternblutzucker',metricSummary('glucose'))}${hRow('blood','dropf','#ff375f','Blutwerte',S.health.blood.length?S.health.blood.length+' Laborberichte · zuletzt '+dmy([...S.health.blood].sort((a,b)=>b.date.localeCompare(a.date))[0].date):'Labor-Ergebnisse erfassen')}</div>
+  <div class="sh"><span>Gewohnheiten</span></div>
+  <div class="list">${hRow('habits','flame','#ff9f0a','Sucht-Zähler',habSub)}</div>
+  <div class="list" style="margin-top:22px"><div class="row tap" data-act="health-pdf">${sq('share','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Gesundheitsbericht (PDF)</div><div class="rs">Alle Werte der letzten 30 Tage</div></div>${CHEV}</div></div>
+    <div class="row tap" data-act="stats">${sq('chart','var(--teal)')}<div class="rc"><div class="f1"><div class="rt">Gesamtstatistik</div><div class="rs">Woche · Monat · Jahr</div></div>${CHEV}</div></div></div>
+  <div class="sf">Jeder Bereich hat eine eigene Statistik und einen PDF-Export. Alle Daten bleiben auf deinem iPhone.</div>`}
 
 /* ---------- Konto & Verbraucht ---------- */
 const spentAll=()=>S.stock.reduce((a,x)=>a+(+x.cost||0),0);
@@ -803,6 +1198,10 @@ function bpCard(){const l=[...S.bp].sort((a,b)=>b.ts.localeCompare(a.ts))[0],c=l
   return`<button class="hc" data-act="go" data-s="bp"><div class="hh"><span class="k" style="color:var(--cyan)">${ico('heart')}Blutdruck</span><span class="r">${l?dtLabel(l.ts):'Messen'}${CHEV}</span></div>
     <div class="hb"><div class="big">${l?l.sys+'/'+l.dia:'–'}<small>${l?'mmHg':'noch keine Messung'}</small></div></div>
     ${l?`<div class="hf"><span class="catdot" style="background:${c[3]}"></span>${c[0]}${l.pulse?' · Puls '+l.pulse:''}</div>`:''}</button>`}
+const tile=(act,sp,col,icon,label,big,unit,sub,extra='',cls='',sub2='')=>`<button class="tl2 ${cls}" data-act="${act}" ${sp?`data-s="${sp}"`:''} ${cls==='k-sleep'?'data-k="sleep"':''}>
+  <div class="tl-h" style="color:${col}">${ico(icon)}<span>${label}</span>${CHEV}</div>
+  <div class="tl-b"><div class="tl-v">${big}${unit?`<small>${unit}</small>`:''}</div>${extra&&!sub2?extra:''}</div>
+  ${sub2?`<div style="margin-top:8px">${extra}</div><div class="tl-s">${sub2}</div>`:''}<div class="tl-s">${sub}</div></button>`;
 function renderHome(){
   const now=new Date(),ts=iso(now),w=wd(now),t=S.training[w];
   const doses=dosesFor(now),done=doses.filter(d=>isTaken(ts,d.id)).length,dueN=doses.filter(d=>!isSkipped(ts,d.id)).length;
@@ -816,7 +1215,7 @@ function renderHome(){
   const stCol=empty.length?'var(--red)':low.length?'var(--orange)':'var(--tint2)';
   $('#home').innerHTML=`
   <div class="lt"><div><div class="lt-d">${DAYS[w]}, ${now.getDate()}. ${MONTHS[now.getMonth()]}</div><h1>${greet(now)}</h1></div>
-    <button class="konto-btn" data-act="konto" aria-label="Konto">${ico('wallet')}<span><small>Konto</small>CHF ${spentAll().toFixed(0)}</span></button></div>
+    <div class="lt-r"><button class="konto-btn" data-act="konto" aria-label="Konto">${ico('wallet')}<span><small>Konto</small>CHF ${spentAll().toFixed(0)}</span></button><button class="gear" data-act="go" data-s="settings" aria-label="Einstellungen">${ico('gear')}</button></div></div>
   <div class="wk">
     <div class="hh"><span class="k" style="color:var(--tint2)">${ico(t.rest?'moon':'dumbbell')}${t.rest?'Restday':'Training'}</span><span class="r">Heute</span></div>
     <div class="wk-t">${esc(title)}</div>
@@ -824,24 +1223,21 @@ function renderHome(){
     ${t.rest?'':`<button class="btn ${trained?'ghost':'primary'} full" data-act="train-done">${trained?'Training abgeschlossen ✓':'Training abschliessen'}</button>`}
     <div class="week">${week}</div>
   </div>
-  ${weighDue().due?weightCard():''}
-  <button class="hc" data-act="go" data-s="meals">
-    <div class="hh"><span class="k" style="color:var(--cyan)">${ico('fork')}Ernährung</span><span class="r">Nächste Mahlzeit${CHEV}</span></div>
-    <div class="hb"><div class="big">${nm?nm.m.time:'–'}<small>${nm?(nm.tomorrow?'morgen · ':'')+esc(nm.m.name):'keine geplant'}</small></div></div>
-    <div class="pbar">${barI('hb',gK?Math.min(100,eK/gK*100):0,'var(--cyan)')}</div>
-    <div class="hf">Heute ${eK} von ${gK} kcal gegessen</div>
-  </button>
-  <button class="hc" data-act="go" data-s="stock">
-    <div class="hh"><span class="k" style="color:var(--indigo)">${ico('box')}Lager</span><span class="r">Bestand${CHEV}</span></div>
-    <div class="hb"><div class="big" style="color:${stCol}">${empty.length||low.length||'OK'}<small>${empty.length?'fehlt im Lager':low.length?'bald leer':'alles vorrätig'}</small></div></div>
-    <div class="hf">${empty.length?'Leer: '+empty.map(x=>esc(x.name)).join(', '):''}${empty.length&&low.length?'<br>':''}${low.length?'Bald leer: '+low.map(x=>esc(x.name)).join(', '):''}${!empty.length&&!low.length?'Alle Supplements und Medikamente sind an Lager.':''}</div>
-  </button>
-  <button class="hc" data-act="go" data-s="cal">
-    <div class="hh"><span class="k" style="color:var(--tint2)">${ico('pill')}Supplements</span><span class="r">Heute${CHEV}</span></div>
-    <div class="hb"><div class="big">${done}<small>von ${dueN} eingenommen</small></div>
-      <div style="position:relative;width:38px;height:38px">${ring(dueN?done/dueN:0,38,5,'var(--tint)','hs')}</div></div>
-  </button>
-  ${weighDue().due?'':weightCard()}${bpCard()}${statCard()}
+  ${weighDue().due?`<button class="due-card" style="margin-top:10px" data-act="weight-edit">${ico('scale')}<div class="f1"><b>${weighDue().today?'Heute ist Wiegetag':'Wiegetag verpasst'}</b><span>Tippe hier, um dein Gewicht einzutragen.</span></div>${CHEV}</button>`:''}
+  <div class="today">
+    <button class="td" data-act="supp-today"><div class="td-r">${ring(dueN?done/dueN:0,62,6,'var(--tint)','hs')}<div class="td-v">${done}<small>/${dueN}</small></div></div><b>Supplements</b><span>eingenommen</span></button>
+    <button class="td" data-act="h-open" data-k="water"><div class="td-r">${ring(S.health.waterGoal?(dayAgg('water',ts)||0)/S.health.waterGoal:0,62,6,'#64d2ff','hw')}<div class="td-v">${fr((dayAgg('water',ts)||0)/1000,1)}<small>l</small></div></div><b>Wasser</b><span>von ${fr(S.health.waterGoal/1000,1)} l</span></button>
+    <button class="td" data-act="go" data-s="meals"><div class="td-r">${ring(gK?eK/gK:0,62,6,'var(--c-k)','hk')}<div class="td-v">${eK>=1000?fr(eK/1000,1)+'<small>k</small>':eK}</div></div><b>Kalorien</b><span>von ${gK} kcal</span></button>
+  </div>
+  <div class="today-a"><button class="btn small ghost" data-act="h-quick" data-k="water" data-v="250">${ico('drop')}+${wfmt(250)}</button>${nm?`<span class="mu sm">Nächste Mahlzeit: <b style="color:var(--l1)">${nm.m.time} ${esc(nm.m.name)}</b></span>`:''}</div>
+  <div class="grid2">
+    ${(()=>{const sl=lastOf('sleep');return tile('h-open','','#a59dff','moon','Schlaf',sl?fmt(sl.h):'–','h',sl?(sl.ts.startsWith(ts)?'letzte Nacht':short(sl.ts.slice(0,10)))+(sl.q?' · '+'★'.repeat(sl.q):''):'noch kein Eintrag','','k-sleep')})()}
+    ${(()=>{const l=lastW(),f=firstW(),vals=[...S.weights].sort((a,b)=>a.date.localeCompare(b.date)).slice(-8).map(w=>w.kg);
+      return tile(weighDue().due?'weight-edit':'progress','','#c3a6ff','scale','Gewicht',l?kg(l.kg):'–','kg',l&&f?(l.kg-f.kg>=0?'+':'')+kg(l.kg-f.kg)+' kg seit Start':'noch kein Eintrag',`<div class="tl-spark">${spark(vals,64,28,'#c3a6ff')}</div>`)})()}
+    ${tile('go','stock','var(--indigo)','box','Lager',`<span style="color:${stCol}">${empty.length||low.length||'OK'}</span>`,'',empty.length?'fehlt: '+empty.map(x=>esc(x.name)).join(', '):low.length?'bald leer: '+low.map(x=>esc(x.name)).join(', '):'alles vorrätig')}
+    ${(()=>{const d=statData('week'),pct=d.P?Math.round(d.T/d.P*100):0;
+      return tile('stats','','var(--teal)','chart','Statistik',pct,'%','Treue · 7 Tage',`<div class="tl-bars">${barsSvg(d.buckets,'v','p','var(--teal)')}</div>`)})()}
+  </div>
   <div class="sh"><span>Heute einnehmen</span></div>
   ${checklist(ts,doses)}`;
 }
@@ -849,7 +1245,7 @@ function renderHome(){
 /* ---------- Trainingsplan ---------- */
 function renderTraining(){
   const w=wd(new Date());
-  $('#training').innerHTML=`<div class="sh"><span>Wochenplan</span></div>
+  $('#training').innerHTML=`${pageHead('Training')}<div class="sh"><span>Wochenplan</span></div>
   <div class="list">${S.training.map((t,i)=>`<div class="row tap" data-act="tr-edit" data-i="${i}">
     ${sq(t.rest?'moon':'dumbbell',t.rest?'var(--indigo)':'var(--tint)')}
     <div class="rc"><div class="f1"><div class="rt">${DAYS[i]}${i===w?'<span class="tag">Heute</span>':''}</div>
@@ -865,10 +1261,13 @@ function renderMeals(){
   const extras=el.filter(e=>!e.mealId||!S.meals.some(m=>m.id===e.mealId));
   const eatRow=e=>`<div class="eaten">${ico('check')}<span class="f1">${e.name?esc(e.name)+' · ':''}${macroTxt(e)||'gegessen'}</span><button class="icon xs" data-act="eat-del" data-id="${e.id}" aria-label="entfernen">✕</button></div>`;
   const gk=goalOf('kcal'),ek=Math.round(eatenOf(ts,'kcal'));
-  $('#meals').innerHTML=`<div class="sh"><span>Heute gegessen</span></div>
+  $('#meals').innerHTML=`${pageHead('Ernährung',`<div class="ph-r"><button class="ph-a" data-act="scan" aria-label="Barcode scannen">${ico('barcode')}</button>${phBtn('eat-add','Snack eintragen')}</div>`)}
+  <button class="scan-cta" data-act="scan">${ico('barcode')}<div class="f1"><b>Barcode scannen</b><span>Lebensmittel scannen – Nährwerte werden automatisch eingetragen</span></div>${CHEV}</button><div class="sh"><span>Heute gegessen</span></div>
   <div class="mcard"><div class="mc"><div class="mc-ring">${ring(gk?ek/gk:0,128,12,'var(--c-k)','mk')}<div class="mc-c"><b>${cnt('mkc',ek)}</b><span>von ${gk} kcal</span></div></div>
     <div class="mc-bars">${MAC.slice(1).map(([k,l,u])=>{const g=goalOf(k),e=Math.round(eatenOf(ts,k)),pc=g?Math.min(100,e/g*100):0;
-      return`<div class="mrow"><div class="mtop"><span class="k">${k==='carbs'?'Kohlenhydr.':l}</span><span><b>${e}</b><span class="mu"> / ${g} ${u}</span></span></div><div class="bar">${barI('mb'+k,pc,MCOL[k])}</div></div>`}).join('')}</div></div></div>
+      return`<div class="mrow"><div class="mtop"><span class="k">${k==='carbs'?'Kohlenhydr.':k==='fiber'?'Ballastst.':l}</span><span><b>${e}</b><span class="mu"> / ${g} ${u}</span></span></div><div class="bar">${barI('mb'+k,pc,MCOL[k])}</div></div>`}).join('')}</div></div></div>
+  ${(()=>{const w=dayAgg('water',ts)||0,g=S.health.waterGoal;return`<div class="wrow"><button class="wrow-m" data-act="h-open" data-k="water"><span class="wr-i">${ico('drop')}</span><div class="f1"><div class="mtop"><span class="k">Wasser</span><span><b>${wv(w)}</b><span class="mu"> / ${wfmt(g)}</span></span></div><div class="bar">${barI('mbw',g?Math.min(100,w/g*100):0,'#64d2ff')}</div></div></button>
+    <button class="wr-p" data-act="h-quick" data-k="water" data-v="250" aria-label="250 ml Wasser">+${wfmt(250)}</button></div>`})()}
   <div class="sf">Dein Tagesziel passt sich automatisch an – es ist die Summe deines Ernährungsplans.</div>
   <div class="sh"><span>Mahlzeiten</span></div>
   <div class="list">${ms.map(m=>{const isN=nx&&nx.m.id===m.id,mine=el.filter(e=>e.mealId===m.id);
@@ -894,19 +1293,20 @@ function upcoming(n){
 }
 function renderCal(){
   const now=new Date(),ts=iso(now);
-  let h=`<div class="seg"><button class="${calMode==='day'?'on':''}" data-act="cal-mode" data-m="day">Heute</button><button class="${calMode==='month'?'on':''}" data-act="cal-mode" data-m="month">Kalender</button></div>`;
+  let h=`${pageHead('Supplements',calMode==='stock'?phBtn('st-edit','Hinzufügen'):phBtn('sch-edit','Einnahme planen'))}<div class="seg">${[['day','Heute'],['month','Kalender'],['stock','Lager']].map(([v,l])=>`<button class="${calMode===v?'on':''}" data-act="cal-mode" data-m="${v}">${l}</button>`).join('')}</div>`;
+  if(calMode==='stock'){$('#cal').innerHTML=h+stockHtml();return}
   if(calMode==='day'){
     const doses=dosesFor(now),plan=[...S.schedule].filter(s=>stockById(s.stockId)).sort((a,b)=>a.times[0].localeCompare(b.times[0]));
     h+=`<div class="sh"><span>${DAYS[wd(now)]}, ${dmy(ts)}</span><span>${doses.filter(d=>isTaken(ts,d.id)).length} von ${doses.filter(d=>!isSkipped(ts,d.id)).length}</span></div>${checklist(ts,doses,'edit')}
     <div class="sh"><span>Einnahme-Plan</span></div>
     <div class="list">${plan.map(s=>{const it=stockById(s.stockId);return`<div class="row tap" data-act="sch-edit" data-id="${s.id}">${thumb(it,30)}
-      <div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${s.times.join(', ')} · ${fmt(s.dose)} ${uLabel(s.doseUnit,s.dose)}${s.times.length>1?' je':''}${accTxt(s.id)}</div><div class="r2" style="color:var(--tint)">${repeatLabel(s)}${pauseLabel(s)}</div></div>${CHEV}</div></div>`}).join('')}
+      <div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${s.times.join(', ')} · ${doseTxt(it,s.dose,s.doseUnit)}${s.times.length>1?' je':''}${accTxt(s.id)}</div><div class="r2" style="color:var(--tint)">${repeatLabel(s)}${pauseLabel(s)}</div></div>${CHEV}</div></div>`}).join('')}
       ${addRow('Einnahme planen','sch-edit')}</div>
     <div class="list" style="margin-top:12px"><div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><div class="f1"><div class="rt">Erinnerungen</div><div class="rs">Benachrichtigungen im iPhone-Kalender</div></div>${CHEV}</div></div></div>`;
   }else{
     const up=upcoming(6);
     h+=`<div class="sh"><span>Als Nächstes</span></div>${listOr(up.map(u=>{const it=stockById(u.s.stockId);return`<div class="row">${thumb(it,30)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div>
-      <div class="rs">${u.i===0?'Heute':u.i===1?'Morgen':DS[wd(u.d)]+', '+short(iso(u.d))} · ${u.s.time}${u.late?' · <span class="red">überfällig</span>':''}</div></div><span class="tv2">${fmt(u.s.dose)} ${uLabel(u.s.unit,u.s.dose)}</span></div></div>`}).join(''),'Nichts geplant.')}`;
+      <div class="rs">${u.i===0?'Heute':u.i===1?'Morgen':DS[wd(u.d)]+', '+short(iso(u.d))} · ${u.s.time}${u.late?' · <span class="red">überfällig</span>':''}</div></div><span class="tv2">${doseTxt(it,u.s.dose,u.s.unit)}</span></div></div>`}).join(''),'Nichts geplant.')}`;
     const y=calMonth.getFullYear(),m=calMonth.getMonth(),off=wd(new Date(y,m,1)),dim=new Date(y,m+1,0).getDate();
     let g=DS.map(d=>`<div class="hd">${d}</div>`).join('')+'<div></div>'.repeat(off);
     for(let day=1;day<=dim;day++){
@@ -923,11 +1323,12 @@ function renderCal(){
 }
 
 /* ---------- Lager ---------- */
-function renderStock(){
+function renderStock(){}
+function stockHtml(){
   const total=S.stock.reduce((s,x)=>s+(+x.cost||0),0);
   const monthly=S.stock.reduce((s,x)=>{const up=x.bought>0?x.cost/x.bought:0;return s+perWeek(x.id)*up*30.44/7},0);
   const nEmpty=S.stock.filter(x=>x.qty<=0).length;
-  $('#stock').innerHTML=`<div class="stats">
+  return`<div class="stats">
     <div class="stat tap" data-act="konto"><div class="v"><small>CHF</small>${total.toFixed(0)}</div><div class="l">Total ausgegeben ›</div></div>
     <div class="stat"><div class="v"><small>CHF</small>${monthly.toFixed(0)}</div><div class="l">Kosten pro Monat</div></div>
     <div class="stat tap" data-act="used"><div class="v" style="color:${nEmpty?'var(--red)':'var(--tint2)'}">${nEmpty}</div><div class="l">verbraucht ›</div></div></div>
@@ -935,10 +1336,10 @@ function renderStock(){
   ${(()=>{const card=it=>{const dl=daysLeft(it),up=it.bought>0?it.cost/it.bought:0;
     const cls=it.qty<=0?'empty':(dl!==null&&dl<=7?'low':''),lvl=it.qty<=0?0:dl!==null?Math.min(1,dl/60):1;
     return`<div class="sc ${cls}"><div class="sc-r">${thumb(it,44)}
-      <div class="f1"><div class="nm">${esc(it.name)}</div><div class="sub">${esc(it.kind)}${it.perUnit>0?` · ${fmt(it.perUnit)} ${uLabel(it.contentUnit,it.perUnit)} pro ${it.container}`:''}</div></div>
+      <div class="f1"><div class="nm">${esc(it.name)}</div><div class="sub">${stockDesc(it)}</div></div>
       <div class="sc-q"><b>${fmt(it.qty)}</b><span>${cLabel(it.container,it.qty)}</span></div></div>
       <div class="gauge">${barI('g'+it.id,Math.max(it.qty>0?3:0,lvl*100))}</div>
-      <div class="sc-m"><span class="s">${it.qty<=0?'Leer – nachkaufen':rangeText(it,dl)}</span><span>${it.perUnit>0?fmt(it.qty*it.perUnit)+' '+uLabel(it.contentUnit,it.qty*it.perUnit)+' übrig':''}</span></div>
+      <div class="sc-m"><span class="s">${it.qty<=0?'Leer – nachkaufen':rangeText(it,dl)}</span><span>${restTxt(it)}</span></div>
       <div class="sc-m"><span>Total ${chf(it.cost)}</span><span>${up?chf(up)+' / '+it.container:''}</span></div>
       <div class="sc-a"><button class="btn small ghost" data-act="restock" data-id="${it.id}">${ico('plus')}Nachfüllen</button><button class="btn small gray" data-act="st-edit" data-id="${it.id}">Bearbeiten</button></div></div>`};const main=inStock().filter(x=>x.kind!=='Zubehör'),acc=inStock().filter(x=>x.kind==='Zubehör');
     return (main.length?main.map(card).join(''):listOr('','Noch nichts an Lager.'))+`<div class="sh"><span>Zubehör</span><button class="a" data-act="st-edit" data-kind="Zubehör">Hinzufügen</button></div>`+(acc.length?acc.map(card).join(''):listOr('','Spritzen, Kanülen, Tupfer usw. – wird pro Einnahme automatisch abgezogen.'))})()}
@@ -970,7 +1371,7 @@ function bpChart(list,ym){
 function renderBP(){
   const all=[...S.bp].sort((a,b)=>b.ts.localeCompare(a.ts)),last=all[0],list=bpOf(bpMonth),st=bpStats(list);
   const cat=last&&bpCat(last.sys,last.dia);
-  $('#bp').innerHTML=`<div class="sh"><span>Blutdruck</span><button class="a" data-act="bp-edit">Messen</button></div>
+  $('#bp').innerHTML=`${pageHead('Blutdruck',phBtn('bp-edit','Messen'),'health')}
   <div class="mcard">${last?`<div class="hh"><span class="k" style="color:var(--cyan)">${ico('heart')}Letzte Messung</span><span class="r">${dtLabel(last.ts)}</span></div>
     <div class="hb"><div class="big">${last.sys}/${last.dia}<small>mmHg</small></div>${last.pulse?`<div class="big" style="font-size:24px">${last.pulse}<small>/min</small></div>`:''}</div>
     <div class="hf"><span class="catdot" style="background:${cat[3]}"></span>${cat[0]}${last.arm?' · '+esc(last.arm)+'er Arm':''}</div>`
@@ -1120,7 +1521,7 @@ const tog=(id,txt,on,cls='',data='')=>`<label class="row-toggle"><span>${txt}</s
 
 /* ---------- Einstellungen ---------- */
 function renderSettings(){
-  $('#settings').innerHTML=`<div class="sh"><span>Einstellungen</span></div>
+  $('#settings').innerHTML=`${pageHead('Einstellungen','',true)}
   <div class="list">
     <div class="row tap" data-act="progress">${sq('user','var(--indigo)')}<div class="rc"><div class="f1"><div class="rt">Profil & Fortschritt</div><div class="rs">${ageOf(S.profile.birth)??'–'} Jahre · ${S.profile.height||'–'} cm · ${lastW()?kg(lastW().kg)+' kg':'–'}</div></div>${CHEV}</div></div>
     <div class="row tap" data-act="stats">${sq('chart','var(--teal)')}<div class="rc"><span class="rt f1">Statistik</span>${CHEV}</div></div>
@@ -1132,15 +1533,15 @@ function renderSettings(){
   </div>
   <div class="sf">Alle Daten sind nur lokal auf diesem iPhone gespeichert. Mach ab und zu ein Backup – z.B. vor einem Handywechsel.</div>
   <div class="list" style="margin-top:24px"><div class="row tap danger" data-act="reset"><div class="rc"><span class="rt">Alles löschen & leer starten</span></div></div></div>
-  <p class="foot">TestTrack 2.0 · funktioniert offline</p>`;
+  <p class="foot">TestTrack 3.0 · funktioniert offline</p>`;
 }
 
-function render(){renderHome();renderTraining();renderMeals();renderCal();renderBP();renderStock();renderSettings();runAnims();setTimeout(()=>JUST=null,50)}
+function render(){renderHome();renderTraining();renderMeals();renderCal();renderHealth();renderBP();renderSettings();runAnims();setTimeout(()=>JUST=null,50)}
 
 /* ---------- Sheet (iOS Page Sheet mit Navigationsleiste) ---------- */
 let pendingImg;
 function openSheet(title,html){
-  const c=$('#sheet-c');
+  stopScan();const c=$('#sheet-c');
   c.innerHTML=`<div class="grab"></div><div class="snav"><button class="nb" data-act="close">Abbrechen</button><div class="st">${title}</div><span id="snav-r" style="justify-self:end"></span></div><div class="sbody">${html}</div>`;
   const body=c.querySelector('.sbody');
   body.querySelectorAll(':scope > .g2').forEach(g=>g.replaceWith(...g.children));
@@ -1154,22 +1555,39 @@ function openSheet(title,html){
   else{const cl=c.querySelector('.snav .nb');cl.textContent='Fertig';cl.className='nb strong';cl.before(document.createElement('span'));$('#snav-r').appendChild(cl)}
   c.scrollTop=0;document.querySelector('main').style.transformOrigin=`50% ${scrollY+innerHeight/2}px`;document.body.classList.add('open');
 }
-function closeSheet(){document.body.classList.remove('open');pendingImg=undefined}
+function closeSheet(){stopScan();document.body.classList.remove('open');pendingImg=undefined}
+function toast(t){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';document.body.appendChild(el)}el.textContent=t;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
 const exRow=e=>`<div class="ex-row"><input class="ex-name" placeholder="Übung" value="${esc(e&&e.name)}"><input class="ex-sets" inputmode="numeric" placeholder="Sätze" value="${esc(e&&e.sets)}"><input class="ex-reps" placeholder="Wdh." value="${esc(e&&e.reps)}"><button type="button" class="icon" data-act="row-del">✕</button></div>`;
 const timeRow=t=>`<div class="t-row"><input type="time" value="${t}"><button type="button" class="icon" data-act="time-del" aria-label="entfernen">✕</button></div>`;
 function doseHint(){const it=stockById($('#f-stock').value),u=$('#f-dunit').value,h=$('#dose-hint');if(!it||!h)return;
-  h.innerHTML=it.perUnit>0&&u===it.contentUnit?`Wird automatisch vom Lager abgezogen (1 ${it.container} = ${fmt(it.perUnit)} ${uLabel(it.contentUnit,it.perUnit)}).`
-  :`<span class="orc">Kein Lagerabzug: Im Lager ist der Inhalt in ${uLabel(it.contentUnit,2)} angegeben.</span>`}
+  const dv=num($('#f-dose').value),c=doseInContent(it,dv||1,u);
+  h.innerHTML=it.perUnit>0&&c>0?(u!==it.contentUnit?`${fmt(dv||1)} ${uLabel(u,dv||1)} = <b>${fmt(r2(c))} ${uLabel(it.contentUnit,c)}</b> · `:'')+`Wird automatisch abgezogen (1 ${it.container} = ${fmt(it.perUnit)} ${uLabel(it.contentUnit,it.perUnit)}${it.conc?' à '+fmt(it.conc)+' mg/ml':''}).`
+  :`<span class="orc">Kein Lagerabzug: Im Lager ist der Inhalt in ${uLabel(it.contentUnit,2)} angegeben${u==='mg'?' – trag dort die Konzentration (mg/ml) bzw. mg pro Stück ein':''}.</span>`}
+function syncStock(){const k=$('#f-kind');if(!k)return;const kind=k.value,f=kind==='Zubehör'?$('#f-atype').value:$('#f-form').value;
+  $$('.sheet .fx').forEach(el=>{const ok=el.dataset.k?el.dataset.k.split(' ').includes(kind):el.dataset.f.split(' ').includes(f);el.style.display=ok?'':'none'});
+  $$('.cont-n').forEach(x=>x.textContent=cLabel(FORMS[f][1],2));
+  $('#f-name').placeholder=f==='a-syringe'?'leer lassen = automatisch, z.B. Spritze 1 ml · 28G':f==='a-needle'?'leer lassen = automatisch':kind==='Zubehör'?'z.B. Desinfektionstücher':kind==='Medizin'?'z.B. Testosteron Enantat':'z.B. Vitamin D3';
+  $('#f-tip').textContent=f==='vial'?'Beispiel: 250 mg/ml und 10 ml pro Vial. In der Einnahme kannst du die Dosis dann in mg angeben – TestTrack rechnet sie automatisch in ml um.':
+    f==='a-syringe'||f==='a-needle'?'Pro Einnahme wird automatisch je ein Stück abgezogen, wenn du das Zubehör in der Einnahme (z.B. TRT) auswählst.':'';
+  if(kind==='Zubehör'&&$('#f-range').value==='days')$('#f-range').value='inj'}
 function syncRep(){const v=$('#rep').dataset.v;
   $$('.rp').forEach(el=>el.style.display=el.dataset.for.split(' ').includes(v)?'':'none');
   $('#start-l').textContent=v==='once'?'Datum':'Start';
   if(v!=='once')$('#end-wrap').style.display=$('#f-endmode').value==='date'?'':'none'}
 const macroFields=m=>`<div class="g2"><label>Kalorien (kcal)<input id="f-kcal" inputmode="decimal" value="${esc(m.kcal)}"></label><label>Protein (g)<input id="f-prot" inputmode="decimal" value="${esc(m.protein)}"></label>
-  <label>Fett (g)<input id="f-fat" inputmode="decimal" value="${esc(m.fat)}"></label><label>Kohlenhydrate (g)<input id="f-carb" inputmode="decimal" value="${esc(m.carbs)}"></label></div>`;
-const readMacros=()=>{const r=id=>{const v=$(id).value.trim();return v?Math.round(num(v)):''};return{kcal:r('#f-kcal'),protein:r('#f-prot'),fat:r('#f-fat'),carbs:r('#f-carb')}};
-const imgPrev=(src,name)=>thumb({img:src,name:name||'?',kind:($('#f-kind')||{}).value},64);
+  <label>Fett (g)<input id="f-fat" inputmode="decimal" value="${esc(m.fat)}"></label><label>Kohlenhydrate (g)<input id="f-carb" inputmode="decimal" value="${esc(m.carbs)}"></label><label>Ballaststoffe (g)<input id="f-fib" inputmode="decimal" value="${esc(m.fiber??'')}"></label></div>`;
+const readMacros=()=>{const r=id=>{const v=$(id).value.trim();return v?Math.round(num(v)):''};return{kcal:r('#f-kcal'),protein:r('#f-prot'),fat:r('#f-fat'),carbs:r('#f-carb'),fiber:r('#f-fib')}};
+const imgPrev=(src,name)=>thumb({img:src,name:name||'?',kind:($('#f-kind')||{}).value,form:'caps'},64);
 function readImg(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const mx=320,sc=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
-function go(id){const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+function onScroll(){document.body.classList.toggle('scrolled',scrollY>40)}
+let curPage='home';
+function go(id){if(id==='stock'){calMode='stock';renderCal();id='cal'}const sec=document.getElementById(id);if(!sec||!sec.classList.contains('page'))return;const same=id===curPage;curPage=id;
+  $$('.page').forEach(p=>p.classList.toggle('on',p.id===id));
+  $$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id||(id==='bp'&&b.dataset.s==='health')||(id==='settings'&&b.dataset.s==='home')));
+  $('#cur').textContent=sec.dataset.name;scrollTo({top:0,behavior:same?'smooth':'instant'});if(same)return;
+  if(!RM){sec.classList.remove('reveal');void sec.offsetWidth;sec.classList.add('reveal');setTimeout(()=>sec.classList.remove('reveal'),900)}replay(sec);onScroll()}
+const pageHead=(t,act='',back=false)=>`${back?`<button class="backb" data-act="go" data-s="${back===true?'home':back}"><svg viewBox="0 0 11 18"><path d="M9 2 2 9l7 7"/></svg>${back==='health'?'Gesundheit':'Übersicht'}</button>`:''}<div class="ph"><h1>${t}</h1>${act}</div>`;
+const phBtn=(act,label,extra='')=>`<button class="ph-a" data-act="${act}" ${extra} aria-label="${label}">${ico('plus')}</button>`;
 
 /* ---------- Aktionen ---------- */
 const A={
@@ -1213,18 +1631,18 @@ const A={
     const data={time:$('#f-time').value||'12:00',name,desc:$('#f-desc').value.trim(),...readMacros()};
     const m=S.meals.find(x=>x.id===b.dataset.id);if(m)Object.assign(m,data);else S.meals.push({id:uid(),...data});closeSheet();save()},
   'eat-add':b=>{const m=S.meals.find(x=>x.id===b.dataset.meal),done=m&&eatList(iso(new Date())).some(e=>e.mealId===m.id);
-    const pre=m&&!done?m:{kcal:'',protein:'',fat:'',carbs:''};
+    const pre=m&&!done?m:{kcal:'',protein:'',fat:'',carbs:'',fiber:''};
     openSheet(m?esc(m.name)+' – gegessen':'Extra / Snack',`<p class="mu sm">${m?(done?'Zusätzlich gegessen?':'Vorausgefüllt mit deinem Plan – passe an, was du wirklich gegessen hast.'):'Was hast du zusätzlich gegessen?'}</p>
     ${m?'':'<label>Was?<input id="f-ename" placeholder="z.B. Proteinriegel"></label>'}
     ${macroFields(pre)}
     <div class="sheet-actions"><button class="btn primary" data-act="eat-save" data-meal="${m?m.id:''}">Eintragen</button></div>`)},
-  'eat-save':b=>{const d=readMacros();if(!d.kcal&&!d.protein&&!d.fat&&!d.carbs){alert('Bitte mindestens einen Wert eingeben.');return}
+  'eat-save':b=>{const d=readMacros();if(!d.kcal&&!d.protein&&!d.fat&&!d.carbs&&!d.fiber){alert('Bitte mindestens einen Wert eingeben.');return}
     const ts=iso(new Date());(S.eat[ts]=S.eat[ts]||[]).push({id:uid(),mealId:b.dataset.meal||null,name:$('#f-ename')?$('#f-ename').value.trim():'',...d});closeSheet();save()},
   'eat-del':b=>{const ts=iso(new Date());S.eat[ts]=eatList(ts).filter(e=>e.id!==b.dataset.id);save()},
   'meal-del':b=>{if(confirm('Mahlzeit löschen?')){S.meals=S.meals.filter(x=>x.id!==b.dataset.id);closeSheet();save()}},
   /* Einnahme-Plan */
   'sch-edit':b=>{if(!S.stock.filter(x=>x.kind!=='Zubehör').length){alert('Bitte zuerst im Lager ein Supplement oder Medikament anlegen.');A['st-edit']({dataset:{then:'plan'}});return}
-    const id=b.dataset.id,sid0=b.dataset.stock||S.stock.filter(x=>x.kind!=='Zubehör')[0].id,s=S.schedule.find(x=>x.id===id)||sch(sid0,['08:00'],1,'weekly',ALL,(stockById(sid0)||{}).contentUnit);
+    const id=b.dataset.id,sid0=b.dataset.stock||S.stock.filter(x=>x.kind!=='Zubehör')[0].id,s=S.schedule.find(x=>x.id===id)||sch(sid0,['08:00'],1,'weekly',ALL,defUnit(stockById(sid0)));
         openSheet(id?'Einnahme bearbeiten':'Einnahme planen',`<label>Mittel<select id="f-stock">${S.stock.filter(x=>x.kind!=='Zubehör').map(it=>`<option value="${it.id}" ${it.id===s.stockId?'selected':''}>${esc(it.name)}</option>`).join('')}</select></label>
     <button type="button" class="link" style="margin-top:8px" data-act="st-edit" data-kind="Medizin" data-then="plan">+ Neues Medikament anlegen</button>
     <div class="lbl">Wie oft am Tag – Uhrzeiten</div>
@@ -1264,23 +1682,49 @@ const A={
   'sch-del':b=>{if(confirm('Diese geplante Einnahme löschen?')){S.schedule=S.schedule.filter(x=>x.id!==b.dataset.id);closeSheet();save()}},
   /* Kalender */
   '_':0,
-  'cal-mode':b=>{calMode=b.dataset.m;renderCal()},
+  'cal-mode':b=>{calMode=b.dataset.m;renderCal();runAnims($('#cal'))},
   'cal-nav':b=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+ +b.dataset.n,1);renderCal()},
   'cal-sel':b=>{calSel=b.dataset.d;renderCal()},
   /* Lager */
-  'st-edit':b=>{const id=b.dataset.id,med=b.dataset.kind==='Medizin',acc=b.dataset.kind==='Zubehör',it=stockById(id)||{name:'',kind:acc?'Zubehör':med?'Medizin':'Supplement',range:acc||med?'inj':'days',container:acc?'Packung':med?'Vial':'Dose',perUnit:acc?100:'',contentUnit:acc?'Stück':med?'ml':'Kapsel',qty:'',cost:'',img:null};pendingImg=it.img;
+  'st-edit':b=>{const id=b.dataset.id,med=b.dataset.kind==='Medizin',acc=b.dataset.kind==='Zubehör',
+    it=stockById(id)||{name:'',kind:acc?'Zubehör':med?'Medizin':'Supplement',form:acc?'a-syringe':med?'vial':'caps',range:acc||med?'inj':'days',perUnit:'',qty:'',cost:'',img:null};pendingImg=it.img;
+    const f=it.form||guessForm(it),v=k=>it[k]??'',per=f===((it.form)||f)?it.perUnit:'';
+    const fx=(forms,lab,idn,val,ph)=>`<label class="fx" data-f="${forms}">${lab}<input id="${idn}" inputmode="decimal" value="${val}" placeholder="${ph}"></label>`;
     openSheet(id?'Bearbeiten':(acc?'Neues Zubehör':med?'Neues Medikament':'Neu hinzufügen'),`<div class="img-pick"><div id="img-prev">${imgPrev(it.img,it.name)}</div>
       <div class="row-btns"><label class="btn small filebtn">Bild wählen<input type="file" accept="image/*" id="f-img" class="vh"></label><button type="button" class="btn small" data-act="img-rm">Bild entfernen</button></div></div>
+    <div class="lbl">Was ist es?</div>
+    <label>Art<select id="f-kind">${[['Supplement','Supplement'],['Medizin','Medikament'],['Zubehör','Zubehör']].map(([k,l])=>`<option value="${k}" ${k===it.kind?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="fx" data-k="Supplement Medizin">Form<select id="f-form">${['vial','tabs','caps','powder','liquid','other'].map(k=>`<option value="${k}" ${k===f?'selected':''}>${FORMS[k][0]}</option>`).join('')}</select></label>
+    <label class="fx" data-k="Zubehör">Typ<select id="f-atype">${['a-syringe','a-needle','a-other'].map(k=>`<option value="${k}" ${k===f?'selected':''}>${FORMS[k][0]}</option>`).join('')}</select></label>
     <label>Name<input id="f-name" value="${esc(it.name)}" placeholder="z.B. Vitamin D3"></label>
-    <div class="g2"><label>Art<select id="f-kind">${['Supplement','Medizin','Zubehör','Sonstiges'].map(k=>`<option ${k===it.kind?'selected':''}>${k}</option>`).join('')}</select></label>
-    <label>Gelagert als<select id="f-cont">${CONT.map(c=>`<option ${c===it.container?'selected':''}>${c}</option>`).join('')}</select></label>
-    <label>Reichweite anzeigen in<select id="f-range">${[['days','Tagen'],['inj','Injektionen'],['doses','Einnahmen']].map(([v,l])=>`<option value="${v}" ${v===(it.range||'days')?'selected':''}>${l}</option>`).join('')}</select></label></div>
-    <div class="g2"><label><span>Inhalt pro <span class="cont-n">${it.container}</span></span><input id="f-per" inputmode="decimal" value="${it.perUnit}" placeholder="z.B. 10"></label><label>Einheit Inhalt<select id="f-cunit">${unitOpts(it.contentUnit)}</select></label></div>
-    <div class="g2"><label><span>${id?'Noch vorhanden':'Anzahl'} (<span class="cont-n">${it.container}</span>)</span><input id="f-qty" inputmode="decimal" value="${id?fmt(it.qty):''}" placeholder="z.B. 2 oder 1.5"></label><label>Total bezahlt (CHF)<input id="f-cost" inputmode="decimal" value="${it.cost}" placeholder="z.B. 49.90"></label></div>
-    <div class="sheet-actions">${id?`<button class="btn danger" data-act="st-del" data-id="${id}">Löschen</button>`:''}<button class="btn primary" data-act="st-save" data-id="${id||''}" data-then="${b.dataset.then||''}">${b.dataset.then?'Weiter zur Einnahme':'Speichern'}</button></div>`)},
+    <div class="lbl">Inhalt</div>
+    ${fx('vial','Konzentration','f-conc',v('conc'),'mg/ml, z.B. 250')}
+    ${fx('vial','Inhalt pro Vial','f-vml',f==='vial'?per:'','ml, z.B. 10')}
+    ${fx('tabs caps','Stück pro Packung','f-pcs',f==='tabs'||f==='caps'?per:'','z.B. 60')}
+    ${fx('tabs caps','Wirkstoff pro Stück','f-str',v('strength'),'mg (optional)')}
+    ${fx('powder','Inhalt pro Dose','f-pg',f==='powder'?per:'','g, z.B. 500')}
+    ${fx('liquid','Inhalt pro Flasche','f-lml',f==='liquid'?per:'','ml, z.B. 100')}
+    ${fx('a-syringe','Volumen','f-sml',v('syrMl'),'ml, z.B. 1')}
+    ${fx('a-syringe a-needle','Nadelstärke','f-gauge',v('gauge'),'G, z.B. 28')}
+    ${fx('a-syringe a-needle','Nadellänge','f-nmm',v('nmm'),'mm, z.B. 30')}
+    ${fx('other a-syringe a-needle a-other','Stück pro Packung','f-opcs',['other','a-syringe','a-needle','a-other'].includes(f)?per:'','z.B. 100')}
+    <div class="lbl">Bestand</div>
+    <label><span>${id?'Noch vorhanden':'Anzahl'} (<span class="cont-n">${cLabel(FORMS[f][1],2)}</span>)</span><input id="f-qty" inputmode="decimal" value="${id?fmt(it.qty):''}" placeholder="z.B. 2 oder 1.5"></label>
+    <label>Total bezahlt<input id="f-cost" inputmode="decimal" value="${it.cost}" placeholder="CHF"></label>
+    <label>Reichweite anzeigen in<select id="f-range">${[['days','Tagen'],['inj','Injektionen'],['doses','Einnahmen']].map(([k,l])=>`<option value="${k}" ${k===(it.range||'days')?'selected':''}>${l}</option>`).join('')}</select></label>
+    <p id="f-tip"></p>
+    <div class="sheet-actions">${id?`<button class="btn danger" data-act="st-del" data-id="${id}">Löschen</button>`:''}<button class="btn primary" data-act="st-save" data-id="${id||''}" data-then="${b.dataset.then||''}">${b.dataset.then?'Weiter zur Einnahme':'Speichern'}</button></div>`);
+    syncStock()},
   'img-rm':()=>{pendingImg=null;$('#img-prev').innerHTML=imgPrev(null,$('#f-name').value)},
-  'st-save':b=>{const name=$('#f-name').value.trim();if(!name){alert('Bitte einen Namen eingeben.');return}
-    const qty=num($('#f-qty').value),data={name,kind:$('#f-kind').value,range:$('#f-range').value,container:$('#f-cont').value,perUnit:num($('#f-per').value),contentUnit:$('#f-cunit').value,qty,cost:num($('#f-cost').value),img:pendingImg||null};
+  'st-save':b=>{const kind=$('#f-kind').value,f=kind==='Zubehör'?$('#f-atype').value:$('#f-form').value,n=k=>num(($('#'+k)||{}).value||'');
+    const per={vial:n('f-vml'),tabs:n('f-pcs'),caps:n('f-pcs'),powder:n('f-pg'),liquid:n('f-lml')}[f]??n('f-opcs');
+    let name=$('#f-name').value.trim();
+    if(!name&&f==='a-syringe')name=['Spritze',n('f-sml')?fmt(n('f-sml'))+' ml':'',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',n('f-nmm')?fmt(n('f-nmm'))+' mm':''].filter(Boolean).join(' · ').replace('Spritze · ','Spritze ');
+    if(!name&&f==='a-needle')name=['Nadel',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',n('f-nmm')?fmt(n('f-nmm'))+' mm':''].filter(Boolean).join(' · ').replace('Nadel · ','Nadel ');
+    if(!name){alert('Bitte einen Namen eingeben.');return}
+    if(!(per>0)){alert(f==='vial'?'Bitte angeben, wie viele ml ein Vial enthält.':'Bitte den Inhalt pro Packung angeben.');return}
+    const qty=n('f-qty'),data={name,kind,form:f,container:FORMS[f][1],contentUnit:FORMS[f][2],perUnit:per,range:$('#f-range').value,qty,cost:n('f-cost'),img:pendingImg||null,
+      conc:f==='vial'?n('f-conc'):0,strength:f==='tabs'||f==='caps'?n('f-str'):0,syrMl:f==='a-syringe'?n('f-sml'):0,gauge:f==='a-syringe'||f==='a-needle'?$('#f-gauge').value.trim().replace(/g$/i,''):'',nmm:f==='a-syringe'||f==='a-needle'?n('f-nmm'):0};
     const it=stockById(b.dataset.id),nid=uid();if(it){Object.assign(it,data);if(it.bought<qty)it.bought=qty}else S.stock.push({id:nid,bought:qty,...data});closeSheet();save();if(b.dataset.then&&b.dataset.then.startsWith('sch:'))setTimeout(()=>A['sch-edit']({dataset:{id:b.dataset.then.slice(4)}}),350);else if(b.dataset.then==='plan')setTimeout(()=>A['sch-edit']({dataset:{stock:it?it.id:nid}}),350)},
   'st-del':b=>{const it=stockById(b.dataset.id);if(confirm(`«${it.name}» löschen? Geplante Einnahmen dafür werden ebenfalls entfernt.`)){S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);closeSheet();save()}},
   restock:b=>{const it=stockById(b.dataset.id);
@@ -1310,7 +1754,7 @@ const A={
   'bp-pdf':()=>shareFile(bpPdf(bpMonth),`Blutdruck-Protokoll-${bpMonth}.pdf`,'application/pdf'),
   /* Einnahme: Auslassen, Verschieben, Pause, Beenden */
   occ:b=>{const ds=b.dataset.d,id=b.dataset.id,o=dosesFor(parse(ds)).find(x=>x.id===id);if(!o)return;const s=schOf(o.sid),it=stockById(o.stockId),sk=isSkipped(ds,id),tk=isTaken(ds,id);
-    openSheet(esc(it.name),`<div class="occ-head">${thumb(it,54)}<div class="f1"><div class="rt" style="font-weight:600">${esc(it.name)}</div><div class="rs">${DAYS[wd(parse(ds))]}, ${dmy(ds)} · ${o.time} · ${fmt(o.dose)} ${uLabel(o.unit,o.dose)}</div>
+    openSheet(esc(it.name),`<div class="occ-head">${thumb(it,54)}<div class="f1"><div class="rt" style="font-weight:600">${esc(it.name)}</div><div class="rs">${DAYS[wd(parse(ds))]}, ${dmy(ds)} · ${o.time} · ${doseTxt(it,o.dose,o.unit)}</div>
       <div class="r2" style="color:var(--tint)">${repeatLabel(s)}${pauseLabel(s)}${o.moved?' · verschoben vom '+short(o.moved):''}</div></div></div>
     <div class="lbl">Diese Einnahme</div>
     <div class="list">
@@ -1371,6 +1815,112 @@ const A={
   'o-mode':b=>{$('#o-mode').dataset.v=b.dataset.v;$$('#o-mode button').forEach(x=>x.classList.toggle('on',x===b))},
   'o-go':finishOnboarding,
   'splash-toggle':()=>{S.splash=S.splash===false;save()},
+  /* Gesundheit */
+  'supp-today':()=>{calMode='day';renderCal();go('cal')},
+  'h-open':b=>{const k=b.dataset.k;if(k==='weight')return A.progress();if(k==='bp')return go('bp');if(k==='habits')return A.habits();if(k==='blood')return A.blood();
+    openSheet(MET[k].name,metricHtml(k));runAnims($('#sheet-c'))},
+  'm-mode':b=>{mMode=b.dataset.v;const sc=$('#sheet-c').scrollTop;A['h-open']({dataset:{k:b.dataset.k}});$('#sheet-c').scrollTop=sc},
+  'h-quick':b=>{const k=b.dataset.k,n=new Date(),e={id:uid(),ts:iso(n)+'T'+pad(n.getHours())+':'+pad(n.getMinutes())};e[MET[k].main]=+b.dataset.v;if(k==='caffeine')e.src=b.dataset.src;
+    HL(k).push(e);JUST='q'+k;save();if(document.body.classList.contains('open')&&$('.snav .st').textContent===MET[k].name){const sc=$('#sheet-c').scrollTop;A['h-open']({dataset:{k}});$('#sheet-c').scrollTop=sc}
+    else toast(`+${k==='water'?wfmt(+b.dataset.v):b.dataset.v+' '+MET[k].unit} ${MET[k].name}`)},
+  'h-edit':b=>{const k=b.dataset.k,id=b.dataset.id,e=HL(k).find(x=>x.id===id)||{};
+    openSheet(id?'Eintrag bearbeiten':MET[k].name+' eintragen',entryForm(k,e)+`<div class="sheet-actions">${id?`<button class="btn danger" data-act="h-del" data-k="${k}" data-id="${id}">Eintrag löschen</button>`:''}<button class="btn primary" data-act="h-save" data-k="${k}" data-id="${id||''}">Sichern</button></div>`)},
+  'h-scale':b=>{const p=b.parentElement;p.dataset.v=b.dataset.v;$$('#'+p.id+' button').forEach(x=>x.classList.toggle('on',x===b))},
+  'h-chip':b=>b.classList.toggle('on'),
+  'h-save':b=>{const k=b.dataset.k,m=MET[k],t=$('#h-ts').value;if(!t){alert('Bitte Datum/Zeit angeben.');return}
+    const e={ts:m.date?t+'T08:00':t.slice(0,16)};
+    for(const f of m.fields){const el=$('#h-'+f.k);if(f.t==='num'){const v=el.value.trim();e[f.k]=v===''?'':num(v)}else if(f.t==='text')e[f.k]=el.value.trim();else if(f.t==='select')e[f.k]=el.value?+el.value:'';
+      else if(f.t==='scale')e[f.k]=el.dataset.v?+el.dataset.v:'';else if(f.t==='chips')e[f.k]=$$('#h-'+f.k+' .on').map(x=>x.textContent)}
+    if(k==='water'&&e.ml!==''){const u=$('#h-wu').value;S.health.waterUnit=u;e.ml=Math.round(e.ml*WU[u])}
+    if(e[m.main]===''||e[m.main]===undefined){alert('Bitte '+m.fields.find(f=>f.k===m.main).l+' angeben.');return}
+    const ex=HL(k).find(x=>x.id===b.dataset.id);if(ex)Object.assign(ex,e);else{if(m.date){const same=HL(k).find(x=>x.ts.slice(0,10)===e.ts.slice(0,10));if(same){Object.assign(same,e)}else HL(k).push({id:uid(),...e})}else HL(k).push({id:uid(),...e})}
+    closeSheet();save();setTimeout(()=>A['h-open']({dataset:{k}}),380)},
+  'water-goal':()=>openSheet('Wasser-Tagesziel',`<label>Ziel pro Tag<input id="wg-v" inputmode="decimal" value="${wv(S.health.waterGoal)}"></label><label>Einheit<select id="wg-u">${Object.keys(WU).map(u=>`<option ${u===wu()?'selected':''}>${u}</option>`).join('')}</select></label>
+    <p>Die Einheit gilt für die ganze App (Anzeige, Statistik und PDF). Gespeichert wird intern immer genau.</p><div class="sheet-actions"><button class="btn primary" data-act="water-goal-save">Sichern</button></div>`),
+  'water-goal-save':()=>{const u=$('#wg-u').value,v=num($('#wg-v').value);if(!(v>0)){alert('Bitte ein Ziel eingeben.');return}S.health.waterUnit=u;S.health.waterGoal=Math.round(v*WU[u]);closeSheet();save();setTimeout(()=>A['h-open']({dataset:{k:'water'}}),380)},
+  'h-del':b=>{if(!confirm('Eintrag löschen?'))return;const k=b.dataset.k;S.health.logs[k]=HL(k).filter(x=>x.id!==b.dataset.id);closeSheet();save();setTimeout(()=>A['h-open']({dataset:{k}}),380)},
+  'h-pdf':b=>{const k=b.dataset.k,doc=PdfDoc(MET[k].name+'-Protokoll',modeLabel(mMode)+' · bis '+dmy(iso(new Date())));metricSection(doc,k,mMode);if(MET[k].note)doc.note(MET[k].note);
+    shareFile(doc.done(),`${MET[k].name.replace(/[^A-Za-zÄÖÜäöü]+/g,'-')}-Protokoll-${iso(new Date())}.pdf`,'application/pdf')},
+  'health-pdf':()=>shareFile(healthReport(),`Gesundheitsbericht-${iso(new Date())}.pdf`,'application/pdf'),
+  /* Gewohnheiten */
+  habits:()=>{openSheet('Sucht-Zähler',habitsHtml())},
+  'hb-mode':b=>{hbMode=b.dataset.v;const sc=$('#sheet-c').scrollTop;A.habits();$('#sheet-c').scrollTop=sc},
+  'hab-cnt':b=>{const ts=iso(new Date()),h=S.health.habits.find(x=>x.id===b.dataset.id);S.health.habitLog[ts]=S.health.habitLog[ts]||{};
+    const v=Math.max(0,habCount(h.id,ts)+ +b.dataset.n);S.health.habitLog[ts][h.id]=v;
+    if(h.quit&&+b.dataset.n>0){if(!confirm(`Rückfall eintragen? Der Zähler «frei seit» für ${h.name} startet dann neu.`)){S.health.habitLog[ts][h.id]=v-1;return}h.quit=null}
+    save();const sc=$('#sheet-c').scrollTop;A.habits();$('#sheet-c').scrollTop=sc},
+  'hab-quit':b=>{const h=S.health.habits.find(x=>x.id===b.dataset.id);openSheet('Aufgehört 💪',`<p>Super Entscheidung! Seit wann bist du frei von ${esc(h.name)}?</p><label>Aufgehört am<input type="date" id="q-d" value="${iso(new Date())}" max="${iso(new Date())}"></label>
+    <div class="sheet-actions"><button class="btn primary" data-act="hab-quit-save" data-id="${h.id}">Sichern</button></div>`)},
+  'hab-quit-save':b=>{const h=S.health.habits.find(x=>x.id===b.dataset.id);h.quit=$('#q-d').value||iso(new Date());closeSheet();save();setTimeout(()=>A.habits(),380)},
+  'hab-edit':b=>{const h=S.health.habits.find(x=>x.id===(b.dataset&&b.dataset.id))||{name:'',unit:'Stück',price:''};const id=b.dataset&&b.dataset.id;
+    openSheet(id?'Gewohnheit bearbeiten':'Neue Gewohnheit',`<label>Name<input id="hb-n" value="${esc(h.name)}" placeholder="z.B. Zigaretten, Snus, Vape"></label><label>Einheit<input id="hb-u" value="${esc(h.unit)}" placeholder="z.B. Stück, Portionen"></label>
+      <label>Preis pro Einheit<input id="hb-p" inputmode="decimal" value="${h.price||''}" placeholder="CHF, optional"></label>${h.quit?`<label>Aufgehört am<input type="date" id="hb-q" value="${h.quit}"></label>`:''}
+      <p>Mit Preis zeigt TestTrack nach dem Aufhören, wie viel Geld du gespart hast.</p>
+      <div class="sheet-actions">${id?`<button class="btn danger" data-act="hab-del" data-id="${id}">Löschen</button>`:''}<button class="btn primary" data-act="hab-save" data-id="${id||''}">Sichern</button></div>`)},
+  'hab-save':b=>{const n=$('#hb-n').value.trim();if(!n){alert('Bitte einen Namen eingeben.');return}const d={name:n,unit:$('#hb-u').value.trim()||'Stück',price:num($('#hb-p').value)};
+    const h=S.health.habits.find(x=>x.id===b.dataset.id);if(h){Object.assign(h,d);if($('#hb-q'))h.quit=$('#hb-q').value||null}else S.health.habits.push({id:uid(),quit:null,...d});closeSheet();save();setTimeout(()=>A.habits(),380)},
+  'hab-del':b=>{if(!confirm('Gewohnheit und alle Zählungen löschen?'))return;S.health.habits=S.health.habits.filter(x=>x.id!==b.dataset.id);closeSheet();save();setTimeout(()=>A.habits(),380)},
+  'hab-pdf':()=>{const days=rangeOf(hbMode),doc=PdfDoc('Sucht-Zähler',modeLabel(hbMode)+' · bis '+dmy(iso(new Date())));
+    S.health.habits.forEach(h=>{const st=statsOf(days.map(ds=>habCount(h.id,ds))),q=quitInfo(h);doc.h2(h.name);doc.kpis([['Ø pro Tag',st?fr(st.avg):'–'],['Total',days.reduce((a,ds)=>a+habCount(h.id,ds),0)+' '+h.unit],['Status',q?q.d+' Tage frei':'aktiv'],['Gespart',q&&q.saved?chf(q.saved):'–']]);
+      const s=seriesOf(hbMode,ds=>habCount(h.id,ds));doc.bars(s.map(b=>b.v),s.map(b=>b.l),[1,.62,.04])});
+    doc.table([[40,'Datum'],...S.health.habits.slice(0,4).map((h,i)=>[160+i*95,h.name])],days.filter(ds=>S.health.habits.some(h=>habCount(h.id,ds))).map(ds=>[dmy(ds),...S.health.habits.slice(0,4).map(h=>habCount(h.id,ds))]));
+    shareFile(doc.done(),`Sucht-Zaehler-${iso(new Date())}.pdf`,'application/pdf')},
+  /* Blutwerte */
+  blood:()=>{openSheet('Blutwerte',bloodHtml())},
+  marker:b=>{const n=b.dataset.n,h=markerHist(n),l=h.at(-1);
+    openSheet(esc(n),`<div class="mcard"><div class="big">${fmt(+l.v)}<small>${esc(l.u)}</small></div><div class="hf">${dmy(l.date)} · ${bvFlag(l)[2]==='ok'?'im Referenzbereich':bvFlag(l)[2]==='hoch'?'über dem Referenzbereich':'unter dem Referenzbereich'}</div></div>
+      <div class="calc" style="margin-top:12px">${lineSvg(h.map(x=>[x.date,+x.v]),'#ff6482',l.lo===''?'':+l.lo,l.hi===''?'':+l.hi)}</div>
+      <div class="lbl" style="margin-top:20px">Verlauf</div><div class="list">${[...h].reverse().map(x=>{const f=bvFlag(x);return`<div class="row"><div class="rc"><span class="rt f1">${dmy(x.date)}</span><span class="bv-val" style="color:${f[1]}">${fmt(+x.v)} <small>${esc(x.u)}</small> ${f[0]}</span></div></div>`}).join('')}</div>
+      <div class="row-btns" style="margin-top:14px"><button class="btn ghost" style="flex:1" data-act="blood">Alle Blutwerte</button></div>`)},
+  'blood-edit':b=>{const id=b.dataset&&b.dataset.id,p=S.health.blood.find(x=>x.id===id),prev=[...S.health.blood].sort((a,c)=>c.date.localeCompare(a.date))[0];
+    const rows=p?p.vals:(prev?prev.vals.map(v=>({n:v.n,u:v.u,lo:v.lo,hi:v.hi,v:''})):[{n:'Testosteron gesamt',u:'nmol/l'},{n:'Östradiol (E2)',u:'pmol/l'},{n:'Hämatokrit',u:'%'},{n:'Hämoglobin',u:'g/l'}]);
+    openSheet(p?'Blutwerte bearbeiten':'Neue Blutwerte',`<label>Datum<input type="date" id="bl-d" value="${p?p.date:iso(new Date())}"></label><label>Labor / Notiz<input id="bl-l" value="${esc(p?p.lab||'':'')}" placeholder="optional"></label>
+      <div class="lbl">Werte</div><div id="bv-list">${rows.map(bvRow).join('')}</div><button type="button" class="btn small ghost" data-act="bv-add">${ico('plus')}Wert hinzufügen</button>
+      <datalist id="markers">${MARKERS.map(m=>`<option value="${m[0]}">`).join('')}</datalist><datalist id="bunits">${[...new Set(MARKERS.map(m=>m[1]))].map(u=>`<option value="${u}">`).join('')}</datalist>
+      <p>Leere Zeilen werden ignoriert. Referenzbereiche (min/max) findest du auf deinem Laborbericht.</p>
+      <div class="sheet-actions">${p?`<button class="btn danger" data-act="blood-del" data-id="${p.id}">Bericht löschen</button>`:''}<button class="btn primary" data-act="blood-save" data-id="${p?p.id:''}">Sichern</button></div>`)},
+  'bv-add':()=>{$('#bv-list').insertAdjacentHTML('beforeend',bvRow({}));const r=$$('#bv-list .bv-n');r.at(-1).focus()},
+  'bv-del':b=>b.closest('.bv-row').remove(),
+  'blood-save':b=>{const d=$('#bl-d').value;if(!d){alert('Bitte ein Datum wählen.');return}
+    const vals=$$('#bv-list .bv-row').map(r=>({n:r.querySelector('.bv-n').value.trim(),v:r.querySelector('.bv-v').value.trim().replace(',','.'),u:r.querySelector('.bv-u').value.trim(),lo:r.querySelector('.bv-lo').value.trim().replace(',','.'),hi:r.querySelector('.bv-hi').value.trim().replace(',','.')})).filter(x=>x.n&&x.v!==''&&!isNaN(+x.v));
+    if(!vals.length){alert('Bitte mindestens einen Wert eintragen.');return}
+    const p=S.health.blood.find(x=>x.id===b.dataset.id),data={date:d,lab:$('#bl-l').value.trim(),vals};if(p)Object.assign(p,data);else S.health.blood.push({id:uid(),...data});closeSheet();save();setTimeout(()=>A.blood(),380)},
+  'blood-del':b=>{if(!confirm('Laborbericht löschen?'))return;S.health.blood=S.health.blood.filter(x=>x.id!==b.dataset.id);closeSheet();save();setTimeout(()=>A.blood(),380)},
+  'blood-pdf':()=>{const doc=PdfDoc('Blutwerte-Protokoll','alle Laborberichte · Stand '+dmy(iso(new Date())));
+    [...S.health.blood].sort((a,b)=>b.date.localeCompare(a.date)).forEach(p=>{doc.h2(dmy(p.date)+(p.lab?' · '+p.lab:''));doc.table([[40,'Wert'],[200,'Ergebnis'],[290,'Einheit'],[360,'Referenz'],[470,'Status']],p.vals.map(v=>[v.n,fmt(+v.v),v.u,(v.lo||'…')+' – '+(v.hi||'…'),bvFlag(v)[2]]))});
+    if(!S.health.blood.length)doc.note('Noch keine Blutwerte erfasst.');shareFile(doc.done(),`Blutwerte-${iso(new Date())}.pdf`,'application/pdf')},
+  /* Barcode */
+  scan:()=>{openSheet('Barcode scannen',`<div class="scanbox"><video id="sc-v" playsinline muted autoplay></video><div class="sc-frame"><i></i></div><div id="sc-st" class="sc-st">Kamera wird gestartet …</div></div>
+      <div class="row-btns"><label class="btn ghost filebtn" style="flex:1;justify-content:center">${ico('camera')}Foto vom Barcode<input type="file" accept="image/*" capture="environment" id="sc-photo" class="vh"></label></div>
+      <div class="lbl">Oder Nummer eingeben</div><div class="code-in"><input id="sc-code" inputmode="numeric" placeholder="z.B. 7613034626844"><button class="btn primary small" data-act="sc-go">Suchen</button></div>
+      ${S.health.products.length?`<div class="lbl">Zuletzt gescannt</div><div class="list">${S.health.products.slice(0,12).map(p=>`<div class="row tap" data-act="prod" data-code="${p.code}"><div class="rc"><div class="f1"><div class="rt">${esc(p.name)}</div><div class="rs">${esc(p.brand||'')}${p.per.kcal!==null?' · '+Math.round(p.per.kcal)+' kcal/100 '+p.unit:''}</div></div>${CHEV}</div></div>`).join('')}</div>`:''}
+      <p>Nährwerte aus der freien Datenbank Open Food Facts. Für neue Produkte braucht es Internet – bereits gescannte Produkte funktionieren auch offline.</p>`);startScan()},
+  'sc-go':()=>{const c=$('#sc-code').value.replace(/\D/g,'');if(c.length<8){alert('Bitte die Zahlen unter dem Barcode eingeben (8–13 Ziffern).');return}A.prod({dataset:{code:c}})},
+  prod:async b=>{const code=b.dataset.code;openSheet('Produkt',`<div class="mcard" style="text-align:center;padding:40px 16px"><div class="spin"></div><div class="mu" style="margin-top:14px">Suche ${code} …</div></div>`);
+    const p=await offLookup(code);if(!document.body.classList.contains('open'))return;
+    if(p.notFound||p.offline){openSheet('Produkt',`<div class="mcard"><div class="rt" style="font-weight:600">${p.offline?'Keine Internetverbindung':'Produkt nicht gefunden'}</div><div class="hf">${p.offline?'Für neue Produkte braucht der Scanner Internet. Du kannst die Nährwerte auch selbst eintragen.':'Der Barcode '+code+' ist (noch) nicht in Open Food Facts. Trag die Werte von der Verpackung selbst ein.'}</div></div>
+      <div class="row-btns" style="margin-top:14px"><button class="btn primary" style="flex:1" data-act="prod-new" data-code="${code}">Werte eintragen</button><button class="btn ghost" style="flex:1" data-act="scan">Nochmals scannen</button></div>`);return}
+    window.__prod=p;const am=p.serving||100,mid=curMealId();
+    openSheet('Produkt',`<div class="prod-h">${p.img?`<img src="${esc(p.img)}" alt="">`:`<div class="th sup" style="width:64px;height:64px;border-radius:14px">${'<svg viewBox="0 0 24 24">'+IC.fork+'</svg>'}</div>`}<div class="f1"><div class="rt" style="font-weight:600">${esc(p.name)}</div><div class="rs">${esc(p.brand||'')} · ${code}</div></div></div>
+      ${NUTR.every(([k])=>p.per[k]===null)?`<div class="lbl">Nährwerte pro 100 ${p.unit}</div><div class="hint-c">Für dieses Produkt fehlen die Nährwerte in der Datenbank. Trag sie einmal von der Verpackung ab – TestTrack merkt sie sich für das nächste Mal.</div>
+      ${NUTR.map(([k,l,u])=>`<label>${l} (${u})<input class="pn" data-k="${k}" inputmode="decimal" placeholder="pro 100 ${p.unit}"></label>`).join('')}`:`
+      <div class="lbl">Pro 100 ${p.unit}</div><div class="list">${NUTR.map(([k,l,u])=>`<div class="row"><div class="rc" style="padding:8px 16px 8px 0"><span class="f1 ${k==='satfat'||k==='sugar'?'mu':''}" style="${k==='satfat'||k==='sugar'?'padding-left:12px':''}">${l}</span><span class="tv2">${p.per[k]===null?'–':fr(p.per[k],k==='kcal'?0:1)+' '+u}</span></div></div>`).join('')}</div>`}
+      <div class="lbl">Wie viel hast du gegessen?</div>
+      <label>Menge<input id="p-amt" inputmode="decimal" value="${am}" placeholder="${p.unit}"></label>
+      <div class="amt-q">${[50,100,150,200,250].map(v=>`<button type="button" data-act="p-amt" data-v="${v}">${v} ${p.unit}</button>`).join('')}${p.serving?`<button type="button" data-act="p-amt" data-v="${p.serving}">1 Portion</button>`:''}</div>
+      <label>Zu Mahlzeit<select id="p-meal"><option value="">Extra / Snack</option>${[...S.meals].sort((a,c)=>a.time.localeCompare(c.time)).map(m=>`<option value="${m.id}" ${m.id===mid?'selected':''}>${m.time} · ${esc(m.name)}</option>`).join('')}</select></label>
+      <div class="chips" id="p-sum" style="margin:-8px 4px 18px"></div>
+      <p>Quelle: Open Food Facts (offene Datenbank, Angaben ohne Gewähr).</p>
+      <div class="sheet-actions"><button class="btn primary" data-act="prod-save" data-code="${code}">Eintragen</button></div>`);prodCalc()},
+  'prod-new':b=>{const code=b.dataset.code;openSheet('Neues Produkt',`<label>Name<input id="pn-n" placeholder="z.B. M-Classic Joghurt Nature"></label><label>Einheit<select id="pn-u"><option value="g">Gramm (g)</option><option value="ml">Milliliter (ml)</option></select></label>
+      <p>Barcode ${code}. Danach trägst du die Nährwerte pro 100 g/ml von der Verpackung ein. Beim nächsten Scan erkennt TestTrack das Produkt sofort.</p><div class="sheet-actions"><button class="btn primary" data-act="prod-new-go" data-code="${code}">Weiter</button></div>`)},
+  'prod-new-go':b=>{const n=$('#pn-n').value.trim();if(!n){alert('Bitte einen Namen eingeben.');return}const p={code:b.dataset.code,name:n,brand:'eigene Angaben',img:'',unit:$('#pn-u').value,serving:0,per:Object.fromEntries(NUTR.map(([k])=>[k,null]))};
+    S.health.products=[p,...S.health.products.filter(x=>x.code!==p.code)];save();A.prod({dataset:{code:p.code,local:1}})},
+  'p-amt':b=>{$('#p-amt').value=b.dataset.v;prodCalc()},
+  'prod-save':()=>{const p=window.__prod;prodCalc();const a=num($('#p-amt').value);if(!(a>0)){alert('Bitte die Menge angeben.');return}
+    if($('.pn')){if(p.per.kcal===null){alert('Bitte mindestens die Kalorien angeben.');return}S.health.products=[p,...S.health.products.filter(x=>x.code!==p.code)].slice(0,40)}const f=a/100,r=k=>p.per[k]===null?'':Math.round(p.per[k]*f*(k==='kcal'?1:10))/(k==='kcal'?1:10);
+    const ts=iso(new Date());(S.eat[ts]=S.eat[ts]||[]).push({id:uid(),mealId:$('#p-meal').value||null,name:`${p.name} (${fmt(a)} ${p.unit})`,kcal:r('kcal'),protein:r('protein'),fat:r('fat'),carbs:r('carbs'),fiber:r('fiber'),satfat:r('satfat'),sugar:r('sugar'),code:p.code});
+    closeSheet();save();go('meals');toast('Eingetragen: '+p.name)},
   /* Konto */
   konto:()=>{openSheet('Konto',kontoHtml('all'));runAnims($('#sheet-c'))},
   used:()=>{openSheet('Verbraucht',kontoHtml('used'));runAnims($('#sheet-c'))},
@@ -1412,29 +1962,23 @@ const A={
   reset:()=>{if(confirm('Wirklich ALLES löschen? Das kann nicht rückgängig gemacht werden.')){S=emptyState();migrate();save();go('home');showOnboarding(false)}}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b,e)}});
+document.addEventListener('input',e=>{if(e.target.id==='f-dose'&&$('#dose-hint'))doseHint();if(e.target.id==='p-amt'||e.target.classList.contains('pn'))prodCalc()});
 document.addEventListener('change',async e=>{
+  if(e.target.id==='sc-photo'&&e.target.files[0]){const st=$('#sc-st');if(st)st.textContent='Foto wird ausgewertet …';const code=await decodeFile(e.target.files[0]);
+    if(code)A.prod({dataset:{code}});else if(st)st.textContent='Kein Barcode erkannt – Foto näher und scharf aufnehmen oder Nummer eingeben.';e.target.value=''}
   if(e.target.id==='f-endmode')syncRep();
-  if(e.target.id==='f-stock'){const it=stockById(e.target.value);if(it)$('#f-dunit').value=it.contentUnit;doseHint()}
+  if(e.target.id==='f-stock'){const it=stockById(e.target.value);if(it)$('#f-dunit').value=defUnit(it);doseHint()}
+  if(e.target.id==='f-dose')doseHint();
+  if(['f-kind','f-form','f-atype'].includes(e.target.id))syncStock();
   if(e.target.id==='f-dunit')doseHint();
-  if(e.target.id==='f-kind'&&e.target.value==='Zubehör'&&$('#f-cont')){$('#f-cont').value='Packung';$('#f-cunit').value='Stück';$('#f-range').value='inj';$$('.cont-n').forEach(x=>x.textContent='Packung');if(!$('#f-per').value)$('#f-per').value=100}
-  if(e.target.id==='f-cont')$$('.cont-n').forEach(x=>x.textContent=e.target.value);
   if(e.target.id==='f-img'&&e.target.files[0]){try{pendingImg=await readImg(e.target.files[0]);$('#img-prev').innerHTML=imgPrev(pendingImg,'')}catch(err){alert('Bild konnte nicht gelesen werden.')}}
   if(e.target.id==='f-import'&&e.target.files[0]){try{const d=JSON.parse(await e.target.files[0].text());if(d.v!==1||!Array.isArray(d.stock))throw 0;if(confirm('Backup laden? Die aktuellen Daten werden ersetzt.')){S=d;migrate();S.profile.onboarded=true;save()}}catch(err){alert('Das ist keine gültige TestTrack-Backup-Datei.')}e.target.value=''}
 });
 
-/* ---------- Navigation: aktiven Abschnitt markieren ---------- */
-const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){const id=en.target.id;$('#cur').textContent=en.target.dataset.name;
-  $$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id||(id==='settings'&&b.dataset.s==='stock')))}})},{rootMargin:'-40% 0px -55% 0px'});
-$$('.page').forEach(p=>io.observe(p));
-
 if(DEMO&&!(S.profile&&S.profile.onboarded)){if(FRESH){sampleHistory(S);S.weights=sampleWeights(80)}S.profile=Object.assign(S.profile||{},{height:180,birth:'2000-01-01',onboarded:true});if(!S.weights.length)S.weights=sampleWeights(80)}
-$$('.page').forEach(pg=>{if(!RM)pg.classList.add('pre')});
-const rio=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;const sec=en.target;rio.unobserve(sec);
-  sec.classList.remove('pre');if(RM)return;sec.classList.add('reveal');replay(sec);setTimeout(()=>sec.classList.remove('reveal'),1100)}),{threshold:.08});
-render();
-$$('.page').forEach(pg=>rio.observe(pg));
+render();go('home');
 splash(()=>{if(!(S.profile&&S.profile.onboarded))showOnboarding(FRESH)});
-const onScroll=()=>document.body.classList.toggle('scrolled',scrollY>40);addEventListener('scroll',onScroll,{passive:true});onScroll();
+addEventListener('scroll',onScroll,{passive:true});onScroll();
 let lastDay=iso(new Date());
 setInterval(()=>{if(document.body.classList.contains('open'))return;if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}renderHome();renderMeals();runAnims()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render()}});
