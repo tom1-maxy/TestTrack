@@ -141,7 +141,7 @@ h1{font-size:34px;font-weight:700;letter-spacing:.012em;line-height:41px;margin:
 .chip i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .eaten{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--green);margin-top:7px}
 .eaten svg{width:15px;height:15px;stroke:var(--green)}
-.addc{width:30px;height:30px;border-radius:50%;background:var(--tint15);color:var(--tint);border:0;display:grid;place-items:center;flex:none;cursor:pointer;align-self:center}
+.addc.chk{margin-right:8px;background:rgba(48,209,88,.16);color:#30d158}.addc{width:30px;height:30px;border-radius:50%;background:var(--tint15);color:var(--tint);border:0;display:grid;place-items:center;flex:none;cursor:pointer;align-self:center}
 .addc svg{width:16px;height:16px;stroke-width:2.6}
 /* Segmented Control */
 .seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin:12px 0 0;position:relative}
@@ -229,7 +229,7 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .tm svg{width:18px;height:18px;color:var(--l2)}
 .search{display:flex;align-items:center;gap:8px;background:var(--bg3);border-radius:12px;padding:0 12px;margin-bottom:12px}.search svg{width:18px;height:18px;color:var(--l2);flex:none}
 .search input{flex:1;background:transparent!important;border:0!important;padding:12px 0!important;font-size:17px!important;color:var(--l1)}
-.add-a{display:flex;gap:8px;margin:12px 0 4px}.add-a .btn{flex:1;justify-content:center;white-space:nowrap}.add-a svg{width:16px;height:16px}
+.add-a{display:flex;gap:8px;margin:12px 0 4px}.add-a.col{flex-direction:column;margin-bottom:0}.add-a .btn{flex:1;justify-content:center;white-space:nowrap}.add-a svg{width:16px;height:16px}
 .fimg{width:30px;height:30px;border-radius:8px;object-fit:contain;background:#fff;margin:0 12px 0 16px;flex:none}
 .nut-l{background:var(--bg3);border-radius:12px;padding:4px 14px;margin-top:12px}.nut-l>div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:.5px solid var(--sep);font-size:15px}.nut-l>div:last-child{border:0}
 .nut-l>div.sub{padding-left:12px;color:var(--l2);font-size:14px}.nut-l b{font-weight:600}
@@ -1573,6 +1573,7 @@ let planView=null,mealCtx=null;
 const todayMealIds=()=>mealsFor().map(m=>m.id);
 const snackList=ds=>{const ids=ds===iso(new Date())?todayMealIds():mealsFor(dayType(ds),ds).map(m=>m.id);return eatList(ds).filter(e=>!e.mealId||!ids.includes(e.mealId))};
 const sumOf=el=>{const t={};MAC.forEach(([k])=>t[k]=el.reduce((a,e)=>a+(+e[k]||0),0));return t};
+const hasPlan=m=>!!m&&MAC.some(([k])=>+m[k]>0);
 const amtTxt=e=>e.amt?`${fmt(e.amt)} ${e.unit==='Portion'?(e.amt==1?'Portion':'Portionen'):e.unit}`:'';
 function mealLine(el,m){if(el.length){const t=sumOf(el);return`<div class="ml-sum"><b>${Math.round(t.kcal)} kcal</b><span>P ${Math.round(t.protein)} · KH ${Math.round(t.carbs)} · F ${Math.round(t.fat)}</span></div>`}
   return`<div class="rs">${m&&m.kcal?'Geplant: '+m.kcal+' kcal':'Noch nichts eingetragen'}</div>`}
@@ -1593,7 +1594,7 @@ function renderMeals(){
   <div class="list">${ms.map(m=>{const isN=nx&&!nx.tomorrow&&nx.m.id===m.id,mine=el.filter(e=>e.mealId===m.id);
     return`<div class="row tap" data-act="meal-open" data-meal="${m.id}"><div class="tm ${isN?'next':''}">${m.time}</div>
     <div class="rc"><div class="f1"><div class="rt">${esc(m.name)}${isN?'<span class="tag">Als Nächstes</span>':''}${m.on==='once'?'<span class="tag gray">nur heute</span>':m.to?`<span class="tag gray">bis ${short(m.to)}</span>`:''}</div>${mealLine(mine,m)}</div>
-      <button class="addc" data-act="add-food" data-meal="${m.id}" aria-label="Zu ${esc(m.name)} hinzufügen">${ico('plus')}</button></div></div>`}).join('')}
+      ${!mine.length&&hasPlan(m)?`<button class="addc chk" data-act="meal-done" data-meal="${m.id}" aria-label="${esc(m.name)} wie geplant gegessen">${ico('check')}</button>`:''}<button class="addc" data-act="add-food" data-meal="${m.id}" aria-label="Zu ${esc(m.name)} hinzufügen">${ico('plus')}</button></div></div>`}).join('')}
     <div class="row tap" data-act="meal-open" data-meal=""><div class="tm">${ico('cup')}</div><div class="rc"><div class="f1"><div class="rt">Snacks & Sonstiges</div>${mealLine(snacks,null)}</div>
       <button class="addc" data-act="add-food" data-meal="" aria-label="Snack hinzufügen">${ico('plus')}</button></div></div>
     ${addRow('Mahlzeit einfügen','meal-edit','data-dur="today"')}</div>
@@ -1643,7 +1644,8 @@ function mealSheet(id){const ts=iso(new Date()),m=id?S.meals.find(x=>x.id===id):
       <div class="big" style="margin-top:6px">${Math.round(t.kcal)}<small>kcal</small></div>
       <div class="chips" style="margin-top:8px">${[['protein','Protein'],['carbs','KH'],['fat','Fett'],['fiber','BS']].map(([k,l])=>`<span class="chip"><i style="background:${MCOL[k]}"></i>${l} ${fr(t[k],0)} g</span>`).join('')}</div></div>
     ${m&&m.desc?`<p style="margin:10px 4px 0">Plan: ${esc(m.desc)}</p>`:''}
-    <div class="add-a"><button class="btn primary" data-act="add-food" data-meal="${id||''}">${ico('plus')}Hinzufügen</button><button class="btn ghost" data-act="scan">${ico('barcode')}Scannen</button></div>
+    ${m?`<div class="add-a col">${!el.length&&hasPlan(m)?`<button class="btn primary" data-act="meal-done" data-meal="${m.id}">${ico('check')}Wie geplant gegessen</button>`:''}<button class="btn ghost" data-act="eat-add" data-meal="${m.id}">${ico('fork')}${el.length?'Kalorien dazu':hasPlan(m)?'Anders gegessen':'Kalorien eintragen'}</button></div>`:''}
+    <div class="add-a"><button class="btn ${m?'ghost':'primary'}" data-act="add-food" data-meal="${id||''}">${ico('plus')}Lebensmittel</button><button class="btn ghost" data-act="scan">${ico('barcode')}Scannen</button></div>
     <div class="lbl">Gegessen (${el.length})</div>
     <div class="list">${el.map(e=>`<div class="row tap" data-act="eat-edit" data-id="${e.id}"><div class="rc"><div class="f1"><div class="rt">${esc(e.name||'Eintrag')}${amtTxt(e)?` <span class="mu">· ${amtTxt(e)}</span>`:''}</div><div class="rs">${macroTxt({kcal:Math.round(+e.kcal||0)||'',protein:fr(+e.protein||0,1)!=='0'?fr(+e.protein,1):'',fat:fr(+e.fat||0,1)!=='0'?fr(+e.fat,1):'',carbs:fr(+e.carbs||0,1)!=='0'?fr(+e.carbs,1):'',fiber:''})||'–'}</div></div>
       <button class="icon xs" data-act="eat-del" data-id="${e.id}" aria-label="entfernen">✕</button></div></div>`).join('')||'<div class="row"><div class="rc"><span class="mu">Noch nichts eingetragen.</span></div></div>'}</div>
@@ -2119,6 +2121,8 @@ const A={
     else{const fr0=dur==='range'?($('#f-from').value||ts):(ex&&ex.on!=='once'&&ex.from?ex.from:ts),to=dur==='range'?($('#f-to').value||''):undefined;if(to&&to<fr0){alert('«Bis» muss nach «Von» sein.');return}
       Object.assign(data,{on:$('#f-on').value,date:undefined,from:fr0,to})}
     const m=S.meals.find(x=>x.id===b.dataset.id);if(m)Object.assign(m,data);else S.meals.push({id:uid(),...data});closeSheet();save()},
+  'meal-done':b=>{const m=S.meals.find(x=>x.id===b.dataset.meal);if(!m)return;const ts=iso(new Date()),e={id:uid(),mealId:m.id,name:m.desc||m.name};MAC.forEach(([k])=>e[k]=+m[k]>0?+m[k]:'');
+    (S.eat[ts]=S.eat[ts]||[]).push(e);const inS=!!$('.meal-sum');save();if(inS)mealSheet(m.id);toast(m.name+' eingetragen',()=>{S.eat[ts]=eatList(ts).filter(x=>x!==e);save();if($('.meal-sum'))mealSheet(m.id)})},
   'eat-add':b=>{const m=S.meals.find(x=>x.id===b.dataset.meal),done=m&&eatList(iso(new Date())).some(e=>e.mealId===m.id);
     const pre=m&&!done?m:{kcal:'',protein:'',fat:'',carbs:'',fiber:''};
     openSheet(m?esc(m.name)+' – gegessen':'Extra / Snack',`<p class="mu sm">${m?(done?'Zusätzlich gegessen?':'Vorausgefüllt mit deinem Plan – passe an, was du wirklich gegessen hast.'):'Was hast du zusätzlich gegessen?'}</p>
@@ -2126,7 +2130,7 @@ const A={
     ${macroFields(pre)}
     <div class="sheet-actions"><button class="btn primary" data-act="eat-save" data-meal="${m?m.id:''}">Eintragen</button></div>`)},
   'eat-save':b=>{const d=readMacros();if(!d.kcal&&!d.protein&&!d.fat&&!d.carbs&&!d.fiber){alert('Bitte mindestens einen Wert eingeben.');return}
-    const ts=iso(new Date());(S.eat[ts]=S.eat[ts]||[]).push({id:uid(),mealId:b.dataset.meal||null,name:$('#f-ename')?$('#f-ename').value.trim():'',...d});closeSheet();save()},
+    const ts=iso(new Date());(S.eat[ts]=S.eat[ts]||[]).push({id:uid(),mealId:b.dataset.meal||null,name:$('#f-ename')?$('#f-ename').value.trim():(S.meals.find(x=>x.id===b.dataset.meal)||{}).name||'',...d});closeSheet();save();toast('Eingetragen')},
   'eat-del':b=>{const ts=iso(new Date()),inMeal=!!$('.meal-sum');S.eat[ts]=eatList(ts).filter(e=>e.id!==b.dataset.id);save();if(inMeal)mealSheet(mealCtx||'');else if(document.body.classList.contains('open')){closeSheet();setTimeout(()=>mealSheet(mealCtx||''),360)}},
   'meal-del':b=>{const id=b.dataset.id,m=S.meals.find(x=>x.id===id),ts=iso(new Date());if(!confirm(m&&m.on!=='once'?'Mahlzeit ab heute entfernen? Frühere Einträge bleiben in der Statistik.':'Mahlzeit löschen?'))return;
     const past=Object.keys(S.eat).some(ds=>ds<ts&&S.eat[ds].some(e=>e.mealId===id));if(m&&m.on!=='once'&&past)m.to=addDays(ts,-1);else S.meals=S.meals.filter(x=>x.id!==id);closeSheet();save()},
