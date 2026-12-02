@@ -215,6 +215,16 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .stat.tap{cursor:pointer}.stat.tap:active{opacity:.7}
 .sbody .btn.small{min-height:30px;padding:0 12px;font-size:14px}
 /* v4: Gesundheit, Scanner */
+.nu-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nu-col{background:var(--bg2);border-radius:14px;padding:12px}
+.nu-h{font-size:14px;font-weight:600;margin-bottom:8px;display:flex;flex-direction:column}.nu-h span{font-size:12px;color:var(--l2);font-weight:400}
+.nu-r{margin-top:9px}.nu-r .mtop{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;gap:4px}.nu-r .mtop b{font-size:13px}
+.sheet .nu-col{background:var(--bg3)}
+.wk.tap{cursor:pointer}.wk .r svg{width:12px;height:12px;vertical-align:-1px;margin-left:2px}
+.tr-card{all:unset;box-sizing:border-box;display:block;width:100%;background:var(--bg2);border-radius:14px;padding:14px 16px;margin-top:12px;cursor:pointer}
+.tr-card .r svg{width:12px;height:12px;vertical-align:-1px}
+.tr-k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}.tr-k b{display:block;font-family:var(--rd);font-size:24px;font-weight:700}.tr-k b small{font-size:14px;color:var(--l2);font-weight:600}.tr-k span{font-size:12px;color:var(--l2)}
+.tr-b svg{width:100%;height:auto;display:block}
 .sc-open{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--l2);margin-top:6px}.sc-open svg{width:14px;height:14px;color:var(--tint)}
 .bk-card{display:flex;gap:12px;margin-top:10px;padding:14px 16px;border-radius:14px;background:rgba(100,210,255,.1);border:.5px solid rgba(100,210,255,.3);color:#64d2ff}
 .bk-card>svg{width:24px;height:24px;flex:none;margin-top:2px}.bk-card b{display:block;color:var(--l1);font-size:16px}.bk-card span{display:block;font-size:13px;color:var(--l2);margin-top:2px}
@@ -764,6 +774,64 @@ function streak(){
   while(d>=start&&n<5000){const p=S.training[wd(d)];if(p.rest||S.trainLog[iso(d)]){n++;d.setDate(d.getDate()-1)}else break}
   return n;
 }
+/* ---------- Ernährungs-Statistik ---------- */
+let nuMode='month';
+function nuData(mode){const t=sod(new Date()),ts=iso(t),n=mode==='week'?7:mode==='month'?30:365,days=[];
+  for(let i=n-1;i>=0;i--)days.push(iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i)));
+  const logged=days.filter(ds=>eatList(ds).length),byT={train:[],rest:[]};logged.forEach(ds=>byT[dayType(ds)].push(ds));
+  const avg=(arr,f)=>arr.length?arr.reduce((a,ds)=>a+f(ds),0)/arr.length:null;
+  const T={};['train','rest','all'].forEach(ty=>{const arr=ty==='all'?logged:byT[ty];T[ty]={n:arr.length,m:{}};MAC.forEach(([k])=>{T[ty].m[k]={e:avg(arr,ds=>eatenOf(ds,k)),g:avg(arr,ds=>goalOf(k,ds))}})});
+  const inTarget=logged.filter(ds=>{const g=goalOf('kcal',ds),e=eatenOf(ds,'kcal');return g>0&&Math.abs(e-g)<=g*.1}).length,
+    protHit=logged.filter(ds=>{const g=goalOf('protein',ds);return g>0&&eatenOf(ds,'protein')>=g*.9}).length;
+  let mp=0,me=0;logged.forEach(ds=>{const ms=mealsFor(dayType(ds),ds),el=eatList(ds);mp+=ms.length;me+=ms.filter(m=>el.some(e=>e.mealId===m.id)).length});
+  let bk;if(mode==='year'){bk=[];for(let i=11;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1),ym=d.getFullYear()+'-'+pad(d.getMonth()+1),dd=logged.filter(x=>x.startsWith(ym));
+      bk.push({l:MONTHS[d.getMonth()].slice(0,3),v:Math.round(avg(dd,ds=>eatenOf(ds,'kcal'))||0),p:Math.round(avg(dd,ds=>goalOf('kcal',ds))||0)})}}
+  else bk=days.map(ds=>{const d=parse(ds);return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:Math.round(eatenOf(ds,'kcal')),p:eatList(ds).length||ds===ts?goalOf('kcal',ds):0}});
+  return{days,logged,T,inTarget,protHit,mp,me,bk}}
+function nuStatsHtml(){const d=nuData(nuMode),L=d.logged.length,lab={week:'7 Tage',month:'30 Tage',year:'12 Monate'}[nuMode],pc=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+  const col=(ty)=>{const x=d.T[ty];return`<div class="nu-col"><div class="nu-h">${ty==='train'?'💪 Trainingstag':'😴 Restday'}<span>${x.n} ${x.n===1?'Tag':'Tage'}</span></div>
+    ${MAC.map(([k,l,u])=>{const e=x.m[k].e,g=x.m[k].g,p=g?Math.min(130,e/g*100):0;return`<div class="nu-r"><div class="mtop"><span class="k">${k==='carbs'?'Kohlenhydr.':k==='fiber'?'Ballastst.':l}</span><span><b>${e===null?'–':Math.round(e)}</b><span class="mu"> / ${g===null?'–':Math.round(g)} ${u}</span></span></div><div class="bar">${barI('nu'+ty+k,e===null?0:Math.min(100,p),p>110?'var(--orange)':MCOL[k])}</div></div>`}).join('')}</div>`};
+  return`<div class="seg" style="margin:0 0 12px">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${nuMode===v?'on':''}" data-act="nu-mode" data-v="${v}">${t}</button>`).join('')}</div>
+    <div class="bpst" style="margin-top:0"><div><b>${d.T.all.m.kcal.e===null?'–':Math.round(d.T.all.m.kcal.e)}</b><span>Ø kcal</span></div><div><b>${pc(d.inTarget,L)}</b><span>Kalorien im Ziel</span></div><div><b>${pc(d.protHit,L)}</b><span>Protein erreicht</span></div><div><b>${pc(d.me,d.mp)}</b><span>Mahlzeiten nach Plan</span></div></div>
+    <div class="calc" style="margin-top:12px"><div class="rs" style="margin-bottom:8px">Gegessen (farbig) und Ziel (grau) · kcal${nuMode==='year'?' Ø pro Tag':''} · ${lab}</div>${barsSvg(d.bk,'v','p','var(--c-k)')}</div>
+    <div class="lbl" style="margin-top:20px">Durchschnitt pro Tag – gegessen / Ziel</div>
+    <div class="nu-grid">${col('train')}${col('rest')}</div>
+    <div class="lbl" style="margin-top:20px">Wie gut hältst du dich an den Plan?</div>
+    <div class="list"><div class="row"><div class="rc"><span class="rt f1">Tage erfasst</span><span class="tv2">${L} von ${d.days.length}</span></div></div>
+      <div class="row"><div class="rc"><div class="f1"><div class="rt">Kalorien im Ziel</div><div class="rs">höchstens 10 % daneben</div></div><span class="tv2">${d.inTarget} ${d.inTarget===1?'Tag':'Tage'}</span></div></div>
+      <div class="row"><div class="rc"><div class="f1"><div class="rt">Protein-Ziel erreicht</div><div class="rs">mindestens 90 % vom Ziel</div></div><span class="tv2">${d.protHit} ${d.protHit===1?'Tag':'Tage'}</span></div></div>
+      <div class="row"><div class="rc"><div class="f1"><div class="rt">Geplante Mahlzeiten gegessen</div><div class="rs">beim Plan mit + eingetragen</div></div><span class="tv2">${d.me} von ${d.mp}</span></div></div>
+      ${d.T.all.m.kcal.e!==null?`<div class="row"><div class="rc"><span class="rt f1">Ø Abweichung Kalorien</span><span class="tv2">${(d.T.all.m.kcal.e-d.T.all.m.kcal.g>=0?'+':'')+Math.round(d.T.all.m.kcal.e-d.T.all.m.kcal.g)} kcal</span></div></div>`:''}</div>
+    <div class="row-btns" style="margin-top:14px"><button class="btn ghost" style="flex:1" data-act="nu-pdf">${ico('share')}PDF · ${lab}</button></div>
+    <p>Gezählt werden nur Tage, an denen du etwas eingetragen hast. Ob ein Tag ein Trainingstag oder Restday ist, kommt aus deinem Trainingsplan.</p>`}
+
+/* ---------- Trainings-Statistik ---------- */
+let trMode='month';
+const trTitle=ds=>{const v=S.trainLog[ds];if(v&&typeof v==='object'&&v.t)return v.t;const p=S.training[wd(parse(ds))];return p.title||(p.rest?'Zusatztraining':'Training')};
+function trData(mode){const t=sod(new Date()),ts=iso(t),start=[S.startDate||ts,...Object.keys(S.trainLog).filter(k=>S.trainLog[k])].sort()[0],n=mode==='week'?7:mode==='month'?30:365,days=[];
+  for(let i=n-1;i>=0;i--)days.push(iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i)));
+  const planned=ds=>ds>=start&&!S.training[wd(parse(ds))].rest&&(ds<ts||S.trainLog[ds]),done=ds=>!!S.trainLog[ds];
+  let bk;if(mode==='year'){bk=[];for(let i=11;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1),ym=d.getFullYear()+'-'+pad(d.getMonth()+1),dd=days.filter(x=>x.startsWith(ym));
+      bk.push({l:MONTHS[d.getMonth()].slice(0,3),v:dd.filter(done).length,p:Math.max(dd.filter(planned).length,dd.filter(done).length)})}}
+  else bk=days.map(ds=>{const d=parse(ds);return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:done(ds)?1:0,p:planned(ds)||done(ds)?1:0}});
+  const D=days.filter(done),P=days.filter(planned).length,types={};D.forEach(ds=>{const k=trTitle(ds);types[k]=(types[k]||0)+1});
+  const wk=n/7,all=Object.keys(S.trainLog).filter(k=>S.trainLog[k]).sort();
+  return{days,bk,D,P,types,perWeek:D.length/wk,all,missed:Math.max(0,P-days.filter(ds=>planned(ds)&&done(ds)).length)}}
+function trainStatsHtml(){const d=trData(trMode),pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0,lab={week:'7 Tage',month:'30 Tage',year:'12 Monate'}[trMode],w=wd(new Date());
+  const plannedW=S.training.filter(x=>!x.rest).length,tmax=Math.max(1,...Object.values(d.types));
+  return`<div class="seg" style="margin:0 0 12px">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${trMode===v?'on':''}" data-act="tr-mode" data-v="${v}">${t}</button>`).join('')}</div>
+    <div class="bpst" style="margin-top:0"><div><b>${d.D.length}</b><span>Trainings</span></div><div><b>${pct}%</b><span>vom Plan</span></div><div><b>${fr(d.perWeek)}</b><span>pro Woche</span></div><div><b>${streak()}</b><span>Tage Serie</span></div></div>
+    <div class="calc" style="margin-top:12px"><div class="rs" style="margin-bottom:8px">Absolviert (farbig) und geplant (grau) · ${lab}</div>${barsSvg(d.bk,'v','p','var(--tint)')}</div>
+    ${Object.keys(d.types).length?`<div class="lbl" style="margin-top:20px">Nach Trainingsart</div><div class="list">${Object.entries(d.types).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row"><div class="rc" style="display:block;padding:11px 16px 11px 0"><div style="display:flex;justify-content:space-between"><span class="rt">${esc(k)}</span><span class="tv2">${v}×</span></div><div class="bar" style="margin-top:6px">${barI('tt'+k,v/tmax*100,'var(--tint)')}</div></div></div>`).join('')}</div>`:''}
+    <div class="lbl" style="margin-top:20px">Gesamt</div>
+    <div class="list"><div class="row"><div class="rc"><span class="rt f1">Trainings insgesamt</span><span class="tv2">${d.all.length}</span></div></div>
+      <div class="row"><div class="rc"><span class="rt f1">Geplant pro Woche</span><span class="tv2">${plannedW}×</span></div></div>
+      <div class="row"><div class="rc"><span class="rt f1">Verpasst (${lab})</span><span class="tv2">${d.missed}</span></div></div>
+      <div class="row"><div class="rc"><span class="rt f1">Letztes Training</span><span class="tv2">${d.all.length?DS[wd(parse(d.all.at(-1)))]+' '+short(d.all.at(-1)):'–'}</span></div></div></div>
+    <div class="lbl" style="margin-top:20px">Letzte Trainings</div>
+    <div class="list">${[...d.all].reverse().slice(0,12).map(ds=>`<div class="row">${sq('dumbbell','var(--tint)')}<div class="rc"><span class="rt f1">${esc(trTitle(ds))}</span><span class="mu sm">${DS[wd(parse(ds))]}, ${dmy(ds)}</span></div></div>`).join('')||'<div class="row"><div class="rc"><span class="mu">Noch kein Training abgeschlossen. Tippe auf der Übersicht auf «Training abschliessen».</span></div></div>'}</div>
+    <div class="row-btns" style="margin-top:14px"><button class="btn ghost" style="flex:1" data-act="tr-pdf">${ico('share')}PDF · ${lab}</button></div>
+    <p>Ein Training zählt, sobald du auf der Übersicht «Training abschliessen» tippst.</p>`}
 function nextMeal(now){
   const tmw=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),ms=mealsFor(dayType(now),iso(now)),nm=now.getHours()*60+now.getMinutes(),tm=mealsFor(dayType(tmw),iso(tmw));
   const f=ms.find(m=>toMin(m.time)>nm);return f?{m:f,tomorrow:false}:(tm[0]?{m:tm[0],tomorrow:true}:null);
@@ -874,7 +942,7 @@ function statData(mode){
   return{buckets,per:Object.values(per).sort((a,b)=>b.t-a.t),acc:Object.values(acc),P,T,avgK:avg('kcal'),avgP:avg('protein'),avgF:avg('fat'),avgC:avg('carbs'),avgFi:avg('fiber'),eatDays:eatDays.length,trainPlanned,trainDone,bp:bpStats(bps),ws,from:days[0]};
 }
 function barsSvg(bk,valKey,maxKey,col){const W=340,H=110,B=18,n=bk.length,gap=n>14?2:n>8?5:8,bw=(W-gap*(n-1))/n;
-  const max=Math.max(1,...bk.map(b=>maxKey?b[maxKey]:b[valKey]));
+  const max=Math.max(1,...bk.map(b=>Math.max(maxKey?b[maxKey]:0,b[valKey])));
   return`<svg class="stchart" viewBox="0 0 ${W} ${H+B}">`+bk.map((b,i)=>{const x=i*(bw+gap),hp=maxKey?b[maxKey]/max*H:0,hv=b[valKey]/max*H,r=Math.min(4,bw/2);
     return(maxKey?`<rect x="${x.toFixed(1)}" y="${(H-hp).toFixed(1)}" width="${bw.toFixed(1)}" height="${hp.toFixed(1)}" rx="${r}" fill="rgba(235,235,245,.1)"/>`:'')+
       (hv>0?`<rect class="grow" style="animation-delay:${(i*(n>14?.012:.04)).toFixed(2)}s" x="${x.toFixed(1)}" y="${(H-hv).toFixed(1)}" width="${bw.toFixed(1)}" height="${hv.toFixed(1)}" rx="${r}" fill="${col}"/>`:'')+
@@ -1292,8 +1360,8 @@ function renderHome(){
   $('#home').innerHTML=`
   <div class="lt"><div><div class="lt-d">${DAYS[w]}, ${now.getDate()}. ${MONTHS[now.getMonth()]}</div><h1>${greet(now)}</h1></div>
     <div class="lt-r"><button class="konto-btn" data-act="konto" aria-label="Konto">${ico('wallet')}<span><small>Konto</small>CHF ${spentAll().toFixed(0)}</span></button><button class="gear" data-act="go" data-s="settings" aria-label="Einstellungen">${ico('gear')}</button></div></div>
-  <div class="wk">
-    <div class="hh"><span class="k" style="color:var(--tint2)">${ico(t.rest?'moon':'dumbbell')}${t.rest?'Restday':'Training'}</span><span class="r">Heute</span></div>
+  <div class="wk tap" data-act="train-stats">
+    <div class="hh"><span class="k" style="color:var(--tint2)">${ico(t.rest?'moon':'dumbbell')}${t.rest?'Restday':'Training'}</span><span class="r">Statistik${CHEV}</span></div>
     <div class="wk-t">${esc(title)}</div>
     <div class="wk-s">${t.rest?'Kein Training geplant – Zeit zur Regeneration.':`${t.exercises.length} Übungen${t.exercises.length?' · '+t.exercises.slice(0,3).map(e=>esc(e.name)).join(', ')+(t.exercises.length>3?' …':''):''}`}</div>
     ${t.rest?'':`<button class="btn ${trained?'ghost':'primary'} full" data-act="train-done">${trained?'Training abgeschlossen ✓':'Training abschliessen'}</button>`}
@@ -1325,12 +1393,17 @@ function renderHome(){
 /* ---------- Trainingsplan ---------- */
 function renderTraining(){
   const w=wd(new Date());
-  $('#training').innerHTML=`${pageHead('Training')}<div class="sh"><span>Wochenplan</span></div>
+  const d7=trData('week'),d30=trData('month'),pw=S.training.filter(x=>!x.rest).length;
+  $('#training').innerHTML=`${pageHead('Training')}
+  <button class="tr-card" data-act="train-stats"><div class="hh"><span class="k" style="color:var(--tint2)">${ico('chart')}Statistik</span><span class="r">Alle Details${CHEV}</span></div>
+    <div class="tr-k"><div><b>${d7.D.length}<small>/${pw}</small></b><span>diese 7 Tage</span></div><div><b>${d30.D.length}</b><span>letzte 30 Tage</span></div><div><b>${streak()}</b><span>Tage Serie</span></div></div>
+    <div class="tr-b">${barsSvg(d30.bk,'v','p','var(--tint)')}</div></button>
+  <div class="sh"><span>Wochenplan</span></div>
   <div class="list">${S.training.map((t,i)=>`<div class="row tap" data-act="tr-edit" data-i="${i}">
     ${sq(t.rest?'moon':'dumbbell',t.rest?'var(--indigo)':'var(--tint)')}
     <div class="rc"><div class="f1"><div class="rt">${DAYS[i]}${i===w?'<span class="tag">Heute</span>':''}</div>
       <div class="rs">${esc(t.title||(t.rest?'Restday':'Training'))}${!t.rest&&t.exercises.length?' · '+t.exercises.length+' Übungen':''}</div>
-      ${!t.rest&&t.exercises.length?`<div class="r2 mu">${t.exercises.map(e=>esc(e.name)+' '+esc(e.sets)+'×'+esc(e.reps)).join(' · ')}</div>`:''}</div>${CHEV}</div>
+      ${!t.rest&&t.exercises.length?`<div class="r2 mu">${t.exercises.map(e=>esc(e.name)+(e.sets||e.reps?' '+esc(e.sets||'?')+'×'+esc(e.reps||'?'):'')).join(' · ')}</div>`:''}</div>${CHEV}</div>
   </div>`).join('')}</div>
   <div class="sf">Tippe auf einen Tag, um Übungen, Sätze und Wiederholungen anzupassen.</div>`;
 }
@@ -1350,6 +1423,9 @@ function renderMeals(){
   ${(()=>{const w=dayAgg('water',ts)||0,g=S.health.waterGoal;return`<div class="wrow"><button class="wrow-m" data-act="h-open" data-k="water"><span class="wr-i">${ico('drop')}</span><div class="f1"><div class="mtop"><span class="k">Wasser</span><span><b>${wv(w)}</b><span class="mu"> / ${wfmt(g)}</span></span></div><div class="bar">${barI('mbw',g?Math.min(100,w/g*100):0,'#64d2ff')}</div></div></button>
     <button class="wr-p" data-act="h-quick" data-k="water" data-v="250" aria-label="250 ml Wasser">+${wfmt(250)}</button></div>`})()}
   <div class="sf">Heute ist ${tt==='train'?'ein Trainingstag':'ein Restday'} – die Ziele passen sich automatisch deinem Trainingsplan an.${ownGoals(tt)?'':' Unter «Ziele» legst du eigene Werte fest.'}</div>
+  ${(()=>{const d7=nuData('week'),L=d7.logged.length,av=d7.T.all.m.kcal.e;return`<button class="tr-card" data-act="nu-stats"><div class="hh"><span class="k" style="color:var(--c-k)">${ico('chart')}Statistik</span><span class="r">Alle Details${CHEV}</span></div>
+    <div class="tr-k"><div><b>${av===null?'–':Math.round(av)}</b><span>Ø kcal · 7 Tage</span></div><div><b>${L?Math.round(d7.inTarget/L*100)+'%':'–'}</b><span>im Ziel</span></div><div><b>${L}<small>/7</small></b><span>Tage erfasst</span></div></div>
+    <div class="tr-b">${barsSvg(d7.bk,'v','p','var(--c-k)')}</div></button>`})()}
   <div class="sh"><span>Ernährungsplan</span></div>
   <div class="seg" style="margin:0 0 10px">${['train','rest'].map(t=>`<button class="${pv===t?'on':''}" data-act="plan-view" data-v="${t}">${DT[t]}${t===tt?' · heute':''}</button>`).join('')}</div>
   <div class="list">${ms.map(m=>{const isN=pv===tt&&nx&&!nx.tomorrow&&nx.m.id===m.id,mine=pv===tt?el.filter(e=>e.mealId===m.id):[];
@@ -1712,7 +1788,23 @@ const phBtn=(act,label,extra='')=>`<button class="ph-a" data-act="${act}" ${extr
 const A={
   close:closeSheet,
   go:b=>go(b.dataset.s),
-  'train-done':()=>{const ts=iso(new Date());if(S.trainLog[ts])delete S.trainLog[ts];else{S.trainLog[ts]=true;JUST='train'}save()},
+  'train-done':()=>{const ts=iso(new Date()),t=S.training[wd(new Date())];if(S.trainLog[ts])delete S.trainLog[ts];else{S.trainLog[ts]={t:t.rest?'Zusatztraining':(t.title||'Training')};JUST='train'}save()},
+  'nu-stats':()=>{openSheet('Ernährungs-Statistik',nuStatsHtml());runAnims($('#sheet-c'))},
+  'nu-mode':b=>{nuMode=b.dataset.v;const sc=$('#sheet-c').scrollTop;A['nu-stats']();$('#sheet-c').scrollTop=sc},
+  'nu-pdf':()=>{const d=nuData(nuMode),L=d.logged.length,pc=(a,b)=>b?Math.round(a/b*100)+'%':'–',doc=PdfDoc('Ernährungs-Protokoll',modeLabel(nuMode)+' · bis '+dmy(iso(new Date())));
+    doc.kpis([['Ø kcal',d.T.all.m.kcal.e===null?'–':Math.round(d.T.all.m.kcal.e)],['Kalorien im Ziel',pc(d.inTarget,L)],['Protein erreicht',pc(d.protHit,L)],['Mahlzeiten n. Plan',pc(d.me,d.mp)]]);
+    doc.bars(d.bk.map(b=>b.v),d.bk.map(b=>b.l),[.04,.52,1]);
+    doc.h2('Durchschnitt pro Tag (gegessen / Ziel)');const r=v=>v===null?'–':Math.round(v);
+    doc.table([[40,'Nährwert'],[170,'Trainingstag'],[330,'Restday']],MAC.map(([k,l,u])=>[l+' ('+u+')',r(d.T.train.m[k].e)+' / '+r(d.T.train.m[k].g),r(d.T.rest.m[k].e)+' / '+r(d.T.rest.m[k].g)]));
+    doc.h2('Tage');doc.table([[40,'Datum'],[150,'Tag'],[250,'kcal'],[330,'Ziel'],[400,'Protein'],[480,'KH']],[...d.logged].reverse().map(ds=>[DS[wd(parse(ds))]+', '+dmy(ds),DT[dayType(ds)],Math.round(eatenOf(ds,'kcal')),goalOf('kcal',ds),Math.round(eatenOf(ds,'protein'))+' g',Math.round(eatenOf(ds,'carbs'))+' g']));
+    shareFile(doc.done(),`Ernaehrungs-Protokoll-${iso(new Date())}.pdf`,'application/pdf')},
+  'train-stats':()=>{openSheet('Trainings-Statistik',trainStatsHtml());runAnims($('#sheet-c'))},
+  'tr-mode':b=>{trMode=b.dataset.v;const sc=$('#sheet-c').scrollTop;A['train-stats']();$('#sheet-c').scrollTop=sc},
+  'tr-pdf':()=>{const d=trData(trMode),doc=PdfDoc('Trainings-Protokoll',modeLabel(trMode)+' · bis '+dmy(iso(new Date())));const pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0;
+    doc.kpis([['Trainings',d.D.length],['vom Plan',pct+'%'],['pro Woche',fr(d.perWeek)],['Verpasst',d.missed]]);doc.bars(d.bk.map(b=>b.v),d.bk.map(b=>b.l),[.56,.77,1]);
+    if(Object.keys(d.types).length){doc.h2('Nach Trainingsart');doc.table([[40,'Training'],[400,'Anzahl']],Object.entries(d.types).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v+'×']))}
+    doc.h2('Absolvierte Trainings');doc.table([[40,'Datum'],[180,'Training']],[...d.D].reverse().map(ds=>[DS[wd(parse(ds))]+', '+dmy(ds),trTitle(ds)]));
+    shareFile(doc.done(),`Trainings-Protokoll-${iso(new Date())}.pdf`,'application/pdf')},
   take:b=>{
     const ds=b.dataset.d,sid=b.dataset.id,s=S.schedule.find(x=>x.id===sid.split('@')[0]);if(!s)return;const it=stockById(s.stockId);
     S.log[ds]=S.log[ds]||{};
