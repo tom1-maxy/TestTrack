@@ -681,8 +681,8 @@ const isTaken=(ds,sid)=>!!(S.log[ds]&&S.log[ds][sid]!==undefined);
 const accTxt=sid=>{const s=S.schedule.find(x=>x.id===sid);const a=s?accOf(s):[];return a.length?' · mit '+a.map(x=>x.n+'× '+esc(stockById(x.id).name)).join(', '):''};
 const freqW=s=>s.times.length*(s.repeat==='interval'?7/Math.max(1,s.every):s.days.length);
 const accOf=s=>(s.acc||[]).filter(a=>a.n>0&&stockById(a.id));
-const perWeek=id=>{const today=iso(new Date()),it=stockById(id);if(it&&it.kind==='Zubehör')return S.schedule.filter(s=>!(s.end&&s.end<today)&&s.repeat!=='once').reduce((t,s)=>t+accOf(s).filter(a=>a.id===id).reduce((x,a)=>x+(it.perUnit>0?a.n/it.perUnit:0),0)*freqW(s),0);
-  return S.schedule.filter(s=>s.stockId===id&&!(s.end&&s.end<today)&&s.repeat!=='once')
+const perWeek=id=>{const today=iso(new Date()),it=stockById(id);if(it&&it.kind==='Zubehör')return S.schedule.filter(s=>!(s.end&&s.end<today)&&s.repeat!=='once'&&!pauseOn(s,today)).reduce((t,s)=>t+accOf(s).filter(a=>a.id===id).reduce((x,a)=>x+(it.perUnit>0?a.n/it.perUnit:0),0)*freqW(s),0);
+  return S.schedule.filter(s=>s.stockId===id&&!(s.end&&s.end<today)&&s.repeat!=='once'&&!pauseOn(s,today))
   .reduce((a,s)=>a+useC(stockById(id),s.dose,s.doseUnit)*s.times.length*(s.repeat==='interval'?7/Math.max(1,s.every):s.days.length),0)};
 function daysLeft(it){const pw=perWeek(it.id);if(!pw)return null;return Math.floor(it.qty/(pw/7))}
 const daysLabel=days=>days.length===7?'täglich':(days.join()==='0,1,2,3,4'?'Mo–Fr':days.map(i=>DS[i]).join(', '));
@@ -1245,24 +1245,27 @@ const usedUp=()=>S.stock.filter(x=>x.qty<=0).sort((a,b)=>(b.emptiedAt||'').local
 const inStock=()=>S.stock.filter(x=>x.qty>0);
 const sum=a=>a.reduce((t,x)=>t+(+x.cost||0),0);
 function kontoHtml(mode){
-  const used=usedUp(),act=inStock(),total=spentAll(),usedSum=sum(used)+(S.emptied||[]).filter(e=>{const it=stockById(e.stockId);return it&&it.qty>0}).reduce((a,e)=>a+(+e.cost||0),0)+(S.waste||[]).reduce((a,w)=>a+(+w.cost||0),0);
+  const used=usedUp(),act=inStock(),total=spentAll(),val=it=>it.qty>0?Math.min(+it.cost||Infinity,it.qty*unitPrice(it)):0,
+    lagerVal=act.reduce((a,it)=>a+val(it),0),usedVal=Math.max(0,total-lagerVal);
   const monthly=S.stock.reduce((s,x)=>{const up=unitPrice(x);return s+perWeek(x.id)*up*30.44/7},0);
+  const g={};openEmptied().forEach(e=>{const k=e.stockId;g[k]=g[k]||{n:0,cost:0,last:e.date,e};g[k].n++;g[k].cost+=+e.cost||0;if(e.date>g[k].last)g[k].last=e.date});
+  const emptRows=Object.values(g).map(x=>{const it=stockById(x.e.stockId);return`<div class="row">${it?thumb(it,38):''}<div class="rc"><div class="f1"><div class="rt">${x.n} ${esc(cLabel(x.e.container,x.n))} ${esc(x.e.name)}</div><div class="rs">Leer · zuletzt am ${dmy(x.last)}</div></div><span class="tv2">${chf(x.cost)}</span></div></div>`}).join('');
   const usedRows=used.map(it=>`<div class="row">${thumb(it,38)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div>
-      <div class="rs">${it.emptiedAt?'Leer seit '+short(it.emptiedAt):'Leer'} · ${chf(it.cost)}</div></div>
+      <div class="rs">${it.emptiedAt?'Alles leer seit '+short(it.emptiedAt):'Alles leer'} · ${chf(it.cost)}</div></div>
       <button class="btn small ghost" data-act="restock" data-id="${it.id}" data-back="${mode}">Nachfüllen</button>
       <button class="ib del" data-act="used-del" data-id="${it.id}" data-back="${mode}" aria-label="löschen">${ico('trash')}</button></div></div>`).join('');
-  const actRows=act.map(it=>`<div class="row">${thumb(it,38)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${fmt(it.qty)} ${cLabel(it.container,it.qty)} an Lager</div></div><span class="tv2">${chf(it.cost)}</span></div></div>`).join('');
-  return`<div class="konto-hero"><div class="kh-l">${mode==='used'?'Ausgegeben für Verbrauchtes':'Total ausgegeben'}</div>
-      <div class="kh-v"><small>CHF</small>${cnt('kv'+mode,Math.round(mode==='used'?usedSum:total))}<span class="kh-r">.${((mode==='used'?usedSum:total)%1).toFixed(2).slice(2)}</span></div>
-      ${mode==='used'?'':`<div class="kh-split"><div><span class="dotl" style="background:var(--tint)"></span>Im Lager<b>${chf(sum(act))}</b></div><div><span class="dotl" style="background:var(--indigo)"></span>Verbraucht<b>${chf(sum(used))}</b></div><div><span class="dotl" style="background:var(--l3)"></span>pro Monat ca.<b>${chf(monthly)}</b></div></div>
-      <div class="kbar"><i style="width:${total?sum(act)/total*100:0}%;background:var(--tint)"></i><i style="width:${total?sum(used)/total*100:0}%;background:var(--indigo)"></i></div>`}</div>
-    <div class="lbl">${ico('folder')} Verbraucht (${used.length})</div>
-    <div class="list">${usedRows||'<div class="row"><div class="rc"><span class="mu">Noch nichts aufgebraucht. Leere Supplements und Medikamente landen hier automatisch.</span></div></div>'}</div>
-    ${openEmptied().length?`<div class="lbl">${ico('check')} Aufgebraucht (${openEmptied().length})</div><div class="list">${(()=>{const g={};openEmptied().forEach(e=>{const k=e.stockId;g[k]=g[k]||{n:0,cost:0,last:e.date,e};g[k].n++;g[k].cost+=+e.cost||0;if(e.date>g[k].last)g[k].last=e.date});
-      return Object.values(g).map(x=>{const it=stockById(x.e.stockId);return`<div class="row">${it?thumb(it,38):''}<div class="rc"><div class="f1"><div class="rt">${x.n} ${esc(cLabel(x.e.container,x.n))} · ${esc(x.e.name)}</div><div class="rs">Zuletzt leer: ${dmy(x.last)}${x.cost?' · '+chf(x.cost):''}</div></div></div></div>`}).join('')})()}</div>`:''}
+  const partRows=act.filter(it=>Math.ceil(it.qty-1e-6)-it.qty>1e-6&&unitPrice(it)>0).map(it=>{const f=Math.ceil(it.qty-1e-6)-it.qty;return`<div class="row">${thumb(it,38)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)} · angebrochen</div><div class="rs">Vom offenen ${esc(it.container)} verbraucht: ${fmt(r2(f*it.perUnit))} ${uLabel(it.contentUnit,f*it.perUnit)}</div></div><span class="tv2">${chf(f*unitPrice(it))}</span></div></div>`}).join('');
+  const actRows=act.map(it=>`<div class="row">${thumb(it,38)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${fmt(r2(it.qty))} ${cLabel(it.container,it.qty)} an Lager · gekauft total ${chf(it.cost)}</div></div><span class="tv2">${chf(val(it))}</span></div></div>`).join('');
+  const shown=mode==='used'?usedVal:total;
+  return`<div class="konto-hero"><div class="kh-l">${mode==='used'?'Wert des Verbrauchten':'Total ausgegeben'}</div>
+      <div class="kh-v"><small>CHF</small>${cnt('kv'+mode,Math.floor(shown))}<span class="kh-r">.${(shown%1).toFixed(2).slice(2)}</span></div>
+      ${mode==='used'?'':`<div class="kh-split"><div><span class="dotl" style="background:var(--tint)"></span>Noch im Lager<b>${chf(lagerVal)}</b></div><div><span class="dotl" style="background:var(--indigo)"></span>Verbraucht<b>${chf(usedVal)}</b></div><div><span class="dotl" style="background:var(--l3)"></span>pro Monat ca.<b>${chf(monthly)}</b></div></div>
+      <div class="kbar"><i style="width:${total?lagerVal/total*100:0}%;background:var(--tint)"></i><i style="width:${total?usedVal/total*100:0}%;background:var(--indigo)"></i></div>`}</div>
+    <div class="lbl">${ico('folder')} Verbraucht</div>
+    <div class="list">${emptRows+partRows+usedRows||'<div class="row"><div class="rc"><span class="mu">Noch nichts aufgebraucht. Leere Vials, Dosen und Packungen landen hier automatisch.</span></div></div>'}</div>
     ${S.waste&&S.waste.length?`<div class="lbl">${ico('trash')} Kaputt / verloren (${S.waste.length})</div><div class="list">${S.waste.slice(0,50).map(w=>`<div class="row"><div class="rc"><div class="f1"><div class="rt">${esc(w.label)} · ${esc(w.name)}</div><div class="rs">${dmy(w.date)}${w.cost?' · '+chf(w.cost):''}</div></div><button class="btn small ghost" data-act="waste-undo" data-id="${w.id}">Rückgängig</button></div></div>`).join('')}</div>`:''}
-    ${mode==='used'?'':`<div class="lbl">Im Lager (${act.length})</div><div class="list">${actRows||'<div class="row"><div class="rc"><span class="mu">Nichts an Lager.</span></div></div>'}</div>`}
-    <p>Der Betrag passt sich automatisch an, sobald du etwas hinzufügst, nachfüllst oder löschst. Gelöschte Artikel werden auch aus dem Konto entfernt.</p>`;
+    ${mode==='used'?'':`<div class="lbl">Noch im Lager (${act.length})</div><div class="list">${actRows||'<div class="row"><div class="rc"><span class="mu">Nichts an Lager.</span></div></div>'}</div>`}
+    <p>«Verbraucht» ist der Wert von allem, was du schon aufgebraucht hast – auch angebrochene Vials und Dosen zählen anteilig. «Noch im Lager» ist der Wert von dem, was noch da ist. Zusammen ergibt das dein Total.</p>`;
 }
 
 /* ---------- Übersicht ---------- */
@@ -1410,7 +1413,7 @@ function renderCal(){
 function renderStock(){}
 function stockHtml(){
   const total=S.stock.reduce((s,x)=>s+(+x.cost||0),0);
-  const monthly=S.stock.reduce((s,x)=>{const up=x.bought>0?x.cost/x.bought:0;return s+perWeek(x.id)*up*30.44/7},0);
+  const monthly=S.stock.reduce((s,x)=>{const up=unitPrice(x);return s+perWeek(x.id)*up*30.44/7},0);
   const nEmpty=S.stock.filter(x=>x.qty<=0).length;
   return`<div class="stats">
     <div class="stat tap" data-act="konto"><div class="v"><small>CHF</small>${total.toFixed(0)}</div><div class="l">Total ausgegeben ›</div></div>
