@@ -1400,7 +1400,7 @@ function parseSupp(code,p){const name0=(p.product_name_de||p.product_name||'').t
   if(form==='liquid'){const l=q.match(/(\d+(?:[.,]\d+)?)\s*(ml|cl|l)\b/i);if(l)per=nm(l[1])*({ml:1,cl:10,l:1000}[l[2].toLowerCase()])}
   if(!per&&p.product_quantity&&/caps|tab|stk|st/i.test(p.product_quantity_unit||''))per=+p.product_quantity;
   const st=name.match(/(\d+(?:[.,]\d+)?)\s*(mg|µg|mcg|ug)\b/i),strength=st?nm(st[1])/(/mg/i.test(st[2])?1:1000):'';
-  return{code,name:(name||'').replace(/[\s,·-]+\d+\s*(?:x\s*)?(?:stk\.?\s*|stück\s*)?(?:vegane?\s+)?(?:kapseln|tabletten|softgels|caps|tabs|tablets|capsules|stück|stk)\b\.?/ig,'').trim(),kind:'Supplement',form,perUnit:per,strength,imgUrl:p.image_front_small_url||'',src:'off'}}
+  return{code,name:(name||'').replace(/(?:,?\s)+\d{2,4}\s*(?:x\s*)?(?:stk\.?\s*|stück\s*)?(?:vegane?\s+)?(?:kapseln|tabletten|softgels|caps|tabs|tablets|capsules|stück|stk)\b\.?/ig,'').trim(),kind:'Supplement',form,perUnit:per,strength,imgUrl:p.image_front_small_url||'',src:'off'}}
 /* Barcode in mehreren offenen Datenbanken suchen: Open Food Facts, Open Products Facts, Open Beauty Facts, UPCitemdb */
 async function suppLookup(code){const F='fields=product_name,product_name_de,brands,quantity,categories,categories_tags,image_front_small_url,product_quantity,product_quantity_unit';
   const tmo=(u,ms=7000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
