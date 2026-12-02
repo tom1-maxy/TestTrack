@@ -1400,7 +1400,7 @@ function parseSupp(code,p){const name0=(p.product_name_de||p.product_name||'').t
   if(form==='liquid'){const l=q.match(/(\d+(?:[.,]\d+)?)\s*(ml|cl|l)\b/i);if(l)per=nm(l[1])*({ml:1,cl:10,l:1000}[l[2].toLowerCase()])}
   if(!per&&p.product_quantity&&/caps|tab|stk|st/i.test(p.product_quantity_unit||''))per=+p.product_quantity;
   const st=name.match(/(\d+(?:[.,]\d+)?)\s*(mg|µg|mcg|ug)\b/i),strength=st?nm(st[1])/(/mg/i.test(st[2])?1:1000):'';
-  return{code,name:(name||'').replace(/(?:,?\s)+\d{2,4}\s*(?:x\s*)?(?:stk\.?\s*|stück\s*)?(?:vegane?\s+)?(?:kapseln|tabletten|softgels|caps|tabs|tablets|capsules|stück|stk)\b\.?/ig,'').trim(),kind:'Supplement',form,perUnit:per,strength,imgUrl:p.image_front_small_url||'',src:'off'}}
+  const cn0=canonName([{t:name0||name,h:10,p:0}]);return{code,name:cn0||(name||'').replace(/(?:,?\s)+\d{2,4}\s*(?:x\s*)?(?:stk\.?\s*|stück\s*)?(?:vegane?\s+)?(?:kapseln|tabletten|softgels|caps|tabs|tablets|capsules|stück|stk)\b\.?/ig,'').trim(),kind:'Supplement',form,perUnit:per,strength,imgUrl:p.image_front_small_url||'',src:'off'}}
 /* Barcode in mehreren offenen Datenbanken suchen: Open Food Facts, Open Products Facts, Open Beauty Facts, UPCitemdb */
 async function suppLookup(code){const F='fields=product_name,product_name_de,brands,quantity,categories,categories_tags,image_front_small_url,product_quantity,product_quantity_unit';
   const tmo=(u,ms=7000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
@@ -1421,6 +1421,18 @@ async function suppCode(code){const ex=S.stock.find(x=>x.code===code);
 
 /* ---------- Supplement per Foto erkennen (Texterkennung mit Tesseract) ---------- */
 const SUPP_KW=['vitamin d3','vitamin d','vitamin k2','vitamin c','vitamin b12','vitamin b6','vitamin b-komplex','vitamin b','vitamin e','vitamin a','multivitamin','magnesium','zink','zinc','eisen','iron','calcium','kalzium','kalium','selen','jod','omega-3','omega 3','fischöl','fish oil','krillöl','kreatin','creatin','creatine','whey','protein','casein','kollagen','collagen','ashwagandha','melatonin','coenzym q10','q10','biotin','folsäure','l-carnitin','carnitin','l-glutamin','glutamin','glutamine','bcaa','eaa','citrullin','beta-alanin','koffein','caffeine','spirulina','chlorella','probiotika','probiotic','curcuma','kurkuma','elektrolyte','tongkat ali','maca','dhea','bor','boron','nac','mariendistel','sägepalme','saw palmetto','ginseng','rhodiola','l-theanin','theanin','gaba','hyaluron','glucosamin','msm','lysin','arginin','taurin','tribulus','fenugreek','bockshornklee','resveratrol','astaxanthin','lutein','ginkgo','baldrian','5-htp','berberin','inositol','quercetin','cla','ala','mct','eisen','b-komplex','d3','k2'];
+const CANON=[[/omega[\s-]?3|fischol|fish ?oil|krillol|algenol/,'Omega-3'],[/vitamin\s?d3|\bd3\b|cholecalciferol/,'Vitamin D3'],[/vitamin\s?k2|\bk2\b|menachinon|\bmk-?7\b/,'Vitamin K2'],[/vitamin\s?d\b/,'Vitamin D'],
+  [/vitamin\s?b12|\bb12\b|cobalamin/,'Vitamin B12'],[/b[\s-]?komplex|b[\s-]?complex/,'Vitamin B-Komplex'],[/vitamin\s?b6\b/,'Vitamin B6'],[/vitamin\s?c\b|ascorbin/,'Vitamin C'],[/vitamin\s?e\b/,'Vitamin E'],[/vitamin\s?a\b/,'Vitamin A'],[/multivitamin|multi[\s-]?vit/,'Multivitamin'],
+  [/magnesium/,'Magnesium'],[/\bzink\b|\bzinc\b/,'Zink'],[/\beisen\b|\biron\b/,'Eisen'],[/calcium|kalzium/,'Calcium'],[/\bkalium\b|potassium/,'Kalium'],[/\bselen/,'Selen'],[/\bjod\b|iodine/,'Jod'],
+  [/kreatin|creatin/,'Kreatin'],[/whey/,'Whey Protein'],[/casein/,'Casein'],[/kollagen|collagen/,'Kollagen'],[/ashwagandha/,'Ashwagandha'],[/melatonin/,'Melatonin'],[/q10|coenzym/,'Coenzym Q10'],[/biotin/,'Biotin'],[/folsaure|folic|folat/,'Folsäure'],
+  [/carnitin/,'L-Carnitin'],[/glutamin/,'Glutamin'],[/\bbcaa/,'BCAA'],[/\beaa\b/,'EAA'],[/citrullin/,'Citrullin'],[/beta[\s-]?alanin/,'Beta-Alanin'],[/koffein|caffeine/,'Koffein'],[/spirulina/,'Spirulina'],[/chlorella/,'Chlorella'],[/probiot/,'Probiotika'],
+  [/curcum|kurkum/,'Kurkuma'],[/elektrolyt|electrolyt/,'Elektrolyte'],[/tongkat/,'Tongkat Ali'],[/\bmaca\b/,'Maca'],[/\bdhea\b/,'DHEA'],[/\bboron\b|\bbor\b/,'Bor'],[/\bnac\b|acetylcystein/,'NAC'],[/mariendistel/,'Mariendistel'],[/ginseng/,'Ginseng'],[/rhodiola/,'Rhodiola'],
+  [/theanin/,'L-Theanin'],[/\bgaba\b/,'GABA'],[/hyaluron/,'Hyaluronsäure'],[/glucosamin/,'Glucosamin'],[/\bmsm\b/,'MSM'],[/lysin/,'L-Lysin'],[/arginin/,'L-Arginin'],[/taurin/,'Taurin'],[/tribulus/,'Tribulus'],[/resveratrol/,'Resveratrol'],[/astaxanthin/,'Astaxanthin'],
+  [/lutein/,'Lutein'],[/ginkgo/,'Ginkgo'],[/baldrian/,'Baldrian'],[/5-?htp/,'5-HTP'],[/berberin/,'Berberin'],[/inositol/,'Inositol'],[/quercetin/,'Quercetin'],[/\bprotein\b/,'Protein']];
+/* Einfacher Name: der Wirkstoff aus der grössten Schrift (Vorderseite zuerst) */
+function canonName(L){let best=null;L.forEach((l,i)=>{const t=norm(l.t);if(/zutaten|ingredients|enthalt:|davon|nrv|referenz/.test(t)&&l.p>0)return;
+    CANON.forEach(([rx,nmx],ci)=>{if(rx.test(t)){const sc=(l.p===0?10000:0)+l.h*10-ci*0.01;if(!best||sc>best.sc)best={sc,n:nmx,t}}})});
+  if(!best)return'';if(best.n==='Vitamin D3'&&CANON[2][0].test(best.t))return'Vitamin D3 + K2';if(best.n==='Vitamin K2'&&CANON[1][0].test(best.t))return'Vitamin D3 + K2';return best.n}
 const NUMW={ein:1,eine:1,einen:1,einer:1,one:1,zwei:2,two:2,drei:3,three:3,vier:4,four:4,fünf:5,funf:5,five:5,sechs:6,six:6};
 function parseLabel(lines){
   const L=lines.map(l=>({t:(l.t||'').replace(/[|_~«»"]+/g,' ').replace(/\s+/g,' ').trim(),h:l.h||0,c:l.c??90,p:l.p||0})).filter(l=>l.t.length>1&&l.c>=35);
@@ -1433,8 +1445,12 @@ function parseLabel(lines){
   else if(/tropfen|drops|flussig|liquid|sirup|\b\d+ ?ml\b/.test(low))form='liquid';
   /* Inhalt pro Packung */
   let per='';const nums=(rx)=>[...low.matchAll(rx)].map(m=>m);
-  if(form==='caps'||form==='tabs'){const c=nums(/(\d{1,4})\s*(?:x\s*)?(?:stk\.?|stuck\s+)?(?:vegan[a-z]*\s+|vegetarisch[a-z]*\s+|magensaftresistente\s+)?(kapseln|kapsel|kaps\b|capsules|caps\b|softgels|softgel|tabletten|tablette|tablets|tabs\b|stuck|stk)/g).map(m=>+m[1]).filter(n=>n>=5&&n<=1000);
-    const exact=low.match(/(?:inhalt|packungsinhalt|content|net)[^\n\d]{0,20}(\d{1,4})\s*(?:kapseln|tabletten|capsules|tablets|softgels|stuck|stk|caps|tabs)/);per=exact?+exact[1]:c.length?Math.max(...c):''}
+  if(form==='caps'||form==='tabs'){const PU='(?:[a-z]{0,10}?)(?:kapseln|kapsel|kaps\\b|capsules|capsule|caps\\b|softgels|softgel|tabletten|tablette|tablets|tabs\\b)',cand={};
+    L.forEach(l=>{const t=norm(l.t);if(/pro tag|taglich|tagesdosis|daily|einnahme|verzehr|empfehl|pro portion|je |entspricht|enthalt(en)? in/.test(t))return;
+      [...t.matchAll(new RegExp('(\\d{1,4})\\s*(?:x\\s*)?(?:stk\\.?\\s*|stuck\\s*)?(?:vegane?\\s+|vegetarische?\\s+|magensaftresistente\\s+|weiche?\\s+)?'+PU,'g'))].forEach(m=>{const n=+m[1];if(n<5||n>1000)return;
+        const c=cand[n]||(cand[n]={n,k:0});c.k+=1+(l.p===0?1.5:0)+(/inhalt|packung|content|net|enthalt \d/.test(t)?5:0)})});
+    const exact=low.match(new RegExp('(?:inhalt|packungsinhalt|content|net)[^\\n\\d]{0,20}(\\d{1,4})\\s*(?:x\\s*)?'+PU));
+    const best=Object.values(cand).sort((a,b)=>b.k-a.k||a.n-b.n)[0];per=exact?+exact[1]:best?best.n:''}
   if(form==='powder'){const g=nums(/(\d+(?:[.,]\d+)?)\s*(kg|g)\b(?!\s*\/)/g).map(m=>nm(m[1])*(m[2]==='kg'?1000:1)).filter(n=>n>=50&&n<=10000);
     const ex=low.match(/(?:inhalt|nettogewicht|netto|net wt|net weight|fullmenge|℮)[^\n\d]{0,12}(\d+(?:[.,]\d+)?)\s*(kg|g)\b/);per=ex?nm(ex[1])*(ex[2]==='kg'?1000:1):g.length?Math.max(...g):''}
   if(form==='liquid'){const m=nums(/(\d+(?:[.,]\d+)?)\s*(ml|cl|l)\b/g).map(m=>nm(m[1])*({ml:1,cl:10,l:1000}[m[2]])).filter(n=>n>=5&&n<=5000);per=m.length?Math.max(...m):''}
@@ -1455,6 +1471,7 @@ function parseLabel(lines){
   let name='';if(big.length){name=big[0].t;const second=big[1];if(second&&second.h>=big[0].h*.4&&(name+' '+second.t).length<=40&&!norm(name).includes(norm(second.t))&&!/\d/.test(second.t))name=L.indexOf(second)<L.indexOf(big[0])?second.t+' '+name:name+' '+second.t}
   if(kwHit&&!norm(name).includes(kwHit.replace(/-/g,' '))&&!norm(name).replace(/-/g,' ').includes(kwHit.replace(/-/g,' '))){const kl=L.find(l=>norm(l.t).includes(kwHit));const kt=kl&&kl.t.length<=30?kl.t:kwHit.replace(/\b\w/g,c=>c.toUpperCase());name=(name?name+' ':'')+kt}
   name=name.replace(/\s*[®™©]\s*/g,' ').replace(/\s+/g,' ').trim().replace(/^[^A-Za-zÄÖÜäöü0-9]+|[^A-Za-zÄÖÜäöü0-9)%]+$/g,'');
+  const cn=canonName(L);if(cn)name=cn;
   name=name.replace(/\s*[-·•]?\s*(pulver|powder|kapseln|tabletten|capsules|tablets|softgels)$/i,'');
   name=name.split(' ').map(w=>w.length>=4&&w===w.toUpperCase()&&/[A-ZÄÖÜ]{4}/.test(w)?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ').replace(/(^|-)([a-zäöü])/g,(m,a,b)=>a+b.toUpperCase());
   return{name,form,perUnit:per,strength,recDose:rec,found:{name:!!name,form:form!=='other',per:!!per,rec:!!rec,strength:!!strength}}}
