@@ -1511,7 +1511,7 @@ function photoSheet(){const ph=window.__ph;openSheet('Packung fotografieren',`${
 /* ---------- KI-Erkennung von Packungen (Google Gemini oder Claude). Der Schlüssel bleibt nur auf diesem Gerät. ---------- */
 const AIK='testtrack-ai-key';
 const aiKey=()=>{try{return(localStorage.getItem(AIK)||'').trim()}catch(e){return''}};
-const aiProv=k=>/^sk-ant-/.test(k)?'claude':/^AIza/.test(k)?'gemini':'';
+const aiProv=k=>/^sk-ant-/.test(k)?'claude':/^(AIza|AQ\.)/.test(k)||(k.length>=30&&!/\s/.test(k))?'gemini':'';
 const AI_NAME={gemini:'Google Gemini',claude:'Claude (Anthropic)'};
 const AI_PROMPT=`Du siehst ein oder mehrere Fotos derselben Packung eines Nahrungsergänzungsmittels oder Medikaments (verschiedene Seiten). Antworte NUR mit einem JSON-Objekt, ohne weiteren Text:
 {"name":string|null,"brand":string|null,"form":"caps"|"tabs"|"chew"|"powder"|"liquid"|"other","count":number|null,"strengthMg":number|null,"dose":number|null,"timesPerDay":number|null,"barcode":string|null}
@@ -1532,19 +1532,19 @@ async function aiCall(key,imgs,prompt){const prov=aiProv(key);if(!prov)throw new
   const models=prov==='gemini'?['gemini-2.5-flash','gemini-flash-latest','gemini-2.0-flash']:['claude-haiku-5-5','claude-haiku-4-5'];
   for(const model of models){let r;
     try{r=prov==='gemini'
-      ?await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'content-type':'application/json'},
+      ?await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
         body:JSON.stringify({contents:[{parts:[{text:prompt},...imgs.map(b=>({inline_data:{mime_type:'image/jpeg',data:b}}))]}],generationConfig:{temperature:0,response_mime_type:'application/json'}})})
       :await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
         body:JSON.stringify({model,max_tokens:500,temperature:0,messages:[{role:'user',content:[...imgs.map(b=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b}})),{type:'text',text:prompt}]}]})})}
     catch(e){throw new AIError('net')}
     if(r.status===404){last=new AIError('model');continue}
-    if(r.status===400||r.status===401||r.status===403){let t='';try{t=JSON.stringify(await r.json())}catch(e){}if(/api.?key|API_KEY|authentication|permission|invalid x-api-key/i.test(t)||r.status!==400)throw new AIError('key');if(/model/i.test(t)){last=new AIError('model');continue}throw new AIError('bad',t.slice(0,200))}
+    if(r.status===400||r.status===401||r.status===403){let t='';try{t=JSON.stringify(await r.json())}catch(e){}if(/api.?key|API_KEY|authentication|credential|ACCESS_TOKEN|permission|invalid x-api-key/i.test(t)||r.status!==400)throw new AIError('key');if(/model/i.test(t)){last=new AIError('model');continue}throw new AIError('bad',t.slice(0,200))}
     if(r.status===429)throw new AIError('limit');if(!r.ok)throw new AIError('server','HTTP '+r.status);
     const j=await r.json(),txt=prov==='gemini'?(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(p=>p.text||'').join(''):(j.content||[]).map(c=>c.text||'').join('');
     const m=txt.match(/\{[\s\S]*\}/);if(!m)throw new AIError('parse');try{return JSON.parse(m[0])}catch(e){throw new AIError('parse')}}
   throw last||new AIError('model')}
 async function aiTest(key){const prov=aiProv(key);if(!prov)throw new AIError('key');let r;
-  try{r=prov==='gemini'?await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`)
+  try{r=prov==='gemini'?await fetch('https://generativelanguage.googleapis.com/v1beta/models',{headers:{'x-goog-api-key':key}})
     :await fetch('https://api.anthropic.com/v1/models',{headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}})}catch(e){throw new AIError('net')}
   if(r.status===400||r.status===401||r.status===403)throw new AIError('key');if(!r.ok)throw new AIError('server','HTTP '+r.status);return true}
 const aiErrTxt=e=>({key:'Der KI-Schlüssel stimmt nicht. Prüfe ihn unter Einstellungen → KI-Erkennung.',net:'Keine Internetverbindung – die KI-Erkennung braucht Internet.',limit:'Das Gratis-Kontingent der KI ist für den Moment aufgebraucht. Versuch es in einer Minute oder morgen nochmals.',
@@ -1557,11 +1557,11 @@ function aiSheet(){const k=aiKey(),p=aiProv(k);
   openSheet('KI-Erkennung',`<div class="mcard" style="padding:16px"><div class="rt" style="font-weight:600">${p?'Aktiv: '+AI_NAME[p]:'Noch nicht eingerichtet'}</div>
     <div class="hf">Mit KI erkennt TestTrack auf den Fotos einer Packung zuverlässig den Namen, die Anzahl pro Packung und die empfohlene Dosierung – auch bei Produkten, die in keiner Datenbank sind.</div></div>
     <div class="lbl" style="margin-top:20px">Schlüssel</div>
-    <label>KI-Schlüssel<input id="ai-k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza… oder sk-ant-…" value="${esc(k)}"></label>
+    <label>KI-Schlüssel<input id="ai-k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AQ.… oder AIza…" value="${esc(k)}"></label>
     <div class="sh-act"><button class="btn ghost" data-act="ai-del" ${k?'':'disabled'}>Entfernen</button><button class="btn primary" data-act="ai-save">Speichern</button></div>
     <div class="lbl" style="margin-top:24px">Gratis-Schlüssel von Google holen</div>
     <div class="list"><a class="row tap" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><div class="rc"><div class="f1"><div class="rt" style="color:var(--tint)">1. aistudio.google.com/apikey öffnen</div><div class="rs">Antippen – mit deinem Google-Konto anmelden</div></div>${CHEV}</div></a>
-      <div class="row"><div class="rc"><div class="f1"><div class="rt">2. «Create API key» tippen</div><div class="rs">Den Schlüssel kopieren (beginnt mit «AIza»)</div></div></div></div>
+      <div class="row"><div class="rc"><div class="f1"><div class="rt">2. «Create API key» tippen</div><div class="rs">Den Schlüssel kopieren (beginnt mit «AQ.» oder «AIza»)</div></div></div></div>
       <div class="row"><div class="rc"><div class="f1"><div class="rt">3. Oben einfügen und speichern</div><div class="rs">Fertig – der Schlüssel bleibt nur auf diesem iPhone</div></div></div></div></div>
     <p>Alternativ funktioniert ein Claude-Schlüssel (console.anthropic.com, kostenpflichtig, wenige Rappen pro Packung). Die Fotos werden zur Erkennung an den gewählten Anbieter geschickt. Bei Googles Gratis-Zugang kann Google die Daten zur Verbesserung seiner Produkte verwenden – fotografiere darum nur die Packung.</p>`)}
 
@@ -3045,7 +3045,7 @@ const A={
     openStPre({code:ph.code||'',name:r.name,kind:'Supplement',form:r.form,perUnit:r.perUnit,strength:r.strength,recDose:r.recDose,found:r.found,img,src:'ocr'})},
   'ph-back':()=>photoSheet(),
   'ai-open':()=>{window.__aiBack=!!(window.__ph&&$('.ph-grid'));aiSheet()},
-  'ai-save':async()=>{const k=($('#ai-k').value||'').trim();if(!aiProv(k)){alert('Das sieht nicht wie ein KI-Schlüssel aus. Ein Google-Schlüssel beginnt mit «AIza», ein Claude-Schlüssel mit «sk-ant-».');return}
+  'ai-save':async()=>{const k=($('#ai-k').value||'').trim();if(!aiProv(k)){alert('Das sieht nicht wie ein KI-Schlüssel aus. Ein Google-Schlüssel beginnt mit «AQ.» oder «AIza», ein Claude-Schlüssel mit «sk-ant-».');return}
     const btn=$('[data-act="ai-save"]');if(btn){btn.disabled=true;btn.textContent='Wird getestet …'}
     try{await aiTest(k);try{localStorage.setItem(AIK,k)}catch(e){}toast('KI-Erkennung aktiv ✓');if(curPage==='settings')renderSettings();if(window.__aiBack&&window.__ph)photoSheet();else closeSheet()}
     catch(e){if(btn){btn.disabled=false;btn.textContent='Speichern'}alert(aiErrTxt(e))}},
