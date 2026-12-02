@@ -1529,8 +1529,9 @@ function imgB64(file,max=1400){return new Promise((res,rej)=>{const u=URL.create
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=e=>{URL.revokeObjectURL(u);rej(e)};im.src=u})}
 class AIError extends Error{constructor(kind,msg){super(msg||kind);this.kind=kind}}
 async function aiCall(key,imgs,prompt){const prov=aiProv(key);if(!prov)throw new AIError('key');let last=null;
-  const models=prov==='gemini'?['gemini-2.5-flash','gemini-flash-latest','gemini-2.0-flash']:['claude-haiku-5-5','claude-haiku-4-5'];
-  for(const model of models){let r;
+  const models=prov==='gemini'?['gemini-2.5-flash','gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-lite-latest','gemini-2.0-flash']:['claude-haiku-5-5','claude-haiku-4-5','claude-haiku-5-5'];
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));let busy=0;
+  for(const model of models){let r;if(busy)await wait(Math.min(4000,800*busy));
     try{r=prov==='gemini'
       ?await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
         body:JSON.stringify({contents:[{parts:[{text:prompt},...imgs.map(b=>({inline_data:{mime_type:'image/jpeg',data:b}}))]}],generationConfig:{temperature:0,response_mime_type:'application/json'}})})
@@ -1539,7 +1540,9 @@ async function aiCall(key,imgs,prompt){const prov=aiProv(key);if(!prov)throw new
     catch(e){throw new AIError('net')}
     if(r.status===404){last=new AIError('model');continue}
     if(r.status===400||r.status===401||r.status===403){let t='';try{t=JSON.stringify(await r.json())}catch(e){}if(/api.?key|API_KEY|authentication|credential|ACCESS_TOKEN|permission|invalid x-api-key/i.test(t)||r.status!==400)throw new AIError('key');if(/model/i.test(t)){last=new AIError('model');continue}throw new AIError('bad',t.slice(0,200))}
-    if(r.status===429)throw new AIError('limit');if(!r.ok)throw new AIError('server','HTTP '+r.status);
+    if(r.status>=500||r.status===529){busy++;last=new AIError('busy');continue}
+    if(r.status===429){let t='';try{t=JSON.stringify(await r.json())}catch(e){}if(/overload|UNAVAILABLE|high demand|try again/i.test(t)){busy++;last=new AIError('busy');continue}throw new AIError('limit')}
+    if(!r.ok)throw new AIError('server','HTTP '+r.status);
     const j=await r.json(),txt=prov==='gemini'?(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(p=>p.text||'').join(''):(j.content||[]).map(c=>c.text||'').join('');
     const m=txt.match(/\{[\s\S]*\}/);if(!m)throw new AIError('parse');try{return JSON.parse(m[0])}catch(e){throw new AIError('parse')}}
   throw last||new AIError('model')}
@@ -1548,7 +1551,7 @@ async function aiTest(key){const prov=aiProv(key);if(!prov)throw new AIError('ke
     :await fetch('https://api.anthropic.com/v1/models',{headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}})}catch(e){throw new AIError('net')}
   if(r.status===400||r.status===401||r.status===403)throw new AIError('key');if(!r.ok)throw new AIError('server','HTTP '+r.status);return true}
 const aiErrTxt=e=>({key:'Der KI-Schlüssel stimmt nicht. Prüfe ihn unter Einstellungen → KI-Erkennung.',net:'Keine Internetverbindung – die KI-Erkennung braucht Internet.',limit:'Das Gratis-Kontingent der KI ist für den Moment aufgebraucht. Versuch es in einer Minute oder morgen nochmals.',
-  model:'Das KI-Modell ist gerade nicht erreichbar. Versuch es später nochmals.',parse:'Die KI hat keine brauchbare Antwort geliefert. Versuch es mit schärferen Fotos nochmals.'}[e&&e.kind]||'Die KI-Erkennung hat nicht geklappt'+(e&&e.message?' ('+e.message+')':'')+'.');
+  model:'Das KI-Modell ist gerade nicht erreichbar. Versuch es später nochmals.',busy:'Die KI von Google ist im Moment überlastet (das passiert beim Gratis-Zugang ab und zu). Tippe in ein paar Sekunden auf «Nochmals».',parse:'Die KI hat keine brauchbare Antwort geliefert. Versuch es mit schärferen Fotos nochmals.'}[e&&e.kind]||'Die KI-Erkennung hat nicht geklappt'+(e&&e.message?' ('+e.message+')':'')+'.');
 function aiToPre(j,code){const F=['caps','tabs','chew','powder','liquid','other'],form=F.includes(j.form)?j.form:'other',n=v=>{const x=typeof v==='number'?v:nm(String(v??''));return x>0?x:''};
   let name=String(j.name||'').replace(/\s+plus\b/i,'+').replace(/\s+/g,' ').trim();const dose=n(j.dose),tpd=n(j.timesPerDay)||1;
   return{code:code||String(j.barcode||'').replace(/\D/g,'').slice(0,14),name,kind:'Supplement',form,perUnit:n(j.count),strength:n(j.strengthMg),recDose:dose?Math.round(dose*tpd*100)/100:'',recInfo:dose&&tpd>1?`${fmt(dose)} × ${fmt(tpd)} täglich`:'',
