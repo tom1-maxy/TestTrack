@@ -145,6 +145,7 @@ h1{font-size:34px;font-weight:700;letter-spacing:.012em;line-height:41px;margin:
 .eaten{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--green);margin-top:7px}
 .eaten svg{width:15px;height:15px;stroke:var(--green)}
 .ing .rc{gap:6px}.ing .rt{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ing .f1{min-width:0}.ing-a{width:58px!important;flex:none;background:var(--bg4)!important;border:0!important;border-radius:8px;color:var(--l1);text-align:right;padding:7px 8px!important;font-size:16px!important;margin:0!important}.ing-u{flex:none;max-width:104px;background:var(--bg4)!important;border:0!important;border-radius:8px;color:var(--tint)!important;padding:7px 8px!important;font-size:15px!important;-webkit-appearance:none;appearance:none;margin:0!important;width:auto!important}
+.fgroup>label>select.u-sel{flex:none;width:auto;min-width:0;padding:11px 18px 11px 10px;color:var(--tint);text-align-last:right}
 .sl-dur{display:flex;justify-content:space-between;align-items:baseline;margin:-6px 0 18px;padding:14px 16px}.sl-dur b{font-family:var(--rd);font-size:24px;color:#a59dff}
 .ph-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.ph-t{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--bg3)}.ph-t img{width:100%;height:100%;object-fit:cover}.ph-t .icon{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.55);color:#fff}.ph-t span{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:11px;background:rgba(0,0,0,.5);color:#fff;text-align:center}
 .ph-add{aspect-ratio:3/4;border-radius:12px;border:1.5px dashed rgba(142,197,255,.5);display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--tint)!important;font-size:13px!important;cursor:pointer;margin:0!important;padding:0!important;background:var(--tint15)}.ph-add svg{width:26px;height:26px}
@@ -603,11 +604,15 @@ function doseTxt(it,dose,unit){const c=doseInContent(it,dose,unit);return`${fmt(
 const defUnit=it=>it&&it.form==='vial'&&it.conc>0?'mg':(it||{}).contentUnit||'Stück';
 const FORMS={vial:['Vial (Injektion)','Vial','ml'],tabs:['Tabletten','Packung','Tablette'],caps:['Kapseln','Dose','Kapsel'],chew:['Toffees / Kaubonbons','Packung','Toffee'],powder:['Pulver','Dose','g'],liquid:['Flüssigkeit','Flasche','ml'],other:['Sonstiges','Packung','Stück'],
   'a-syringe':['Spritze','Packung','Stück'],'a-needle':['Nadel / Kanüle','Packung','Stück'],'a-other':['Sonstiges','Packung','Stück']};
+const STRU=['mg','µg','g','IE'];
+const strU=it=>(it&&it.strengthUnit)||'mg',strAmt=it=>it&&it.strengthAmt!==undefined&&it.strengthAmt!==''&&it.strengthAmt!==null?+it.strengthAmt:(it&&+it.strength||0);
+const toMg=(a,u)=>u==='mg'?a:u==='µg'?a/1000:u==='g'?a*1000:0;
+const normStrU=u=>{u=String(u||'').toLowerCase().replace('μ','µ');return/^(µg|mcg|ug)$/.test(u)?'µg':/^(ie|iu|i\.e\.)$/.test(u)?'IE':u==='g'?'g':'mg'};
 function guessForm(it){if(it.kind==='Zubehör')return/spritze/i.test(it.name)?'a-syringe':/nadel|kanüle/i.test(it.name)?'a-needle':'a-other';
   const u=it.contentUnit;return u==='ml'&&['Vial','Ampulle','Pen'].includes(it.container)?'vial':u==='Tablette'?'tabs':u==='Kapsel'?'caps':u==='Toffee'?'chew':u==='g'?'powder':u==='ml'?'liquid':'other'}
 function stockDesc(it){const f=it.form,pu=fmt(it.perUnit||0);
   if(f==='vial')return`${it.conc?fmt(it.conc)+' mg/ml · ':''}${pu} ml pro Vial`;
-  if(f==='tabs'||f==='caps'||f==='chew')return`${pu} ${uLabel(it.contentUnit,2)} pro ${it.container}${it.strength?' · '+fmt(it.strength)+' mg':''}`;
+  if(f==='tabs'||f==='caps'||f==='chew')return`${pu} ${uLabel(it.contentUnit,2)} pro ${it.container}${strAmt(it)?' · '+fmt(strAmt(it))+' '+strU(it)+' pro '+uLabel(it.contentUnit,1):''}`;
   if(f==='powder')return`${pu} g pro Dose`;if(f==='liquid')return`${pu} ml pro Flasche`;
   if(f==='a-syringe')return[it.syrMl?fmt(it.syrMl)+' ml':'',it.gauge?it.gauge+'G':'',it.nmm?fmt(it.nmm)+' mm':'',pu+' Stk./Packung'].filter(Boolean).join(' · ');
   if(f==='a-needle')return[it.gauge?it.gauge+'G':'',it.nmm?fmt(it.nmm)+' mm':'',pu+' Stk./Packung'].filter(Boolean).join(' · ');
@@ -1514,13 +1519,13 @@ const aiKey=()=>{try{return(localStorage.getItem(AIK)||'').trim()}catch(e){retur
 const aiProv=k=>/^sk-ant-/.test(k)?'claude':/^(AIza|AQ\.)/.test(k)||(k.length>=30&&!/\s/.test(k))?'gemini':'';
 const AI_NAME={gemini:'Google Gemini',claude:'Claude (Anthropic)'};
 const AI_PROMPT=`Du siehst ein oder mehrere Fotos derselben Packung eines Nahrungsergänzungsmittels oder Medikaments (verschiedene Seiten). Antworte NUR mit einem JSON-Objekt, ohne weiteren Text:
-{"name":string|null,"brand":string|null,"form":"caps"|"tabs"|"chew"|"powder"|"liquid"|"other","count":number|null,"strengthMg":number|null,"dose":number|null,"timesPerDay":number|null,"barcode":string|null}
+{"name":string|null,"brand":string|null,"form":"caps"|"tabs"|"chew"|"powder"|"liquid"|"other","count":number|null,"strength":number|null,"strengthUnit":"mg"|"µg"|"g"|"IE"|null,"dose":number|null,"timesPerDay":number|null,"barcode":string|null}
 Regeln:
 - name: nur der kurze Produkttitel, wie er gross auf der Vorderseite steht – OHNE Marke, OHNE Zutatenliste, OHNE Mengen. Beispiele: "Vitamin D3 + K2", "Omega-3", "Zink C+", "Magnesium", "Kreatin". "plus" als "+" schreiben.
 - brand: Marke/Hersteller, falls sichtbar.
 - form: caps = Kapseln/Softgels/Weichkapseln, tabs = Tabletten (auch Brause- und Lutschtabletten), chew = Toffees/Kaubonbons/Gummies, powder = Pulver, liquid = Tropfen/Flüssigkeit/Sirup, sonst other.
 - count: Inhalt DIESER Packung – Anzahl Stück bei caps/tabs/chew, Gramm bei powder, Milliliter bei liquid. Keine anderen erhältlichen Packungsgrössen, keine Tagesdosis.
-- strengthMg: Menge des Hauptwirkstoffs pro Stück in mg (µg in mg umrechnen; bei Vitamin D gilt 40 IE = 1 µg). null, wenn unklar.
+- strength + strengthUnit: Menge des Hauptwirkstoffs pro Stück (pro Kapsel, Tablette, Toffee …) genau so, wie sie auf der Packung steht, mit ihrer Einheit (mg, µg, g oder IE). Nicht umrechnen. Steht die Menge nur pro Tagesdosis, durch die Anzahl Stück der Tagesdosis teilen. null, wenn unklar.
 - dose: empfohlene Menge pro Einnahme laut Verzehrempfehlung/Dosierung (Stück, bzw. g bei Pulver, ml bei Flüssigkeit).
 - timesPerDay: wie oft pro Tag laut Empfehlung.
 - barcode: die Zahlen unter dem Strichcode (EAN), falls lesbar.
@@ -1554,8 +1559,8 @@ const aiErrTxt=e=>({key:'Der KI-Schlüssel stimmt nicht. Prüfe ihn unter Einste
   model:'Das KI-Modell ist gerade nicht erreichbar. Versuch es später nochmals.',busy:'Die KI von Google ist im Moment überlastet (das passiert beim Gratis-Zugang ab und zu). Tippe in ein paar Sekunden auf «Nochmals».',parse:'Die KI hat keine brauchbare Antwort geliefert. Versuch es mit schärferen Fotos nochmals.'}[e&&e.kind]||'Die KI-Erkennung hat nicht geklappt'+(e&&e.message?' ('+e.message+')':'')+'.');
 function aiToPre(j,code){const F=['caps','tabs','chew','powder','liquid','other'],form=F.includes(j.form)?j.form:'other',n=v=>{const x=typeof v==='number'?v:nm(String(v??''));return x>0?x:''};
   let name=String(j.name||'').replace(/\s+plus\b/i,'+').replace(/\s+/g,' ').trim();const dose=n(j.dose),tpd=n(j.timesPerDay)||1;
-  return{code:code||String(j.barcode||'').replace(/\D/g,'').slice(0,14),name,kind:'Supplement',form,perUnit:n(j.count),strength:n(j.strengthMg),recDose:dose?Math.round(dose*tpd*100)/100:'',recInfo:dose&&tpd>1?`${fmt(dose)} × ${fmt(tpd)} täglich`:'',
-    found:{name:!!name,form:form!=='other',per:!!n(j.count),rec:!!dose,strength:!!n(j.strengthMg)},src:'ocr',ai:true}}
+  return{code:code||String(j.barcode||'').replace(/\D/g,'').slice(0,14),name,kind:'Supplement',form,perUnit:n(j.count),strengthAmt:n(j.strength??j.strengthMg),strengthUnit:j.strength!=null?normStrU(j.strengthUnit):'mg',strength:toMg(+n(j.strength??j.strengthMg)||0,j.strength!=null?normStrU(j.strengthUnit):'mg'),recDose:dose?Math.round(dose*tpd*100)/100:'',recInfo:dose&&tpd>1?`${fmt(dose)} × ${fmt(tpd)} täglich`:'',
+    found:{name:!!name,form:form!=='other',per:!!n(j.count),rec:!!dose,strength:!!n(j.strength??j.strengthMg)},src:'ocr',ai:true}}
 function aiSheet(){const k=aiKey(),p=aiProv(k);
   openSheet('KI-Erkennung',`<div class="mcard" style="padding:16px"><div class="rt" style="font-weight:600">${p?'Aktiv: '+AI_NAME[p]:'Noch nicht eingerichtet'}</div>
     <div class="hf">Mit KI erkennt TestTrack auf den Fotos einer Packung zuverlässig den Namen, die Anzahl pro Packung und die empfohlene Dosierung – auch bei Produkten, die in keiner Datenbank sind.</div></div>
@@ -1570,7 +1575,7 @@ function aiSheet(){const k=aiKey(),p=aiProv(k);
 
 function ocrHint(pre){const f=pre.found||{},miss=[!f.name&&'Name',!f.per&&'Inhalt pro Packung',!f.rec&&'Dosierung'].filter(Boolean);
   return`<b>${pre.ai?'Von der KI erkannt.':'Aus den Fotos erkannt.'}</b> Bitte kurz prüfen${pre.recDose?` – empfohlen: ${fmt(pre.recDose)} ${pre.form==='powder'?'g':pre.form==='liquid'?'ml':pre.form==='caps'?(pre.recDose==1?'Kapsel':'Kapseln'):pre.form==='chew'?(pre.recDose==1?'Toffee':'Toffees'):pre.form==='tabs'?(pre.recDose==1?'Tablette':'Tabletten'):'Stück'} pro Tag${pre.recInfo?' ('+pre.recInfo+')':''}`:''}. Ergänze Anzahl und Preis.${miss.length?`<br><span class="mu">Nicht gefunden: ${miss.join(', ')} – bitte selbst ergänzen.</span>`:''}`}
-function openStPre(pre){window.__stPre=pre;A['st-edit']({dataset:{kind:pre.kind||'Supplement',then:'plan'}})}
+function openStPre(pre){if(pre&&pre.strength&&(pre.strengthAmt===undefined||pre.strengthAmt==='')){const mg=+pre.strength;if(mg<1){pre.strengthAmt=Math.round(mg*1e5)/100;pre.strengthUnit='µg'}else{pre.strengthAmt=mg;pre.strengthUnit='mg'}}window.__stPre=pre;A['st-edit']({dataset:{kind:pre.kind||'Supplement',then:'plan'}})}
 /* Foto mit der iPhone-Kamera (fragt nicht nach Erlaubnis) -> Barcode lesen */
 function snapBarcode(cb){let el=$('#cam-in');if(!el){el=document.createElement('input');el.type='file';el.accept='image/*';el.setAttribute('capture','environment');el.id='cam-in';el.className='vh';document.body.appendChild(el)}
   window.__camCb=cb;el.value='';el.click()}
@@ -2470,13 +2475,13 @@ function syncDoseUI(){const it=stockById(($('#f-stock')||{}).value),l=$('#f-dose
   else{ul.style.display='';l.textContent='Dosierung pro Einnahme';$('#f-dose').placeholder='z.B. 0.5'}}
 function doseHint(){syncDoseUI();
   {const it0=stockById($('#f-stock').value),h0=$('#dose-hint');if(it0&&h0&&isCountForm(it0)){const n=num($('#f-dose').value)||1,t=$$('#times input').length||1,tot=n*t;
-    h0.innerHTML=`${it0.strength?`<b>${t>1?fmt(tot)+' '+uLabel(it0.contentUnit,tot)+' = ':''}${fmt(r2(tot*it0.strength))} mg pro Tag</b> · `:t>1?`<b>${fmt(tot)} ${uLabel(it0.contentUnit,tot)} pro Tag</b> · `:''}Wird automatisch abgezogen (1 ${it0.container} = ${fmt(it0.perUnit)} ${uLabel(it0.contentUnit,it0.perUnit)}).`;return}}const it=stockById($('#f-stock').value),u=$('#f-dunit').value,h=$('#dose-hint');if(!it||!h)return;
+    h0.innerHTML=`${strAmt(it0)?`<b>${t>1?fmt(tot)+' '+uLabel(it0.contentUnit,tot)+' = ':''}${fmt(r2(tot*strAmt(it0)))} ${strU(it0)} pro Tag</b> · `:t>1?`<b>${fmt(tot)} ${uLabel(it0.contentUnit,tot)} pro Tag</b> · `:''}Wird automatisch abgezogen (1 ${it0.container} = ${fmt(it0.perUnit)} ${uLabel(it0.contentUnit,it0.perUnit)}).`;return}}const it=stockById($('#f-stock').value),u=$('#f-dunit').value,h=$('#dose-hint');if(!it||!h)return;
   const dv=num($('#f-dose').value),c=doseInContent(it,dv||1,u);
   h.innerHTML=it.perUnit>0&&c>0?(u!==it.contentUnit?`${fmt(dv||1)} ${uLabel(u,dv||1)} = <b>${fmt(r2(c))} ${uLabel(it.contentUnit,c)}</b> · `:'')+`Wird automatisch abgezogen (1 ${it.container} = ${fmt(it.perUnit)} ${uLabel(it.contentUnit,it.perUnit)}${it.conc?' à '+fmt(it.conc)+' mg/ml':''}).`
   :`<span class="orc">Kein Lagerabzug: Im Lager ist der Inhalt in ${uLabel(it.contentUnit,2)} angegeben${u==='mg'?' – trag dort die Konzentration (mg/ml) bzw. mg pro Stück ein':''}.</span>`}
 function syncStock(){const k=$('#f-kind');if(!k)return;const kind=k.value,f=kind==='Zubehör'?$('#f-atype').value:$('#f-form').value;
   $$('.sheet .fx').forEach(el=>{const ok=el.dataset.k?el.dataset.k.split(' ').includes(kind):el.dataset.f.split(' ').includes(f);el.style.display=ok?'':'none'});
-  $$('.cont-n').forEach(x=>x.textContent=cLabel(FORMS[f][1],2));$$('.cont-1').forEach(x=>x.textContent=FORMS[f][1]);if($('#f-total'))stTotal();
+  $$('.cont-n').forEach(x=>x.textContent=cLabel(FORMS[f][1],2));$$('.cont-u').forEach(x=>x.textContent=FORMS[f][2]);$$('.cont-1').forEach(x=>x.textContent=FORMS[f][1]);if($('#f-total'))stTotal();
   $('#f-name').placeholder=f==='a-syringe'?'leer lassen = automatisch, z.B. Spritze 1 ml · 28G':f==='a-needle'?'leer lassen = automatisch':kind==='Zubehör'?'z.B. Desinfektionstücher':kind==='Medizin'?'z.B. Testosteron Enantat':'z.B. Vitamin D3';
   $('#f-tip').textContent=f==='vial'?'Beispiel: 250 mg/ml und 10 ml pro Vial. In der Einnahme kannst du die Dosis dann in mg angeben – TestTrack rechnet sie automatisch in ml um.':
     f==='a-syringe'||f==='a-needle'?'Pro Einnahme wird automatisch je ein Stück abgezogen, wenn du das Zubehör in der Einnahme (z.B. TRT) auswählst.':'';
@@ -2819,7 +2824,7 @@ const A={
     ${fx('vial','Inhalt pro Vial','f-vml',f==='vial'?per:'','ml, z.B. 10')}
     ${fx('vial liquid','Verlust pro Einnahme','f-loss',it.loss===undefined?(f==='vial'?'0.05':''):it.loss||'','ml, z.B. 0.05')}
     ${fx('tabs caps chew','Stück pro Packung','f-pcs',f==='tabs'||f==='caps'||f==='chew'?per:'','z.B. 60')}
-    ${fx('tabs caps chew','Wirkstoff pro Stück','f-str',v('strength'),'mg (optional)')}
+    <label class="fx" data-f="tabs caps chew"><span>Pro <span class="cont-u">${esc((FORMS[f]||FORMS.caps)[2])}</span></span><input id="f-str" inputmode="decimal" value="${strAmt(it)?fmt(strAmt(it)):''}" placeholder="z.B. 10"><select id="f-stru" class="u-sel">${STRU.map(u=>`<option value="${u}" ${u===strU(it)?'selected':''}>${u}</option>`).join('')}</select></label>
     ${fx('powder','Inhalt pro Dose','f-pg',f==='powder'?per:'','g, z.B. 500')}
     ${fx('liquid','Inhalt pro Flasche','f-lml',f==='liquid'?per:'','ml, z.B. 100')}
     ${fx('a-syringe','Volumen','f-sml',v('syrMl'),'ml, z.B. 1')}
@@ -2845,8 +2850,8 @@ const A={
     if(!name){alert('Bitte einen Namen eingeben.');return}
     if(!(per>0)){alert(f==='vial'?'Bitte angeben, wie viele ml ein Vial enthält.':'Bitte den Inhalt pro Packung angeben.');return}
     const qty=n('f-qty'),data={name,kind,form:f,container:FORMS[f][1],contentUnit:FORMS[f][2],perUnit:per,range:$('#f-range').value,warn:Math.max(0,Math.round(num($('#f-warn').value)))||0,qty,price:n('f-price'),img:pendingImg||null,
-      conc:f==='vial'?n('f-conc'):0,loss:f==='vial'||f==='liquid'?n('f-loss'):0,strength:f==='tabs'||f==='caps'||f==='chew'?n('f-str'):0,syrMl:f==='a-syringe'?n('f-sml'):0,gauge:f==='a-syringe'||f==='a-needle'?$('#f-gauge').value.trim().replace(/g$/i,''):'',nmm:f==='a-syringe'||f==='a-needle'?n('f-nmm'):0};
-    if($('#f-rec'))data.recDose=n('f-rec');const bt=n('f-bought')||Math.ceil(qty-1e-9)||0;data.bought=bt;data.cost=Math.round(data.price*bt*100)/100;if($('#f-code')&&$('#f-code').value){data.code=$('#f-code').value;S.suppLib=S.suppLib||{};S.suppLib[data.code]={name:data.name,kind:data.kind,form:data.form,perUnit:data.perUnit,strength:data.strength||'',conc:data.conc||'',price:data.price||'',recDose:data.recDose||''}}const it=stockById(b.dataset.id),nid=uid();if(it)Object.assign(it,data);else S.stock.push({id:nid,...data});syncEmptied(it||stockById(nid));closeSheet();save();if(b.dataset.then&&b.dataset.then.startsWith('sch:'))setTimeout(()=>A['sch-edit']({dataset:{id:b.dataset.then.slice(4)}}),350);else if(b.dataset.then==='plan')setTimeout(()=>A['sch-edit']({dataset:{stock:it?it.id:nid,fresh:1}}),350)},
+      conc:f==='vial'?n('f-conc'):0,loss:f==='vial'||f==='liquid'?n('f-loss'):0,strength:f==='tabs'||f==='caps'||f==='chew'?toMg(n('f-str'),$('#f-stru').value):0,strengthAmt:f==='tabs'||f==='caps'||f==='chew'?(n('f-str')||''):'',strengthUnit:f==='tabs'||f==='caps'||f==='chew'?$('#f-stru').value:'',syrMl:f==='a-syringe'?n('f-sml'):0,gauge:f==='a-syringe'||f==='a-needle'?$('#f-gauge').value.trim().replace(/g$/i,''):'',nmm:f==='a-syringe'||f==='a-needle'?n('f-nmm'):0};
+    if($('#f-rec'))data.recDose=n('f-rec');const bt=n('f-bought')||Math.ceil(qty-1e-9)||0;data.bought=bt;data.cost=Math.round(data.price*bt*100)/100;if($('#f-code')&&$('#f-code').value){data.code=$('#f-code').value;S.suppLib=S.suppLib||{};S.suppLib[data.code]={name:data.name,kind:data.kind,form:data.form,perUnit:data.perUnit,strength:data.strength||'',strengthAmt:data.strengthAmt||'',strengthUnit:data.strengthUnit||'',conc:data.conc||'',price:data.price||'',recDose:data.recDose||''}}const it=stockById(b.dataset.id),nid=uid();if(it)Object.assign(it,data);else S.stock.push({id:nid,...data});syncEmptied(it||stockById(nid));closeSheet();save();if(b.dataset.then&&b.dataset.then.startsWith('sch:'))setTimeout(()=>A['sch-edit']({dataset:{id:b.dataset.then.slice(4)}}),350);else if(b.dataset.then==='plan')setTimeout(()=>A['sch-edit']({dataset:{stock:it?it.id:nid,fresh:1}}),350)},
   'st-del':b=>{const it=stockById(b.dataset.id);if(confirm(`«${it.name}» löschen? Geplante Einnahmen dafür werden ebenfalls entfernt.`)){S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);S.emptied=(S.emptied||[]).filter(e=>e.stockId!==it.id);S.waste=(S.waste||[]).filter(e=>e.stockId!==it.id);closeSheet();save()}},
   restock:b=>{const it=stockById(b.dataset.id);
     openSheet(esc(it.name)+' nachfüllen',`<p class="mu sm">Aktuell: ${fmt(it.qty)} ${cLabel(it.container,it.qty)}</p>
