@@ -25,6 +25,7 @@ html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-w
 *{-webkit-touch-callout:none}
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
 img,svg{-webkit-user-drag:none;user-drag:none}
+html,body,*{scrollbar-width:none}::-webkit-scrollbar{display:none;width:0;height:0}
 html{scroll-behavior:smooth;background:var(--bg);min-height:calc(100% + env(safe-area-inset-top))}
 #vhfix{position:absolute;top:0;left:0;width:1px;height:100vh;pointer-events:none;opacity:0}
 body{margin:0;background:var(--bg);color:var(--l1);font:17px/1.29 var(--sf);letter-spacing:-.022em;padding-bottom:calc(83px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
