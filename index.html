@@ -1498,15 +1498,73 @@ async function ocrLines(file,idx,prog){const w=await ocrWorker(prog),out=[];
     const{data}=await w.recognize(c,{},{text:true,blocks:true});const lines=data.lines&&data.lines.length?data.lines:(data.blocks||[]).flatMap(b=>(b.paragraphs||[]).flatMap(p=>p.lines||[]));
     lines.forEach(l=>out.push({t:l.text,h:l.bbox?(l.bbox.y1-l.bbox.y0)/c.height*1000:0,c:l.confidence,p:idx}))}
   return out}
-function photoSheet(){const ph=window.__ph;openSheet('Packung fotografieren',`${ph.nf?`<div class="hint-c">Barcode ${esc(ph.code)} ist in keiner Datenbank. Kein Problem: Fotografiere die Packung – TestTrack liest die Angaben selbst. Beim nächsten Scan wird sie dann sofort erkannt.</div><button class="link" style="margin:-4px 0 12px" data-act="ph-manual">Lieber selbst eintragen</button>`:''}<div class="hint-c" style="background:rgba(142,197,255,.1)">Fotografiere <b>jede Seite</b> einzeln – vorne, hinten und die Seiten mit Inhalt und Verzehrempfehlung. Gerade, scharf und gut beleuchtet klappt es am besten.</div>
+function photoSheet(){const ph=window.__ph;openSheet('Packung fotografieren',`${ph.nf?`<div class="hint-c">Barcode ${esc(ph.code)} ist in keiner Datenbank. Kein Problem: Fotografiere die Packung – TestTrack liest die Angaben selbst. Beim nächsten Scan wird sie dann sofort erkannt.</div><button class="link" style="margin:-4px 0 12px" data-act="ph-manual">Lieber selbst eintragen</button>`:''}${aiProv(aiKey())?'':`<button type="button" class="scan-cta" style="margin:0 0 12px" data-act="ai-open">${ico('camera')}<div class="f1"><b>KI-Erkennung einrichten (gratis)</b><span>Erkennt Name, Anzahl und Dosierung viel zuverlässiger</span></div>${CHEV}</button>`}<div class="hint-c" style="background:rgba(142,197,255,.1)">Fotografiere <b>jede Seite</b> einzeln – vorne, hinten und die Seiten mit Inhalt und Verzehrempfehlung. Gerade, scharf und gut beleuchtet klappt es am besten.</div>
     <div class="ph-grid">${ph.imgs.map((x,n)=>`<div class="ph-t"><img src="${x.url}" alt=""><button class="icon xs" data-act="ph-rm" data-n="${n}" aria-label="entfernen">✕</button><span>${n===0?'Vorderseite':'Seite '+(n+1)}</span></div>`).join('')}
       <label class="ph-add">${ico('camera')}<span>${ph.imgs.length?'Weitere Seite':'Vorderseite'}</span><input type="file" accept="image/*" capture="environment" id="ph-cam" class="vh"></label></div>
     <label class="btn ghost filebtn wide" style="margin-top:4px">Aus der Fotomediathek wählen<input type="file" accept="image/*" multiple id="ph-lib" class="vh"></label>
     <div class="sh-act"><button class="btn primary" data-act="ph-go" ${ph.imgs.length?'':'disabled'}>${ico('check')}Erkennen${ph.imgs.length?' ('+ph.imgs.length+' '+(ph.imgs.length===1?'Foto':'Fotos')+')':''}</button></div>
-    <p>Du musst danach nur noch prüfen und Anzahl, Preis sowie Uhrzeit und Häufigkeit der Einnahme eintragen. Für die Erkennung braucht es Internet.</p>`)}
+    <p>Du musst danach nur noch prüfen und Anzahl, Preis sowie Uhrzeit und Häufigkeit der Einnahme eintragen. Für die Erkennung braucht es Internet.${aiProv(aiKey())?' Die Fotos werden dazu an die KI ('+AI_NAME[aiProv(aiKey())]+') geschickt.':''}</p>`)}
+
+
+/* ---------- KI-Erkennung von Packungen (Google Gemini oder Claude). Der Schlüssel bleibt nur auf diesem Gerät. ---------- */
+const AIK='testtrack-ai-key';
+const aiKey=()=>{try{return(localStorage.getItem(AIK)||'').trim()}catch(e){return''}};
+const aiProv=k=>/^sk-ant-/.test(k)?'claude':/^AIza/.test(k)?'gemini':'';
+const AI_NAME={gemini:'Google Gemini',claude:'Claude (Anthropic)'};
+const AI_PROMPT=`Du siehst ein oder mehrere Fotos derselben Packung eines Nahrungsergänzungsmittels oder Medikaments (verschiedene Seiten). Antworte NUR mit einem JSON-Objekt, ohne weiteren Text:
+{"name":string|null,"brand":string|null,"form":"caps"|"tabs"|"chew"|"powder"|"liquid"|"other","count":number|null,"strengthMg":number|null,"dose":number|null,"timesPerDay":number|null,"barcode":string|null}
+Regeln:
+- name: nur der kurze Produkttitel, wie er gross auf der Vorderseite steht – OHNE Marke, OHNE Zutatenliste, OHNE Mengen. Beispiele: "Vitamin D3 + K2", "Omega-3", "Zink C+", "Magnesium", "Kreatin". "plus" als "+" schreiben.
+- brand: Marke/Hersteller, falls sichtbar.
+- form: caps = Kapseln/Softgels/Weichkapseln, tabs = Tabletten (auch Brause- und Lutschtabletten), chew = Toffees/Kaubonbons/Gummies, powder = Pulver, liquid = Tropfen/Flüssigkeit/Sirup, sonst other.
+- count: Inhalt DIESER Packung – Anzahl Stück bei caps/tabs/chew, Gramm bei powder, Milliliter bei liquid. Keine anderen erhältlichen Packungsgrössen, keine Tagesdosis.
+- strengthMg: Menge des Hauptwirkstoffs pro Stück in mg (µg in mg umrechnen; bei Vitamin D gilt 40 IE = 1 µg). null, wenn unklar.
+- dose: empfohlene Menge pro Einnahme laut Verzehrempfehlung/Dosierung (Stück, bzw. g bei Pulver, ml bei Flüssigkeit).
+- timesPerDay: wie oft pro Tag laut Empfehlung.
+- barcode: die Zahlen unter dem Strichcode (EAN), falls lesbar.
+Was auf den Fotos nicht zu sehen ist: null. Nichts erfinden.`;
+function imgB64(file,max=1400){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const sc=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=e=>{URL.revokeObjectURL(u);rej(e)};im.src=u})}
+class AIError extends Error{constructor(kind,msg){super(msg||kind);this.kind=kind}}
+async function aiCall(key,imgs,prompt){const prov=aiProv(key);if(!prov)throw new AIError('key');let last=null;
+  const models=prov==='gemini'?['gemini-2.5-flash','gemini-flash-latest','gemini-2.0-flash']:['claude-haiku-5-5','claude-haiku-4-5'];
+  for(const model of models){let r;
+    try{r=prov==='gemini'
+      ?await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({contents:[{parts:[{text:prompt},...imgs.map(b=>({inline_data:{mime_type:'image/jpeg',data:b}}))]}],generationConfig:{temperature:0,response_mime_type:'application/json'}})})
+      :await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({model,max_tokens:500,temperature:0,messages:[{role:'user',content:[...imgs.map(b=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b}})),{type:'text',text:prompt}]}]})})}
+    catch(e){throw new AIError('net')}
+    if(r.status===404){last=new AIError('model');continue}
+    if(r.status===400||r.status===401||r.status===403){let t='';try{t=JSON.stringify(await r.json())}catch(e){}if(/api.?key|API_KEY|authentication|permission|invalid x-api-key/i.test(t)||r.status!==400)throw new AIError('key');if(/model/i.test(t)){last=new AIError('model');continue}throw new AIError('bad',t.slice(0,200))}
+    if(r.status===429)throw new AIError('limit');if(!r.ok)throw new AIError('server','HTTP '+r.status);
+    const j=await r.json(),txt=prov==='gemini'?(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(p=>p.text||'').join(''):(j.content||[]).map(c=>c.text||'').join('');
+    const m=txt.match(/\{[\s\S]*\}/);if(!m)throw new AIError('parse');try{return JSON.parse(m[0])}catch(e){throw new AIError('parse')}}
+  throw last||new AIError('model')}
+async function aiTest(key){const prov=aiProv(key);if(!prov)throw new AIError('key');let r;
+  try{r=prov==='gemini'?await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`)
+    :await fetch('https://api.anthropic.com/v1/models',{headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}})}catch(e){throw new AIError('net')}
+  if(r.status===400||r.status===401||r.status===403)throw new AIError('key');if(!r.ok)throw new AIError('server','HTTP '+r.status);return true}
+const aiErrTxt=e=>({key:'Der KI-Schlüssel stimmt nicht. Prüfe ihn unter Einstellungen → KI-Erkennung.',net:'Keine Internetverbindung – die KI-Erkennung braucht Internet.',limit:'Das Gratis-Kontingent der KI ist für den Moment aufgebraucht. Versuch es in einer Minute oder morgen nochmals.',
+  model:'Das KI-Modell ist gerade nicht erreichbar. Versuch es später nochmals.',parse:'Die KI hat keine brauchbare Antwort geliefert. Versuch es mit schärferen Fotos nochmals.'}[e&&e.kind]||'Die KI-Erkennung hat nicht geklappt'+(e&&e.message?' ('+e.message+')':'')+'.');
+function aiToPre(j,code){const F=['caps','tabs','chew','powder','liquid','other'],form=F.includes(j.form)?j.form:'other',n=v=>{const x=typeof v==='number'?v:nm(String(v??''));return x>0?x:''};
+  let name=String(j.name||'').replace(/\s+plus\b/i,'+').replace(/\s+/g,' ').trim();const dose=n(j.dose),tpd=n(j.timesPerDay)||1;
+  return{code:code||String(j.barcode||'').replace(/\D/g,'').slice(0,14),name,kind:'Supplement',form,perUnit:n(j.count),strength:n(j.strengthMg),recDose:dose?Math.round(dose*tpd*100)/100:'',recInfo:dose&&tpd>1?`${fmt(dose)} × ${fmt(tpd)} täglich`:'',
+    found:{name:!!name,form:form!=='other',per:!!n(j.count),rec:!!dose,strength:!!n(j.strengthMg)},src:'ocr',ai:true}}
+function aiSheet(){const k=aiKey(),p=aiProv(k);
+  openSheet('KI-Erkennung',`<div class="mcard" style="padding:16px"><div class="rt" style="font-weight:600">${p?'Aktiv: '+AI_NAME[p]:'Noch nicht eingerichtet'}</div>
+    <div class="hf">Mit KI erkennt TestTrack auf den Fotos einer Packung zuverlässig den Namen, die Anzahl pro Packung und die empfohlene Dosierung – auch bei Produkten, die in keiner Datenbank sind.</div></div>
+    <div class="lbl" style="margin-top:20px">Schlüssel</div>
+    <label>KI-Schlüssel<input id="ai-k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza… oder sk-ant-…" value="${esc(k)}"></label>
+    <div class="sh-act"><button class="btn ghost" data-act="ai-del" ${k?'':'disabled'}>Entfernen</button><button class="btn primary" data-act="ai-save">Speichern</button></div>
+    <div class="lbl" style="margin-top:24px">Gratis-Schlüssel von Google holen</div>
+    <div class="list"><a class="row tap" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><div class="rc"><div class="f1"><div class="rt" style="color:var(--tint)">1. aistudio.google.com/apikey öffnen</div><div class="rs">Antippen – mit deinem Google-Konto anmelden</div></div>${CHEV}</div></a>
+      <div class="row"><div class="rc"><div class="f1"><div class="rt">2. «Create API key» tippen</div><div class="rs">Den Schlüssel kopieren (beginnt mit «AIza»)</div></div></div></div>
+      <div class="row"><div class="rc"><div class="f1"><div class="rt">3. Oben einfügen und speichern</div><div class="rs">Fertig – der Schlüssel bleibt nur auf diesem iPhone</div></div></div></div></div>
+    <p>Alternativ funktioniert ein Claude-Schlüssel (console.anthropic.com, kostenpflichtig, wenige Rappen pro Packung). Die Fotos werden zur Erkennung an den gewählten Anbieter geschickt. Bei Googles Gratis-Zugang kann Google die Daten zur Verbesserung seiner Produkte verwenden – fotografiere darum nur die Packung.</p>`)}
 
 function ocrHint(pre){const f=pre.found||{},miss=[!f.name&&'Name',!f.per&&'Inhalt pro Packung',!f.rec&&'Dosierung'].filter(Boolean);
-  return`<b>Aus den Fotos erkannt.</b> Bitte kurz prüfen${pre.recDose?` – empfohlen: ${fmt(pre.recDose)} ${pre.form==='powder'?'g':pre.form==='liquid'?'ml':pre.form==='caps'?(pre.recDose==1?'Kapsel':'Kapseln'):pre.form==='chew'?(pre.recDose==1?'Toffee':'Toffees'):pre.form==='tabs'?(pre.recDose==1?'Tablette':'Tabletten'):'Stück'} pro Einnahme`:''}. Ergänze Anzahl und Preis.${miss.length?`<br><span class="mu">Nicht gefunden: ${miss.join(', ')} – bitte selbst ergänzen.</span>`:''}`}
+  return`<b>${pre.ai?'Von der KI erkannt.':'Aus den Fotos erkannt.'}</b> Bitte kurz prüfen${pre.recDose?` – empfohlen: ${fmt(pre.recDose)} ${pre.form==='powder'?'g':pre.form==='liquid'?'ml':pre.form==='caps'?(pre.recDose==1?'Kapsel':'Kapseln'):pre.form==='chew'?(pre.recDose==1?'Toffee':'Toffees'):pre.form==='tabs'?(pre.recDose==1?'Tablette':'Tabletten'):'Stück'} pro Tag${pre.recInfo?' ('+pre.recInfo+')':''}`:''}. Ergänze Anzahl und Preis.${miss.length?`<br><span class="mu">Nicht gefunden: ${miss.join(', ')} – bitte selbst ergänzen.</span>`:''}`}
 function openStPre(pre){window.__stPre=pre;A['st-edit']({dataset:{kind:pre.kind||'Supplement',then:'plan'}})}
 /* Foto mit der iPhone-Kamera (fragt nicht nach Erlaubnis) -> Barcode lesen */
 function snapBarcode(cb){let el=$('#cam-in');if(!el){el=document.createElement('input');el.type='file';el.accept='image/*';el.setAttribute('capture','environment');el.id='cam-in';el.className='vh';document.body.appendChild(el)}
@@ -2363,6 +2421,7 @@ function renderSettings(){
     <div class="row tap" data-act="splash-toggle">${sq('pill','var(--gray)')}<div class="rc"><span class="rt f1">Startbildschirm-Animation</span><span class="tv2">${S.splash===false?'Aus':'An'}</span></div></div>
     <div class="row tap" data-act="edit-start">${sq('calendar','var(--tint)')}<div class="rc"><span class="rt f1">Trainingsstart</span><span class="tv2">${dmy(S.startDate)}</span>${CHEV}</div></div>
     <div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><span class="rt f1">Erinnerungen</span>${CHEV}</div></div>
+    <div class="row tap" data-act="ai-open">${sq('camera','var(--purple)')}<div class="rc"><span class="rt f1">KI-Erkennung</span><span class="tv2">${aiProv(aiKey())?'Aktiv':'Aus'}</span>${CHEV}</div></div>
   </div>
   <div class="sh"><span>Daten & Sicherung</span></div>
   <div class="list">
@@ -2964,7 +3023,13 @@ const A={
       <p>Nährwerte aus der freien Datenbank Open Food Facts. Für neue Produkte braucht es Internet – bereits gescannte Produkte funktionieren auch offline.</p>`)},
   'supp-photo':b=>{window.__ph={code:(b&&b.dataset&&b.dataset.code)||'',imgs:[]};photoSheet()},
   'ph-rm':b=>{const ph=window.__ph;const x=ph.imgs.splice(+b.dataset.n,1)[0];if(x)URL.revokeObjectURL(x.url);photoSheet()},
-  'ph-go':async()=>{const ph=window.__ph;if(!ph||!ph.imgs.length)return;
+  'ph-go':async b=>{const ph=window.__ph;if(!ph||!ph.imgs.length)return;const key=aiKey();
+    if(aiProv(key)&&!(b&&b.dataset&&b.dataset.noai)){openSheet('Packung wird erkannt',`<div class="mcard" style="padding:28px 18px;text-align:center"><div class="spin"></div><div class="rt" style="margin-top:14px">Die KI schaut sich die Fotos an …</div><div class="mu sm" style="margin-top:6px">${ph.imgs.length} ${ph.imgs.length===1?'Foto':'Fotos'} · ${AI_NAME[aiProv(key)]}</div></div>`);
+      let j=null,err=null;try{const imgs=[];for(const x of ph.imgs)imgs.push(await imgB64(x.file));j=await aiCall(key,imgs,AI_PROMPT)}catch(e){err=e}
+      if(!document.body.classList.contains('open'))return;
+      if(err){openSheet('Packung fotografieren',`<div class="hint-c">${esc(aiErrTxt(err))}</div><div class="sh-act"><button class="btn ghost" data-act="ph-back">Zurück</button>${err.kind==='key'?`<button class="btn primary" data-act="ai-open">Schlüssel prüfen</button>`:`<button class="btn primary" data-act="ph-go">Nochmals</button>`}</div>
+        <button class="link" style="margin-top:14px" data-act="ph-go" data-noai="1">Ohne KI versuchen (einfache Texterkennung)</button>`);return}
+      const pre=aiToPre(j,ph.code);try{pre.img=await readImg(ph.imgs[0].file)}catch(e){}openStPre(pre);return}
     openSheet('Packung wird gelesen',`<div class="mcard" style="padding:28px 18px;text-align:center"><div class="spin"></div><div class="rt" style="margin-top:14px" id="ocr-t">Texterkennung wird geladen …</div><div class="ocr-p"><i id="ocr-b"></i></div><div class="mu sm" id="ocr-s">Beim ersten Mal kann das etwas dauern.</div></div>`);
     const n=ph.imgs.length,set=(i,pr,txt)=>{const b=$('#ocr-b'),t=$('#ocr-t');if(b)b.style.width=Math.round((i+pr)/n*100)+'%';if(t&&txt)t.textContent=txt};
     let lines=[];try{for(let i=0;i<n;i++){set(i,0,`Foto ${i+1} von ${n} wird gelesen …`);lines=lines.concat(await ocrLines(ph.imgs[i].file,i,m=>{if(m.status==='recognizing text')set(i,(ocrPass+m.progress)/2)}))}}
@@ -2976,6 +3041,12 @@ const A={
       <div class="sh-act"><button class="btn ghost" data-act="ph-back">Fotos ändern</button><button class="btn primary" data-act="ph-manual">Selbst eintragen</button></div>`);return}
     openStPre({code:ph.code||'',name:r.name,kind:'Supplement',form:r.form,perUnit:r.perUnit,strength:r.strength,recDose:r.recDose,found:r.found,img,src:'ocr'})},
   'ph-back':()=>photoSheet(),
+  'ai-open':()=>{window.__aiBack=!!(window.__ph&&$('.ph-grid'));aiSheet()},
+  'ai-save':async()=>{const k=($('#ai-k').value||'').trim();if(!aiProv(k)){alert('Das sieht nicht wie ein KI-Schlüssel aus. Ein Google-Schlüssel beginnt mit «AIza», ein Claude-Schlüssel mit «sk-ant-».');return}
+    const btn=$('[data-act="ai-save"]');if(btn){btn.disabled=true;btn.textContent='Wird getestet …'}
+    try{await aiTest(k);try{localStorage.setItem(AIK,k)}catch(e){}toast('KI-Erkennung aktiv ✓');if(curPage==='settings')renderSettings();if(window.__aiBack&&window.__ph)photoSheet();else closeSheet()}
+    catch(e){if(btn){btn.disabled=false;btn.textContent='Speichern'}alert(aiErrTxt(e))}},
+  'ai-del':()=>{if(!confirm('KI-Schlüssel von diesem iPhone entfernen?'))return;try{localStorage.removeItem(AIK)}catch(e){}if(curPage==='settings')renderSettings();aiSheet();toast('KI-Erkennung ausgeschaltet')},
   'ph-manual':()=>{const ph=window.__ph||{};openStPre({code:ph.code||'',name:'',kind:'Supplement',form:'caps',src:'none'})},
   'supp-scan':()=>liveScan('Packung scannen',c=>suppCode(c),'<p>Scanne den Barcode auf der Packung. Ist sie schon im Lager, kannst du direkt eine Packung dazuzählen.</p>'),
   'supp-scan-photo':()=>snapBarcode(async(code)=>{if(!code){openSheet('Packung scannen',`<div class="hint-c">Kein Barcode erkannt. Fotografiere den Strichcode auf der Packung nah und scharf.</div><div class="row-btns"><button class="btn primary" style="flex:1" data-act="supp-scan">${ico('camera')}Nochmals</button><button class="btn ghost" style="flex:1" data-act="st-edit">Von Hand</button></div>`);return}
