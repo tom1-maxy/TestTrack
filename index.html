@@ -552,14 +552,14 @@ const fmt=n=>String(Math.round(n*100)/100);
 const chf=n=>'CHF '+(Number(n)||0).toFixed(2);
 
 /* ---------- Einheiten & Behälter ---------- */
-const UNITS=['ml','mg','IU','g','Kapsel','Tablette','Portion','Tropfen','Stück'];
-const ULAB={Kapsel:['Kapsel','Kapseln'],Tablette:['Tablette','Tabletten'],Portion:['Portion','Portionen']};
+const UNITS=['ml','mg','IU','g','Kapsel','Tablette','Toffee','Portion','Tropfen','Stück'];
+const ULAB={Kapsel:['Kapsel','Kapseln'],Toffee:['Toffee','Toffees'],Tablette:['Tablette','Tabletten'],Portion:['Portion','Portionen']};
 const uLabel=(u,n)=>ULAB[u]?ULAB[u][Math.abs(n-1)<1e-9?0:1]:u;
 const CONT=['Vial','Dose','Packung','Flasche','Ampulle','Pen','Beutel'];
 const CPL={Vial:'Vials',Dose:'Dosen',Packung:'Packungen',Flasche:'Flaschen',Ampulle:'Ampullen',Pen:'Pens',Beutel:'Beutel'};
 const cLabel=(c,n)=>Math.abs(n-1)<1e-9?c:(CPL[c]||c);
 function normUnit(u){u=String(u||'').toLowerCase();
-  if(u.startsWith('kaps'))return'Kapsel';if(u.startsWith('tabl'))return'Tablette';if(u.startsWith('port')||u.startsWith('mess'))return'Portion';
+  if(u.startsWith('kaps'))return'Kapsel';if(u.startsWith('tabl'))return'Tablette';if(u.startsWith('toff')||u.startsWith('kaub'))return'Toffee';if(u.startsWith('port')||u.startsWith('mess'))return'Portion';
   if(u.startsWith('trop'))return'Tropfen';if(u==='ml')return'ml';if(u==='mg')return'mg';if(u==='iu'||u==='ie')return'IU';if(u==='g')return'g';return'Stück'}
 /* wie viele Behälter (Vials/Dosen) eine Einnahme verbraucht – nur wenn die Einheit zum Inhalt passt */
 const RANGE={days:['Tag','Tage'],inj:['Injektion','Injektionen'],doses:['Einnahme','Einnahmen']};
@@ -591,20 +591,20 @@ function rangeText(it,dl){const l=leftOf(it);if(l&&l.m!=='days')return`Reicht no
 /* Dosis in die Inhalts-Einheit umrechnen: z.B. 125 mg bei 250 mg/ml = 0.5 ml */
 function doseInContent(it,dose,unit){if(!it)return 0;if(unit===it.contentUnit)return dose;
   if(unit==='mg'&&it.contentUnit==='ml'&&it.conc>0)return dose/it.conc;
-  if(unit==='mg'&&(it.contentUnit==='Tablette'||it.contentUnit==='Kapsel')&&it.strength>0)return dose/it.strength;return 0}
+  if(unit==='mg'&&(it.contentUnit==='Tablette'||it.contentUnit==='Kapsel'||it.contentUnit==='Toffee')&&it.strength>0)return dose/it.strength;return 0}
 const doseToCont=(it,dose,unit)=>it&&it.perUnit>0?doseInContent(it,dose,unit)/it.perUnit:0;
 /* inkl. Verlust (Öl in Spritze/Kanüle, Daneben) – in Behältern */
 const useC=(it,dose,unit)=>{const c=doseToCont(it,dose,unit);return c>0&&it.loss>0?c+it.loss/it.perUnit:c};
 const r2=v=>Math.round(v*100)/100;
 function doseTxt(it,dose,unit){const c=doseInContent(it,dose,unit);return`${fmt(dose)} ${uLabel(unit,dose)}${it&&unit!==it.contentUnit&&c>0?` (${fmt(r2(c))} ${uLabel(it.contentUnit,c)})`:''}`}
 const defUnit=it=>it&&it.form==='vial'&&it.conc>0?'mg':(it||{}).contentUnit||'Stück';
-const FORMS={vial:['Vial (Injektion)','Vial','ml'],tabs:['Tabletten','Packung','Tablette'],caps:['Kapseln','Dose','Kapsel'],powder:['Pulver','Dose','g'],liquid:['Flüssigkeit','Flasche','ml'],other:['Sonstiges','Packung','Stück'],
+const FORMS={vial:['Vial (Injektion)','Vial','ml'],tabs:['Tabletten','Packung','Tablette'],caps:['Kapseln','Dose','Kapsel'],chew:['Toffees / Kaubonbons','Packung','Toffee'],powder:['Pulver','Dose','g'],liquid:['Flüssigkeit','Flasche','ml'],other:['Sonstiges','Packung','Stück'],
   'a-syringe':['Spritze','Packung','Stück'],'a-needle':['Nadel / Kanüle','Packung','Stück'],'a-other':['Sonstiges','Packung','Stück']};
 function guessForm(it){if(it.kind==='Zubehör')return/spritze/i.test(it.name)?'a-syringe':/nadel|kanüle/i.test(it.name)?'a-needle':'a-other';
-  const u=it.contentUnit;return u==='ml'&&['Vial','Ampulle','Pen'].includes(it.container)?'vial':u==='Tablette'?'tabs':u==='Kapsel'?'caps':u==='g'?'powder':u==='ml'?'liquid':'other'}
+  const u=it.contentUnit;return u==='ml'&&['Vial','Ampulle','Pen'].includes(it.container)?'vial':u==='Tablette'?'tabs':u==='Kapsel'?'caps':u==='Toffee'?'chew':u==='g'?'powder':u==='ml'?'liquid':'other'}
 function stockDesc(it){const f=it.form,pu=fmt(it.perUnit||0);
   if(f==='vial')return`${it.conc?fmt(it.conc)+' mg/ml · ':''}${pu} ml pro Vial`;
-  if(f==='tabs'||f==='caps')return`${pu} ${uLabel(it.contentUnit,2)} pro ${it.container}${it.strength?' · '+fmt(it.strength)+' mg':''}`;
+  if(f==='tabs'||f==='caps'||f==='chew')return`${pu} ${uLabel(it.contentUnit,2)} pro ${it.container}${it.strength?' · '+fmt(it.strength)+' mg':''}`;
   if(f==='powder')return`${pu} g pro Dose`;if(f==='liquid')return`${pu} ml pro Flasche`;
   if(f==='a-syringe')return[it.syrMl?fmt(it.syrMl)+' ml':'',it.gauge?it.gauge+'G':'',it.nmm?fmt(it.nmm)+' mm':'',pu+' Stk./Packung'].filter(Boolean).join(' · ');
   if(f==='a-needle')return[it.gauge?it.gauge+'G':'',it.nmm?fmt(it.nmm)+' mm':'',pu+' Stk./Packung'].filter(Boolean).join(' · ');
@@ -1392,10 +1392,10 @@ function decodeImage(ctx,w,h,full){const d=ctx.getImageData(0,0,w,h).data,found=
 /* Supplements per Barcode erkennen (Open Food Facts, danach offline gespeichert) */
 function parseSupp(code,p){const name0=(p.product_name_de||p.product_name||'').trim(),brand=(p.brands||'').split(',')[0].trim(),
     name=brand&&name0&&!norm(name0).includes(norm(brand))?brand+' '+name0:(name0||brand),q=(p.quantity||'')+'',txt=norm(name+' '+q+' '+(p.categories_tags||[]).join(' ')+' '+(p.categories||''));
-  let form='other';if(/kapsel|caps|capsule|softgel|gelule/.test(txt))form='caps';else if(/tablet|tabs|kautab|brause|lutsch|dragee/.test(txt))form='tabs';
+  let form='other';if(/toffee|kaubonbon|kaudragee|chewable|kaukaramell|gummies|fruchtgumm/.test(txt))form='chew';else if(/kapsel|caps|capsule|softgel|gelule/.test(txt))form='caps';else if(/tablet|tabs|kautab|brause|lutsch|dragee/.test(txt))form='tabs';
   else if(/pulver|powder|protein|creatin|kreatin/.test(txt))form='powder';else if(/tropfen|drops|liquid|flussig|sirup|\bml\b/.test(txt))form='liquid';
-  let per='';const cnt=q.match(/(\d+)\s*(x\s*)?(kapseln|kaps|caps|capsules|softgels|tabletten|tabs|tablets|stk|stuck|stück|pcs|st\.)/i)||name.match(/(\d+)\s*(kapseln|caps|tabletten|tabs|stk|stück)/i);
-  if(cnt&&(form==='caps'||form==='tabs'||form==='other'))per=+cnt[1];
+  let per='';const cnt=q.match(/(\d+)\s*(x\s*)?(kapseln|kaps|caps|capsules|softgels|tabletten|tabs|tablets|toffees|toffee|kaubonbons|gummies|stk|stuck|stück|pcs|st\.)/i)||name.match(/(\d+)\s*(kapseln|caps|tabletten|tabs|stk|stück)/i);
+  if(cnt&&(form==='caps'||form==='tabs'||form==='chew'||form==='other'))per=+cnt[1];
   if(form==='powder'){const g=q.match(/(\d+(?:[.,]\d+)?)\s*(kg|g)\b/i);if(g)per=nm(g[1])*(g[2].toLowerCase()==='kg'?1000:1)}
   if(form==='liquid'){const l=q.match(/(\d+(?:[.,]\d+)?)\s*(ml|cl|l)\b/i);if(l)per=nm(l[1])*({ml:1,cl:10,l:1000}[l[2].toLowerCase()])}
   if(!per&&p.product_quantity&&/caps|tab|stk|st/i.test(p.product_quantity_unit||''))per=+p.product_quantity;
@@ -1431,21 +1431,25 @@ const CANON=[[/omega[\s-]?3|fischol|fish ?oil|krillol|algenol/,'Omega-3'],[/vita
   [/lutein/,'Lutein'],[/ginkgo/,'Ginkgo'],[/baldrian/,'Baldrian'],[/5-?htp/,'5-HTP'],[/berberin/,'Berberin'],[/inositol/,'Inositol'],[/quercetin/,'Quercetin'],[/\bprotein\b/,'Protein']];
 /* Einfacher Name: der Wirkstoff aus der grössten Schrift (Vorderseite zuerst) */
 function canonName(L){let best=null;L.forEach((l,i)=>{const t=norm(l.t);if(/zutaten|ingredients|enthalt:|davon|nrv|referenz/.test(t)&&l.p>0)return;
-    CANON.forEach(([rx,nmx],ci)=>{if(rx.test(t)){const sc=(l.p===0?10000:0)+l.h*10-ci*0.01;if(!best||sc>best.sc)best={sc,n:nmx,t}}})});
-  if(!best)return'';if(best.n==='Vitamin D3'&&CANON[2][0].test(best.t))return'Vitamin D3 + K2';if(best.n==='Vitamin K2'&&CANON[1][0].test(best.t))return'Vitamin D3 + K2';return best.n}
+    CANON.forEach(([rx,nmx],ci)=>{if(rx.test(t)){const sc=(l.p===0?10000:0)+l.h*10-ci*0.01;if(!best||sc>best.sc)best={sc,n:nmx,t,raw:l.t.trim()}}})});
+  if(!best)return'';const r=best.raw.replace(/[®™©]/g,'').replace(/\s+/g,' ').trim();
+  if(r.length<=22&&r.split(' ').length<=4&&!/\d\s*(mg|µg|μg|mcg|ug|g|ie|iu|%|kapseln|tabletten)\b/i.test(r)&&!/\b\d{2,}\b/.test(r)&&/[A-Za-zÄÖÜäöü]{3}/.test(r))
+    return r.split(' ').map(w=>w.length>=4&&w===w.toUpperCase()&&/[A-ZÄÖÜ]{4}/.test(w)?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ');
+  if(best.n==='Vitamin D3'&&CANON[2][0].test(best.t))return'Vitamin D3 + K2';if(best.n==='Vitamin K2'&&CANON[1][0].test(best.t))return'Vitamin D3 + K2';return best.n}
 const NUMW={ein:1,eine:1,einen:1,einer:1,one:1,zwei:2,two:2,drei:3,three:3,vier:4,four:4,fünf:5,funf:5,five:5,sechs:6,six:6};
 function parseLabel(lines){
   const L=lines.map(l=>({t:(l.t||'').replace(/[|_~«»"]+/g,' ').replace(/\s+/g,' ').trim(),h:l.h||0,c:l.c??90,p:l.p||0})).filter(l=>l.t.length>1&&l.c>=35);
   const all=L.map(l=>l.t).join('\n'),low=norm(all).replace(/μ/g,'µ');
   /* Form */
   let form='other';
-  if(/kapsel|capsule|\bcaps\b|softgel|gelule/.test(low))form='caps';
+  if(/toffee|kaubonbon|kaudragee|chewable|kaukaramell|gummies|fruchtgumm/.test(low))form='chew';
+  else if(/kapsel|capsule|\bcaps\b|softgel|gelule/.test(low))form='caps';
   else if(/tablette|tablet|\btabs\b|kautablette|brausetablette|lutschtablette|dragee/.test(low))form='tabs';
   else if(/pulver|powder|messloffel|scoop|portionen? ?\(\d+ ?g\)/.test(low))form='powder';
   else if(/tropfen|drops|flussig|liquid|sirup|\b\d+ ?ml\b/.test(low))form='liquid';
   /* Inhalt pro Packung */
   let per='';const nums=(rx)=>[...low.matchAll(rx)].map(m=>m);
-  if(form==='caps'||form==='tabs'){const PU='(?:[a-z]{0,10}?)(?:kapseln|kapsel|kaps\\b|capsules|capsule|caps\\b|softgels|softgel|tabletten|tablette|tablets|tabs\\b)',cand={};
+  if(form==='caps'||form==='tabs'||form==='chew'){const PU='(?:[a-z]{0,10}?)(?:kapseln|kapsel|kaps\\b|capsules|capsule|caps\\b|softgels|softgel|tabletten|tablette|tablets|tabs\\b|toffees|toffee|kaubonbons|kaubonbon|gummies)',cand={};
     L.forEach(l=>{const t=norm(l.t);if(/pro tag|taglich|tagesdosis|daily|einnahme|verzehr|empfehl|pro portion|je |entspricht|enthalt(en)? in/.test(t))return;
       [...t.matchAll(new RegExp('(\\d{1,4})\\s*(?:x\\s*)?(?:stk\\.?\\s*|stuck\\s*)?(?:vegane?\\s+|vegetarische?\\s+|magensaftresistente\\s+|weiche?\\s+)?'+PU,'g'))].forEach(m=>{const n=+m[1];if(n<5||n>1000)return;
         const c=cand[n]||(cand[n]={n,k:0});c.k+=1+(l.p===0?1.5:0)+(/inhalt|packung|content|net|enthalt \d/.test(t)?5:0)})});
@@ -1456,14 +1460,14 @@ function parseLabel(lines){
   if(form==='liquid'){const m=nums(/(\d+(?:[.,]\d+)?)\s*(ml|cl|l)\b/g).map(m=>nm(m[1])*({ml:1,cl:10,l:1000}[m[2]])).filter(n=>n>=5&&n<=5000);per=m.length?Math.max(...m):''}
   if(form==='other'){const c=nums(/(\d{1,4})\s*(stuck|stk|portionen|sticks|beutel)/g).map(m=>+m[1]).filter(n=>n>=2&&n<=1000);per=c.length?Math.max(...c):''}
   /* Empfohlene Menge pro Einnahme */
-  let rec='';const unitRx=form==='powder'?'(messloffel|scoops?|portion|g\\b)':form==='liquid'?'(ml\\b|tropfen|drops|pipette)':'(kapseln?|tabletten?|softgels?|capsules?|tablets?|caps\\b|tabs\\b|stuck)';
+  let rec='';const unitRx=form==='powder'?'(messloffel|scoops?|portion|g\\b)':form==='liquid'?'(ml\\b|tropfen|drops|pipette)':'(kapseln?|tabletten?|softgels?|capsules?|tablets?|caps\\b|tabs\\b|toffees?|kaubonbons?|gummies|stuck)';
   const recLines=L.filter(l=>/verzehr|empfehl|dosier|einnahme|anwendung|taglich|pro tag|daily|directions|suggested|recommended|serving/.test(norm(l.t)));
   for(const l of [...recLines,...L]){const t=norm(l.t);const m=t.match(new RegExp('(\\d+(?:[.,]\\d+)?|'+Object.keys(NUMW).join('|')+')\\s*(?:x\\s*)?(?:vegane?\\s+|grosse?\\s+)?'+unitRx));
     if(m){let v=NUMW[m[1]]??nm(m[1]);if(form==='powder'&&/messloffel|scoop|portion/.test(m[2])){const g=t.match(/\((\d+(?:[.,]\d+)?)\s*g\)|(\d+(?:[.,]\d+)?)\s*g\b/);v=g?nm(g[1]||g[2]):v}
       if(v>0&&v<=(form==='powder'?200:form==='liquid'?60:10)&&(recLines.includes(l)||/taglich|pro tag|daily|per day/.test(t))){rec=v;break}}}
   /* Wirkstoff pro Stück (mg) */
   let strength='';
-  if(form==='caps'||form==='tabs'){const pl=L.find(l=>/(pro|je|per|1)\s+(kapsel|tablette|softgel|capsule|tablet)/.test(norm(l.t))&&/\d\s*(mg|µg|mcg|ug)\b/.test(norm(l.t).replace(/μ/g,'µ')));
+  if(form==='caps'||form==='tabs'||form==='chew'){const pl=L.find(l=>/(pro|je|per|1)\s+(kapsel|tablette|softgel|capsule|tablet|toffee|kaubonbon)/.test(norm(l.t))&&/\d\s*(mg|µg|mcg|ug)\b/.test(norm(l.t).replace(/μ/g,'µ')));
     const src=pl?norm(pl.t):'',m=src.match(/(\d+(?:[.,]\d+)?)\s*(mg|µg|mcg|ug)\b/)||low.match(/(\d+(?:[.,]\d+)?)\s*(mg|µg|mcg|ug)\b/);if(m)strength=Math.round(nm(m[1])/(m[2]==='mg'?1:1000)*1000)/1000}
   /* Name: grösste Schrift + Wirkstoff-Stichwort */
   const big=L.filter(l=>l.p===0&&/[a-zäöü]{3}/i.test(l.t)&&!/^\d/.test(l.t)&&l.t.length<=40).sort((a,b)=>b.h-a.h);
@@ -1493,7 +1497,7 @@ function photoSheet(){const ph=window.__ph;openSheet('Packung fotografieren',`${
     <p>Du musst danach nur noch prüfen und Anzahl, Preis sowie Uhrzeit und Häufigkeit der Einnahme eintragen. Für die Erkennung braucht es Internet.</p>`)}
 
 function ocrHint(pre){const f=pre.found||{},miss=[!f.name&&'Name',!f.per&&'Inhalt pro Packung',!f.rec&&'Dosierung'].filter(Boolean);
-  return`<b>Aus den Fotos erkannt.</b> Bitte kurz prüfen${pre.recDose?` – empfohlen: ${fmt(pre.recDose)} ${pre.form==='powder'?'g':pre.form==='liquid'?'ml':pre.form==='caps'?(pre.recDose==1?'Kapsel':'Kapseln'):pre.form==='tabs'?(pre.recDose==1?'Tablette':'Tabletten'):'Stück'} pro Einnahme`:''}. Ergänze Anzahl und Preis.${miss.length?`<br><span class="mu">Nicht gefunden: ${miss.join(', ')} – bitte selbst ergänzen.</span>`:''}`}
+  return`<b>Aus den Fotos erkannt.</b> Bitte kurz prüfen${pre.recDose?` – empfohlen: ${fmt(pre.recDose)} ${pre.form==='powder'?'g':pre.form==='liquid'?'ml':pre.form==='caps'?(pre.recDose==1?'Kapsel':'Kapseln'):pre.form==='chew'?(pre.recDose==1?'Toffee':'Toffees'):pre.form==='tabs'?(pre.recDose==1?'Tablette':'Tabletten'):'Stück'} pro Einnahme`:''}. Ergänze Anzahl und Preis.${miss.length?`<br><span class="mu">Nicht gefunden: ${miss.join(', ')} – bitte selbst ergänzen.</span>`:''}`}
 function openStPre(pre){window.__stPre=pre;A['st-edit']({dataset:{kind:pre.kind||'Supplement',then:'plan'}})}
 /* Foto mit der iPhone-Kamera (fragt nicht nach Erlaubnis) -> Barcode lesen */
 function snapBarcode(cb){let el=$('#cam-in');if(!el){el=document.createElement('input');el.type='file';el.accept='image/*';el.setAttribute('capture','environment');el.id='cam-in';el.className='vh';document.body.appendChild(el)}
@@ -2387,7 +2391,7 @@ function rsCalc(src){const it=stockById($('#r-n').dataset.id),n=num($('#r-n').va
 function toast(t,undo){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';document.body.appendChild(el)}if(undo){el.innerHTML=esc(t)+' <button class="t-undo">Rückgängig</button>';el.querySelector('.t-undo').onclick=()=>{undo();el.classList.remove('on')}}else el.textContent=t;el.classList.toggle('act',!!undo);el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),undo?4000:1800)}
 const exRow=e=>`<div class="ex-row"><input class="ex-name" placeholder="Übung" value="${esc(e&&e.name)}"><input class="ex-sets" inputmode="numeric" placeholder="Sätze" value="${esc(e&&e.sets)}"><input class="ex-reps" placeholder="Wdh." value="${esc(e&&e.reps)}"><button type="button" class="icon" data-act="row-del">✕</button></div>`;
 const timeRow=t=>`<div class="t-row"><input type="time" value="${t}"><button type="button" class="icon" data-act="time-del" aria-label="entfernen">✕</button></div>`;
-const isCountForm=it=>it&&['tabs','caps'].includes(it.form)&&['Kapsel','Tablette','Stück'].includes(it.contentUnit);
+const isCountForm=it=>it&&['tabs','caps','chew'].includes(it.form)&&['Kapsel','Tablette','Toffee','Stück'].includes(it.contentUnit);
 function syncDoseUI(){const it=stockById(($('#f-stock')||{}).value),l=$('#f-dose-l'),ul=$('#f-dunit-l');if(!it||!l||!ul)return;const n=$$('#times input').length||1;
   if(isCountForm(it)){$('#f-dunit').value=it.contentUnit;ul.style.display='none';l.textContent=`Wie viele ${uLabel(it.contentUnit,2)} ${n>1?'pro Einnahme':'pro Tag'}?`;$('#f-dose').placeholder='z.B. 1'}
   else{ul.style.display='';l.textContent='Dosierung pro Einnahme';$('#f-dose').placeholder='z.B. 0.5'}}
@@ -2644,7 +2648,7 @@ const A={
       <div class="sf" id="adj-prev" style="margin:-10px 4px 18px;color:var(--tint)"></div>
       ${it.qty-full>1e-6?`<button class="btn full rm-o" data-act="adj-open-empty" data-id="${it.id}"><b>Angebrochenes ${esc(it.container)} ist leer</b><span>Der Rest darin wird ausgebucht${full?', die '+full+' vollen bleiben':''}.</span></button>`:''}
       <div class="lbl">Kaputt, verloren oder daneben?</div>
-      ${(()=>{const pu=perUse(it),cu=it.contentUnit,cnt=['Stück','Tablette','Kapsel'].includes(cu),o=[];
+      ${(()=>{const pu=perUse(it),cu=it.contentUnit,cnt=['Stück','Tablette','Kapsel','Toffee'].includes(cu),o=[];
         if(it.qty>=1-1e-6)o.push([1,`1 ${it.container}`]);
         if(pu>0&&!(cnt&&Math.abs(pu-1)<1e-9))o.push([pu/it.perUnit,`1 ${it.kind==='Zubehör'||it.form==='vial'?'Injektion':'Einnahme'} (${fmt(r2(pu))} ${uLabel(cu,pu)})`]);
         if(cnt&&it.perUnit>0)o.push([1/it.perUnit,`1 ${uLabel(cu,1)}`]);
@@ -2733,15 +2737,15 @@ const A={
     ${pre&&pre.recDose?`<input type="hidden" id="f-rec" value="${pre.recDose}">`:''}
     <div class="lbl">Was ist es?</div>
     <label>Art<select id="f-kind">${[['Supplement','Supplement'],['Medizin','Medikament'],['Zubehör','Zubehör']].map(([k,l])=>`<option value="${k}" ${k===it.kind?'selected':''}>${l}</option>`).join('')}</select></label>
-    <label class="fx" data-k="Supplement Medizin">Form<select id="f-form">${['vial','tabs','caps','powder','liquid','other'].map(k=>`<option value="${k}" ${k===f?'selected':''}>${FORMS[k][0]}</option>`).join('')}</select></label>
+    <label class="fx" data-k="Supplement Medizin">Form<select id="f-form">${['vial','tabs','caps','chew','powder','liquid','other'].map(k=>`<option value="${k}" ${k===f?'selected':''}>${FORMS[k][0]}</option>`).join('')}</select></label>
     <label class="fx" data-k="Zubehör">Typ<select id="f-atype">${['a-syringe','a-needle','a-other'].map(k=>`<option value="${k}" ${k===f?'selected':''}>${FORMS[k][0]}</option>`).join('')}</select></label>
     <label>Name<input id="f-name" value="${esc(it.name)}" placeholder="z.B. Vitamin D3"></label>
     <div class="lbl">Inhalt</div>
     ${fx('vial','Konzentration','f-conc',v('conc'),'mg/ml, z.B. 250')}
     ${fx('vial','Inhalt pro Vial','f-vml',f==='vial'?per:'','ml, z.B. 10')}
     ${fx('vial liquid','Verlust pro Einnahme','f-loss',it.loss===undefined?(f==='vial'?'0.05':''):it.loss||'','ml, z.B. 0.05')}
-    ${fx('tabs caps','Stück pro Packung','f-pcs',f==='tabs'||f==='caps'?per:'','z.B. 60')}
-    ${fx('tabs caps','Wirkstoff pro Stück','f-str',v('strength'),'mg (optional)')}
+    ${fx('tabs caps chew','Stück pro Packung','f-pcs',f==='tabs'||f==='caps'||f==='chew'?per:'','z.B. 60')}
+    ${fx('tabs caps chew','Wirkstoff pro Stück','f-str',v('strength'),'mg (optional)')}
     ${fx('powder','Inhalt pro Dose','f-pg',f==='powder'?per:'','g, z.B. 500')}
     ${fx('liquid','Inhalt pro Flasche','f-lml',f==='liquid'?per:'','ml, z.B. 100')}
     ${fx('a-syringe','Volumen','f-sml',v('syrMl'),'ml, z.B. 1')}
@@ -2760,14 +2764,14 @@ const A={
     syncStock()},
   'img-rm':()=>{pendingImg=null;$('#img-prev').innerHTML=imgPrev(null,$('#f-name').value)},
   'st-save':b=>{const kind=$('#f-kind').value,f=kind==='Zubehör'?$('#f-atype').value:$('#f-form').value,n=k=>num(($('#'+k)||{}).value||'');
-    const per={vial:n('f-vml'),tabs:n('f-pcs'),caps:n('f-pcs'),powder:n('f-pg'),liquid:n('f-lml')}[f]??n('f-opcs');
+    const per={vial:n('f-vml'),tabs:n('f-pcs'),caps:n('f-pcs'),chew:n('f-pcs'),powder:n('f-pg'),liquid:n('f-lml')}[f]??n('f-opcs');
     let name=$('#f-name').value.trim();
     if(!name&&f==='a-syringe')name=['Spritze',n('f-sml')?fmt(n('f-sml'))+' ml':'',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',n('f-nmm')?fmt(n('f-nmm'))+' mm':''].filter(Boolean).join(' · ').replace('Spritze · ','Spritze ');
     if(!name&&f==='a-needle')name=['Nadel',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',n('f-nmm')?fmt(n('f-nmm'))+' mm':''].filter(Boolean).join(' · ').replace('Nadel · ','Nadel ');
     if(!name){alert('Bitte einen Namen eingeben.');return}
     if(!(per>0)){alert(f==='vial'?'Bitte angeben, wie viele ml ein Vial enthält.':'Bitte den Inhalt pro Packung angeben.');return}
     const qty=n('f-qty'),data={name,kind,form:f,container:FORMS[f][1],contentUnit:FORMS[f][2],perUnit:per,range:$('#f-range').value,warn:Math.max(0,Math.round(num($('#f-warn').value)))||0,qty,price:n('f-price'),img:pendingImg||null,
-      conc:f==='vial'?n('f-conc'):0,loss:f==='vial'||f==='liquid'?n('f-loss'):0,strength:f==='tabs'||f==='caps'?n('f-str'):0,syrMl:f==='a-syringe'?n('f-sml'):0,gauge:f==='a-syringe'||f==='a-needle'?$('#f-gauge').value.trim().replace(/g$/i,''):'',nmm:f==='a-syringe'||f==='a-needle'?n('f-nmm'):0};
+      conc:f==='vial'?n('f-conc'):0,loss:f==='vial'||f==='liquid'?n('f-loss'):0,strength:f==='tabs'||f==='caps'||f==='chew'?n('f-str'):0,syrMl:f==='a-syringe'?n('f-sml'):0,gauge:f==='a-syringe'||f==='a-needle'?$('#f-gauge').value.trim().replace(/g$/i,''):'',nmm:f==='a-syringe'||f==='a-needle'?n('f-nmm'):0};
     if($('#f-rec'))data.recDose=n('f-rec');const bt=n('f-bought')||Math.ceil(qty-1e-9)||0;data.bought=bt;data.cost=Math.round(data.price*bt*100)/100;if($('#f-code')&&$('#f-code').value){data.code=$('#f-code').value;S.suppLib=S.suppLib||{};S.suppLib[data.code]={name:data.name,kind:data.kind,form:data.form,perUnit:data.perUnit,strength:data.strength||'',conc:data.conc||'',price:data.price||'',recDose:data.recDose||''}}const it=stockById(b.dataset.id),nid=uid();if(it)Object.assign(it,data);else S.stock.push({id:nid,...data});syncEmptied(it||stockById(nid));closeSheet();save();if(b.dataset.then&&b.dataset.then.startsWith('sch:'))setTimeout(()=>A['sch-edit']({dataset:{id:b.dataset.then.slice(4)}}),350);else if(b.dataset.then==='plan')setTimeout(()=>A['sch-edit']({dataset:{stock:it?it.id:nid,fresh:1}}),350)},
   'st-del':b=>{const it=stockById(b.dataset.id);if(confirm(`«${it.name}» löschen? Geplante Einnahmen dafür werden ebenfalls entfernt.`)){S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);S.emptied=(S.emptied||[]).filter(e=>e.stockId!==it.id);S.waste=(S.waste||[]).filter(e=>e.stockId!==it.id);closeSheet();save()}},
   restock:b=>{const it=stockById(b.dataset.id);
