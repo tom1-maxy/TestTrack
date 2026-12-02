@@ -1315,7 +1315,7 @@ function bloodReport(p){const c=comparePanel(p),cnt=k=>c.rows.filter(r=>r.cls===
   doc.note('Automatischer Vergleich anhand der Referenzbereiche. Ersetzt keine ärztliche Beurteilung.');return doc.done()}
 
 function bloodHtml(){const panels=[...S.health.blood].sort((a,b)=>b.date.localeCompare(a.date)),names=[...new Set(panels.flatMap(p=>p.vals.map(v=>v.n)))];
-  return`<label class="bl-up">${ico('download')}<div class="f1"><b>Laborbericht (PDF) hochladen</b><span>Werte werden automatisch erkannt und mit dem letzten Blutbild verglichen</span></div><input type="file" accept="application/pdf,.pdf" id="bl-pdf" class="vh"></label>
+  return`<label class="bl-up">${ico('download')}<div class="f1"><b>Laborbericht (PDF) hochladen</b><span>Werte werden automatisch erkannt und mit dem letzten Blutbild verglichen</span></div><input type="file" accept="application/pdf,.pdf,image/*" id="bl-pdf" class="vh"></label>
     <div class="row-btns" style="margin-top:10px"><button class="btn ghost" style="flex:1" data-act="blood-edit">${ico('plus')}Von Hand</button><button class="btn ghost" style="flex:1" data-act="blood-pdf">${ico('share')}Übersicht PDF</button></div>
     <div class="lbl" style="margin-top:20px">Aktuelle Werte</div>
     <div class="list">${names.map(n=>{const h=markerHist(n),l=h.at(-1),pv=h.at(-2),f=bvFlag(l),tr=pv?(+l.v>+pv.v?'▲':+l.v<+pv.v?'▼':'='):'';
@@ -1533,15 +1533,15 @@ Was auf den Fotos nicht zu sehen ist: null. Nichts erfinden.`;
 function imgB64(file,max=1400){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const sc=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=e=>{URL.revokeObjectURL(u);rej(e)};im.src=u})}
 class AIError extends Error{constructor(kind,msg){super(msg||kind);this.kind=kind}}
-async function aiCall(key,imgs,prompt){const prov=aiProv(key);if(!prov)throw new AIError('key');let last=null;
+async function aiCall(key,imgs,prompt,maxTok=500){const prov=aiProv(key);if(!prov)throw new AIError('key');let last=null;
   const models=prov==='gemini'?['gemini-2.5-flash','gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-lite-latest','gemini-2.0-flash']:['claude-haiku-5-5','claude-haiku-4-5','claude-haiku-5-5'];
   const wait=ms=>new Promise(r=>setTimeout(r,ms));let busy=0;
   for(const model of models){let r;if(busy)await wait(Math.min(4000,800*busy));
     try{r=prov==='gemini'
       ?await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
-        body:JSON.stringify({contents:[{parts:[{text:prompt},...imgs.map(b=>({inline_data:{mime_type:'image/jpeg',data:b}}))]}],generationConfig:{temperature:0,response_mime_type:'application/json'}})})
+        body:JSON.stringify({contents:[{parts:[{text:prompt},...imgs.map(b=>({inline_data:{mime_type:b.mime||'image/jpeg',data:b.data||b}}))]}],generationConfig:{temperature:0,response_mime_type:'application/json'}})})
       :await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-        body:JSON.stringify({model,max_tokens:500,temperature:0,messages:[{role:'user',content:[...imgs.map(b=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b}})),{type:'text',text:prompt}]}]})})}
+        body:JSON.stringify({model,max_tokens:maxTok,temperature:0,messages:[{role:'user',content:[...imgs.map(b=>b.mime==='application/pdf'?{type:'document',source:{type:'base64',media_type:'application/pdf',data:b.data}}:{type:'image',source:{type:'base64',media_type:b.mime||'image/jpeg',data:b.data||b}}),{type:'text',text:prompt}]}]})})}
     catch(e){throw new AIError('net')}
     if(r.status===404){last=new AIError('model');continue}
     if(r.status===400||r.status===401||r.status===403){let t='';try{t=JSON.stringify(await r.json())}catch(e){}if(/api.?key|API_KEY|authentication|credential|ACCESS_TOKEN|permission|invalid x-api-key/i.test(t)||r.status!==400)throw new AIError('key');if(/model/i.test(t)){last=new AIError('model');continue}throw new AIError('bad',t.slice(0,200))}
@@ -1573,6 +1573,24 @@ function aiSheet(){const k=aiKey(),p=aiProv(k);
       <div class="row"><div class="rc"><div class="f1"><div class="rt">3. Oben einfügen und speichern</div><div class="rs">Fertig – der Schlüssel bleibt nur auf diesem iPhone</div></div></div></div></div>
     <p>Alternativ funktioniert ein Claude-Schlüssel (console.anthropic.com, kostenpflichtig, wenige Rappen pro Packung). Die Fotos werden zur Erkennung an den gewählten Anbieter geschickt. Bei Googles Gratis-Zugang kann Google die Daten zur Verbesserung seiner Produkte verwenden – fotografiere darum nur die Packung.</p>`)}
 
+const bufB64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const BLOOD_PROMPT=()=>`Das ist ein Laborbericht (Blutwerte). Lies ALLE gemessenen Laborwerte aus und antworte NUR mit einem JSON-Objekt:
+{"date":"JJJJ-MM-TT"|null,"lab":string|null,"values":[{"name":string,"value":number,"unit":string|null,"low":number|null,"high":number|null}]}
+Regeln:
+- date: Datum der Blutentnahme (Entnahme-/Probedatum). Falls nicht vorhanden, das Eingangs- oder Berichtsdatum.
+- lab: Name des Labors oder der Praxis, kurz.
+- value: der gemessene Wert als Zahl (Dezimalpunkt). Bei «<0.5» oder «>90» nur die Zahl.
+- unit: Einheit genau wie im Bericht (z.B. nmol/l, pmol/l, µg/l, U/l, mmol/l, g/l, %).
+- low/high: Referenzbereich aus dem Bericht. Bei «< 5» nur high, bei «> 40» nur low. Fehlt er: null.
+- name: kurzer deutscher Name. Verwende für diese Werte genau diese Namen: ${MARKERS.map(m=>m[0]).join(', ')}.
+- Keine Werte erfinden, keine Kommentare, keine doppelten Einträge.`;
+function bloodFromAI(j){const today=iso(new Date()),known=[...new Set(S.health.blood.flatMap(p=>p.vals.map(v=>v.n)))];let date=String(j.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today)date='';
+  const seen=new Set(),vals=[];(j.values||[]).forEach(x=>{let n=String(x.name||'').trim();const v=typeof x.value==='number'?x.value:nm(String(x.value??'').replace(/[<>≤≥\s]/g,''));if(!n||isNaN(v))return;
+    const syn=LAB_SYN.find(([,rx])=>rx.test(n));if(syn)n=syn[0];else{const k=known.find(y=>norm(y)===norm(n));if(k)n=k}if(seen.has(n))return;seen.add(n);
+    const num2=y=>{y=typeof y==='string'?y.replace(/[<>≤≥\s]/g,'').replace(',','.'):y;return y===null||y===undefined||y===''||isNaN(+y)?'':String(+y)};let u=x.unit?normU(String(x.unit)):(MARKERS.find(m=>m[0]===n)||[])[1]||'',vv=v,lo=num2(x.low),hi=num2(x.high);
+    if(n==='Hämatokrit'&&/^l\/l$/i.test(u)&&vv<=1){vv=Math.round(vv*1000)/10;u='%';lo=lo!==''?String(Math.round(+lo*1000)/10):'';hi=hi!==''?String(Math.round(+hi*1000)/10):''}
+    vals.push({n,v:String(vv),u,lo,hi})});
+  return{date,lab:String(j.lab||'').slice(0,40),vals}}
 function ocrHint(pre){const f=pre.found||{},miss=[!f.name&&'Name',!f.per&&'Inhalt pro Packung',!f.rec&&'Dosierung'].filter(Boolean);
   return`<b>${pre.ai?'Von der KI erkannt.':'Aus den Fotos erkannt.'}</b> Bitte kurz prüfen${pre.recDose?` – empfohlen: ${fmt(pre.recDose)} ${pre.form==='powder'?'g':pre.form==='liquid'?'ml':pre.form==='caps'?(pre.recDose==1?'Kapsel':'Kapseln'):pre.form==='chew'?(pre.recDose==1?'Toffee':'Toffees'):pre.form==='tabs'?(pre.recDose==1?'Tablette':'Tabletten'):'Stück'} pro Tag${pre.recInfo?' ('+pre.recInfo+')':''}`:''}. Ergänze Anzahl und Preis.${miss.length?`<br><span class="mu">Nicht gefunden: ${miss.join(', ')} – bitte selbst ergänzen.</span>`:''}`}
 function openStPre(pre){if(pre&&pre.strength&&(pre.strengthAmt===undefined||pre.strengthAmt==='')){const mg=+pre.strength;if(mg<1){pre.strengthAmt=Math.round(mg*1e5)/100;pre.strengthUnit='µg'}else{pre.strengthAmt=mg;pre.strengthUnit='mg'}}window.__stPre=pre;A['st-edit']({dataset:{kind:pre.kind||'Supplement',then:'plan'}})}
@@ -3018,12 +3036,12 @@ const A={
     const p=S.health.blood.find(x=>x.id===b.dataset.id),data={date:d,lab:$('#bl-l').value.trim(),vals};if(p)Object.assign(p,data);else S.health.blood.push({id:uid(),...data});closeSheet();save();setTimeout(()=>A.blood(),380)},
   'blood-panel':b=>{const p=S.health.blood.find(x=>x.id===b.dataset.id);if(!p)return;openSheet('Blutbild '+dmy(p.date),panelHtml(p))},
   'blood-report':b=>{const p=S.health.blood.find(x=>x.id===b.dataset.id);shareFile(bloodReport(p),`Blutbild-Vergleich ${p.date}.pdf`,'application/pdf')},
-  'blood-orig':async b=>{const p=S.health.blood.find(x=>x.id===b.dataset.id);try{const f=await IDB.get(p.pdfId);if(!f){alert('Die Original-Datei ist auf diesem Gerät nicht mehr vorhanden.');return}shareFile(new Uint8Array(f.buf),f.name,'application/pdf')}catch(e){alert('Die Datei konnte nicht geöffnet werden.')}},
+  'blood-orig':async b=>{const p=S.health.blood.find(x=>x.id===b.dataset.id);try{const f=await IDB.get(p.pdfId);if(!f){alert('Die Original-Datei ist auf diesem Gerät nicht mehr vorhanden.');return}shareFile(new Uint8Array(f.buf),f.name,f.type||'application/pdf')}catch(e){alert('Die Datei konnte nicht geöffnet werden.')}},
   'blood-imp-save':async b=>{const imp=window.__imp,d=$('#bl-d').value;if(!d){alert('Bitte ein Datum wählen.');return}
     const vals=$$('#bv-list .bv-row').map(r=>({n:r.querySelector('.bv-n').value.trim(),v:r.querySelector('.bv-v').value.trim().replace(',','.'),u:r.querySelector('.bv-u').value.trim(),lo:r.querySelector('.bv-lo').value.trim().replace(',','.'),hi:r.querySelector('.bv-hi').value.trim().replace(',','.')})).filter(x=>x.n&&x.v!==''&&!isNaN(+x.v));
     if(!vals.length){alert('Bitte mindestens einen Wert eintragen.');return}
     const p={id:uid(),date:d,lab:$('#bl-l').value.trim(),vals};
-    if(imp&&imp.buf){p.pdfId='pdf-'+p.id;try{await IDB.put(p.pdfId,{name:`Blutbild ${d}.pdf`,buf:imp.buf,orig:imp.name})}catch(e){delete p.pdfId;toast('Original-PDF konnte nicht gespeichert werden')}}
+    if(imp&&imp.buf){p.pdfId='pdf-'+p.id;try{const ex=/^image\//.test(imp.type)?(imp.type.split('/')[1]||'jpg').replace('jpeg','jpg'):'pdf';await IDB.put(p.pdfId,{name:`Blutbild ${d}.${ex}`,buf:imp.buf,orig:imp.name,type:imp.type})}catch(e){delete p.pdfId;toast('Original-PDF konnte nicht gespeichert werden')}}
     S.health.blood.push(p);window.__imp=null;closeSheet();save();setTimeout(()=>A['blood-panel']({dataset:{id:p.id}}),380)},
   'blood-del':b=>{if(!confirm('Laborbericht löschen?'))return;const dp=S.health.blood.find(x=>x.id===b.dataset.id);if(dp&&dp.pdfId)IDB.del(dp.pdfId).catch(()=>{});S.health.blood=S.health.blood.filter(x=>x.id!==b.dataset.id);closeSheet();save();setTimeout(()=>A.blood(),380)},
   'blood-pdf':()=>{const doc=PdfDoc('Blutwerte-Protokoll','alle Laborberichte · Stand '+dmy(iso(new Date())));
@@ -3167,10 +3185,14 @@ document.addEventListener('change',async e=>{
   if(e.target.classList.contains('ing-u')&&window.__sh){const n=+e.target.dataset.n,i=window.__sh.items[n];if(i){const g=ingG(i);i.pu=e.target.value;const p=i.pu&&(i.por||[]).find(x=>x.l===i.pu);i.amt=p?Math.max(0.5,Math.round(g/p.g*2)/2):Math.round(g);const a=$('.ing-a[data-n="'+n+'"]');if(a)a.value=fmt(i.amt);const x=$('#ing-s'+n);if(x)x.innerHTML=ingSub(i);shDrawTot()}return}
   if(e.target.id==='cam-in'){const f=e.target.files[0],cb=window.__camCb;if(!f||!cb)return;toast('Barcode wird gelesen …');let code=null;try{code=await decodeFile(f)}catch(x){}cb(code,null);return}
   if(e.target.id==='bl-pdf'&&e.target.files[0]){const file=e.target.files[0];e.target.value='';openSheet('Laborbericht',`<div class="mcard" style="text-align:center;padding:40px 16px"><div class="spin"></div><div class="mu" style="margin-top:14px">PDF wird gelesen …</div></div>`);
-    let buf,res={date:'',lab:'',vals:[]},err='';try{buf=await file.arrayBuffer();const lines=await pdfLines(buf);res=parseLab(lines);if(!lines.join('').trim())err='scan'}catch(x){err=String(x&&x.message||x)}
-    window.__imp={buf,name:file.name};const prev=[...S.health.blood].sort((a,b)=>b.date.localeCompare(a.date))[0];
+    let buf,res={date:'',lab:'',vals:[]},err='',viaAI=false,aiErr=null;const key=aiKey(),isImg=/^image\//.test(file.type);
+    try{buf=await file.arrayBuffer()}catch(x){err=String(x)}
+    if(buf&&aiProv(key)){const st=$('#sheet-c .mu');if(st)st.textContent='Die KI liest den Laborbericht …';
+      try{const media=isImg?[{mime:'image/jpeg',data:await imgB64(file,2000)}]:[{mime:'application/pdf',data:bufB64(buf)}];res=bloodFromAI(await aiCall(key,media,BLOOD_PROMPT(),4000));viaAI=res.vals.length>0}catch(x){aiErr=x}}
+    if(buf&&!viaAI&&!isImg){try{const lines=await pdfLines(buf);const r2=parseLab(lines);if(r2.vals.length||!res.vals.length)res=r2;if(!lines.join('').trim())err='scan'}catch(x){err=String(x&&x.message||x)}}
+    window.__imp={buf,name:file.name,type:file.type||'application/pdf'};const prev=[...S.health.blood].sort((a,b)=>b.date.localeCompare(a.date))[0];
     res.vals.forEach(v=>{if(v.lo===''&&v.hi===''&&prev){const pv=prev.vals.find(x=>x.n===v.n&&norm(x.u)===norm(v.u));if(pv){v.lo=pv.lo;v.hi=pv.hi}}});
-    openSheet('Werte prüfen',`<div class="hint-c" style="${res.vals.length?'background:rgba(48,209,88,.12)':''}">${res.vals.length?`<b>${res.vals.length} Werte automatisch erkannt.</b> Bitte kurz mit dem Bericht vergleichen und falls nötig korrigieren.`:err==='scan'?'Dieses PDF enthält keinen lesbaren Text (eingescannt). Trag die Werte bitte von Hand ein – das PDF wird trotzdem gespeichert.':err&&/import|module|fetch/i.test(err)?'Der PDF-Leser konnte nicht geladen werden. Beim ersten Mal braucht es Internet. Du kannst die Werte von Hand eintragen.':'Es wurden keine bekannten Werte erkannt. Trag sie bitte von Hand ein – das PDF wird trotzdem gespeichert.'}</div>
+    openSheet('Werte prüfen',`<div class="hint-c" style="${res.vals.length?'background:rgba(48,209,88,.12)':''}">${aiErr&&!viaAI?esc(aiErrTxt(aiErr))+' Es wurde die einfache Texterkennung verwendet.<br>':''}${res.vals.length?`<b>${res.vals.length} Werte ${viaAI?'von der KI':'automatisch'} erkannt.</b> Bitte kurz mit dem Bericht vergleichen und falls nötig korrigieren.`:err==='scan'?'Dieses PDF enthält keinen lesbaren Text (eingescannt). Trag die Werte bitte von Hand ein – das PDF wird trotzdem gespeichert.':err&&/import|module|fetch/i.test(err)?'Der PDF-Leser konnte nicht geladen werden. Beim ersten Mal braucht es Internet. Du kannst die Werte von Hand eintragen.':'Es wurden keine bekannten Werte erkannt. Trag sie bitte von Hand ein – das PDF wird trotzdem gespeichert.'}</div>
       <label>Datum der Blutentnahme<input type="date" id="bl-d" value="${res.date||iso(new Date())}"></label><label>Labor / Notiz<input id="bl-l" value="${esc(res.lab)}" placeholder="optional"></label>
       <div class="lbl">Werte</div><div id="bv-list">${(res.vals.length?res.vals:[{}]).map(bvRow).join('')}</div><button type="button" class="btn small ghost" data-act="bv-add">${ico('plus')}Wert hinzufügen</button>
       <datalist id="markers">${MARKERS.map(m=>`<option value="${m[0]}">`).join('')}</datalist><datalist id="bunits">${[...new Set(MARKERS.map(m=>m[1]))].map(u=>`<option value="${u}">`).join('')}</datalist>
