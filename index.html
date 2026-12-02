@@ -1400,16 +1400,24 @@ function parseSupp(code,p){const name0=(p.product_name_de||p.product_name||'').t
   if(form==='liquid'){const l=q.match(/(\d+(?:[.,]\d+)?)\s*(ml|cl|l)\b/i);if(l)per=nm(l[1])*({ml:1,cl:10,l:1000}[l[2].toLowerCase()])}
   if(!per&&p.product_quantity&&/caps|tab|stk|st/i.test(p.product_quantity_unit||''))per=+p.product_quantity;
   const st=name.match(/(\d+(?:[.,]\d+)?)\s*(mg|µg|mcg|ug)\b/i),strength=st?nm(st[1])/(/mg/i.test(st[2])?1:1000):'';
-  return{code,name:name||'',kind:'Supplement',form,perUnit:per,strength,imgUrl:p.image_front_small_url||'',src:'off'}}
-async function suppLookup(code){try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_de,brands,quantity,categories,categories_tags,image_front_small_url,product_quantity,product_quantity_unit`);
-    const j=await r.json();return j.status===1&&j.product?parseSupp(code,j.product):{code,notFound:true}}catch(e){return{code,offline:true}}}
+  return{code,name:(name||'').replace(/[\s,·-]+\d+\s*(?:x\s*)?(?:stk\.?\s*|stück\s*)?(?:vegane?\s+)?(?:kapseln|tabletten|softgels|caps|tabs|tablets|capsules|stück|stk)\b\.?/ig,'').trim(),kind:'Supplement',form,perUnit:per,strength,imgUrl:p.image_front_small_url||'',src:'off'}}
+/* Barcode in mehreren offenen Datenbanken suchen: Open Food Facts, Open Products Facts, Open Beauty Facts, UPCitemdb */
+async function suppLookup(code){const F='fields=product_name,product_name_de,brands,quantity,categories,categories_tags,image_front_small_url,product_quantity,product_quantity_unit';
+  const tmo=(u,ms=7000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
+  const off=host=>tmo(`https://${host}/api/v2/product/${code}.json?${F}`).then(r=>r.json()).then(j=>j.status===1&&j.product&&(j.product.product_name||j.product.product_name_de||j.product.brands)?parseSupp(code,j.product):null);
+  const upc=()=>tmo(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`).then(r=>r.json()).then(j=>{const it=j&&j.items&&j.items[0];if(!it||!it.title)return null;
+    const r=parseSupp(code,{product_name:it.title,brands:it.brand||'',quantity:(it.size||'')+' '+it.title,categories:(it.category||'')+' '+(it.description||'')});r.imgUrl=(it.images||[])[0]||'';
+    if(!r.perUnit||!r.recDose){try{const x=parseLabel([{t:it.title,h:10,p:0},...String(it.description||'').split(/[.\n]/).map(t=>({t,h:5,p:1}))]);if(!r.perUnit&&x.form===r.form)r.perUnit=x.perUnit;if(x.recDose)r.recDose=x.recDose}catch(e){}}return r});
+  const res=await Promise.allSettled([off('world.openfoodfacts.org'),off('world.openproductsfacts.org'),off('world.openbeautyfacts.org'),upc()]);
+  const hit=res.map(x=>x.status==='fulfilled'?x.value:null).find(Boolean);if(hit)return hit;
+  return res.every(x=>x.status==='rejected')&&!navigator.onLine?{code,offline:true}:{code,notFound:true}}
 async function urlToImg(u){try{const r=await fetch(u);if(!r.ok)return null;return await readImg(new File([await r.blob()],'p.jpg',{type:'image/jpeg'}))}catch(e){return null}}
 async function suppCode(code){const ex=S.stock.find(x=>x.code===code);
   if(ex){openSheet('Schon im Lager',`<div class="prod-h">${thumb(ex,56)}<div class="f1"><div class="rt" style="font-weight:600">${esc(ex.name)}</div><div class="rs">${fmt(r2(ex.qty))} ${cLabel(ex.container,ex.qty)} an Lager</div></div></div><p>Hast du eine neue Packung gekauft?</p>
     <div class="row-btns"><button class="btn primary" style="flex:1" data-act="plus1" data-id="${ex.id}">${ico('plus')}1 ${esc(ex.container)} dazu</button><button class="btn ghost" style="flex:1" data-act="st-edit" data-id="${ex.id}">Bearbeiten</button></div>`);return}
   const lib=(S.suppLib||{})[code];if(lib){openStPre({...lib,code,src:'lib'});return}
   openSheet('Packung scannen',`<div class="mcard" style="text-align:center;padding:40px 16px"><div class="spin"></div><div class="mu" style="margin-top:14px">Suche ${code} …</div></div>`);
-  const r=await suppLookup(code);if(r.imgUrl){const im=await urlToImg(r.imgUrl);if(im)r.img=im}openStPre(r)}
+  const r=await suppLookup(code);if(r.notFound){window.__ph={code,imgs:[],nf:true};photoSheet();return}if(r.imgUrl){const im=await urlToImg(r.imgUrl);if(im)r.img=im}openStPre(r)}
 
 /* ---------- Supplement per Foto erkennen (Texterkennung mit Tesseract) ---------- */
 const SUPP_KW=['vitamin d3','vitamin d','vitamin k2','vitamin c','vitamin b12','vitamin b6','vitamin b-komplex','vitamin b','vitamin e','vitamin a','multivitamin','magnesium','zink','zinc','eisen','iron','calcium','kalzium','kalium','selen','jod','omega-3','omega 3','fischöl','fish oil','krillöl','kreatin','creatin','creatine','whey','protein','casein','kollagen','collagen','ashwagandha','melatonin','coenzym q10','q10','biotin','folsäure','l-carnitin','carnitin','l-glutamin','glutamin','glutamine','bcaa','eaa','citrullin','beta-alanin','koffein','caffeine','spirulina','chlorella','probiotika','probiotic','curcuma','kurkuma','elektrolyte','tongkat ali','maca','dhea','bor','boron','nac','mariendistel','sägepalme','saw palmetto','ginseng','rhodiola','l-theanin','theanin','gaba','hyaluron','glucosamin','msm','lysin','arginin','taurin','tribulus','fenugreek','bockshornklee','resveratrol','astaxanthin','lutein','ginkgo','baldrian','5-htp','berberin','inositol','quercetin','cla','ala','mct','eisen','b-komplex','d3','k2'];
@@ -1460,7 +1468,7 @@ function imgCanvas(file,max=1800){return new Promise((res,rej)=>{const u=URL.cre
 async function ocrLines(file,idx,prog){const w=await ocrWorker(prog),c=await imgCanvas(file);const{data}=await w.recognize(c,{},{text:true,blocks:true});
   const lines=data.lines&&data.lines.length?data.lines:(data.blocks||[]).flatMap(b=>(b.paragraphs||[]).flatMap(p=>p.lines||[]));
   return lines.map(l=>({t:l.text,h:l.bbox?(l.bbox.y1-l.bbox.y0)/c.height*1000:0,c:l.confidence,p:idx}))}
-function photoSheet(){const ph=window.__ph;openSheet('Packung fotografieren',`<div class="hint-c" style="background:rgba(142,197,255,.1)">Fotografiere <b>jede Seite</b> einzeln – vorne, hinten und die Seiten mit Inhalt und Verzehrempfehlung. Gerade, scharf und gut beleuchtet klappt es am besten.</div>
+function photoSheet(){const ph=window.__ph;openSheet('Packung fotografieren',`${ph.nf?`<div class="hint-c">Barcode ${esc(ph.code)} ist in keiner Datenbank. Kein Problem: Fotografiere die Packung – TestTrack liest die Angaben selbst. Beim nächsten Scan wird sie dann sofort erkannt.</div><button class="link" style="margin:-4px 0 12px" data-act="ph-manual">Lieber selbst eintragen</button>`:''}<div class="hint-c" style="background:rgba(142,197,255,.1)">Fotografiere <b>jede Seite</b> einzeln – vorne, hinten und die Seiten mit Inhalt und Verzehrempfehlung. Gerade, scharf und gut beleuchtet klappt es am besten.</div>
     <div class="ph-grid">${ph.imgs.map((x,n)=>`<div class="ph-t"><img src="${x.url}" alt=""><button class="icon xs" data-act="ph-rm" data-n="${n}" aria-label="entfernen">✕</button><span>${n===0?'Vorderseite':'Seite '+(n+1)}</span></div>`).join('')}
       <label class="ph-add">${ico('camera')}<span>${ph.imgs.length?'Weitere Seite':'Vorderseite'}</span><input type="file" accept="image/*" capture="environment" id="ph-cam" class="vh"></label></div>
     <label class="btn ghost filebtn wide" style="margin-top:4px">Aus der Fotomediathek wählen<input type="file" accept="image/*" multiple id="ph-lib" class="vh"></label>
@@ -2948,7 +2956,7 @@ const A={
         <div class="row-btns"><button class="btn primary" style="flex:1" data-act="plus1" data-id="${ex.id}">${ico('plus')}1 ${esc(ex.container)} dazu</button><button class="btn ghost" style="flex:1" data-act="st-edit" data-id="${ex.id}">Bearbeiten</button></div>`);return}
       const lib=(S.suppLib||{})[code];if(lib){openStPre({...lib,code,src:'lib'});return}
       openSheet('Packung scannen',`<div class="mcard" style="text-align:center;padding:40px 16px"><div class="spin"></div><div class="mu" style="margin-top:14px">Suche ${code} …</div></div>`);
-      const r=await suppLookup(code);if(r.imgUrl){const im=await urlToImg(r.imgUrl);if(im)r.img=im}openStPre(r)}),
+      const r=await suppLookup(code);if(r.notFound){window.__ph={code,imgs:[],nf:true};photoSheet();return}if(r.imgUrl){const im=await urlToImg(r.imgUrl);if(im)r.img=im}openStPre(r)}),
   'scan-live-old':b=>{openSheet('Barcode scannen',`<div class="scanbox"><video id="sc-v" playsinline muted autoplay></video><div class="sc-frame"><i></i></div><div id="sc-st" class="sc-st">Kamera wird gestartet …</div></div>
       <div class="row-btns"><label class="btn ghost filebtn" style="flex:1;justify-content:center">${ico('camera')}Foto vom Barcode<input type="file" accept="image/*" capture="environment" id="sc-photo" class="vh"></label></div>
       <div class="lbl">Oder Nummer eingeben</div><div class="code-in"><input id="sc-code" inputmode="numeric" placeholder="z.B. 7613034626844"><button class="btn primary small" data-act="sc-go">Suchen</button></div>
