@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="TestTrack">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" href="icon-192.png?v=2">
 <title>TestTrack</title>
 <style>
 :root{
@@ -1229,6 +1229,13 @@ function renderHealth(){const ts=iso(new Date()),w=dayAgg('water',ts)||0,c=dayAg
 function noteQty(it,before,after){if(!it)return;S.emptied=S.emptied||[];const cb=Math.ceil(before-1e-6),ca=Math.ceil(after-1e-6);
   if(ca<cb)for(let k=0;k<cb-ca;k++)S.emptied.unshift({id:uid(),date:iso(new Date()),stockId:it.id,name:it.name,container:it.container,cost:unitPrice(it)});
   else if(ca>cb)for(let k=0;k<ca-cb;k++){const i=S.emptied.findIndex(e=>e.stockId===it.id);if(i>=0)S.emptied.splice(i,1)}}
+/* gekauft − vorhanden − kaputt = leer gewordene Dosen/Vials → stimmen mit «Verbraucht» überein */
+function syncEmptied(it){if(!it)return;S.emptied=S.emptied||[];const w=(S.waste||[]).filter(x=>x.stockId===it.id).reduce((a,x)=>a+Math.floor(x.amt+1e-6),0),
+  target=Math.max(0,Math.round(+it.bought||0)-Math.ceil(Math.max(0,it.qty)-1e-6)-w),cur=S.emptied.filter(e=>e.stockId===it.id).length;
+  if(target>cur)for(let k=0;k<target-cur;k++)S.emptied.unshift({id:uid(),date:iso(new Date()),stockId:it.id,name:it.name,container:it.container,cost:unitPrice(it)});
+  else if(target<cur)for(let k=0;k<cur-target;k++){const i=S.emptied.findIndex(e=>e.stockId===it.id);if(i>=0)S.emptied.splice(i,1)}
+  S.emptied.forEach(e=>{if(e.stockId===it.id){e.name=it.name;e.container=it.container}})}
+const openEmptied=()=>(S.emptied||[]).filter(e=>{const it=stockById(e.stockId);return it&&it.qty>0});
 function openInfo(it){const full=Math.floor(it.qty+1e-6),fr=it.qty-full;if(it.form!=='vial'||fr<1e-6||!(it.perUnit>0))return'';const c=fr*it.perUnit,pu=perUse(it),
   rest=pu>0?`noch ${Math.floor(c/pu+1e-6)} ${useWord(it)[Math.floor(c/pu+1e-6)===1?0:1]}`:`noch ${fmt(r2(c))} ${uLabel(it.contentUnit,c)}`;
   return full?`${full} ${cLabel(it.container,full)} voll · 1 angebrochen (${rest})`:`Angebrochen: ${rest}`}
@@ -1251,7 +1258,8 @@ function kontoHtml(mode){
       <div class="kbar"><i style="width:${total?sum(act)/total*100:0}%;background:var(--tint)"></i><i style="width:${total?sum(used)/total*100:0}%;background:var(--indigo)"></i></div>`}</div>
     <div class="lbl">${ico('folder')} Verbraucht (${used.length})</div>
     <div class="list">${usedRows||'<div class="row"><div class="rc"><span class="mu">Noch nichts aufgebraucht. Leere Supplements und Medikamente landen hier automatisch.</span></div></div>'}</div>
-    ${S.emptied&&S.emptied.length?`<div class="lbl">${ico('check')} Aufgebraucht (${S.emptied.length})</div><div class="list">${S.emptied.slice(0,60).map(e=>`<div class="row"><div class="rc"><div class="f1"><div class="rt">1 ${esc(e.container)} · ${esc(e.name)}</div><div class="rs">Leer seit ${dmy(e.date)}${e.cost?' · '+chf(e.cost):''}</div></div></div></div>`).join('')}</div>`:''}
+    ${openEmptied().length?`<div class="lbl">${ico('check')} Aufgebraucht (${openEmptied().length})</div><div class="list">${(()=>{const g={};openEmptied().forEach(e=>{const k=e.stockId;g[k]=g[k]||{n:0,cost:0,last:e.date,e};g[k].n++;g[k].cost+=+e.cost||0;if(e.date>g[k].last)g[k].last=e.date});
+      return Object.values(g).map(x=>{const it=stockById(x.e.stockId);return`<div class="row">${it?thumb(it,38):''}<div class="rc"><div class="f1"><div class="rt">${x.n} ${esc(cLabel(x.e.container,x.n))} · ${esc(x.e.name)}</div><div class="rs">Zuletzt leer: ${dmy(x.last)}${x.cost?' · '+chf(x.cost):''}</div></div></div></div>`}).join('')})()}</div>`:''}
     ${S.waste&&S.waste.length?`<div class="lbl">${ico('trash')} Kaputt / verloren (${S.waste.length})</div><div class="list">${S.waste.slice(0,50).map(w=>`<div class="row"><div class="rc"><div class="f1"><div class="rt">${esc(w.label)} · ${esc(w.name)}</div><div class="rs">${dmy(w.date)}${w.cost?' · '+chf(w.cost):''}</div></div><button class="btn small ghost" data-act="waste-undo" data-id="${w.id}">Rückgängig</button></div></div>`).join('')}</div>`:''}
     ${mode==='used'?'':`<div class="lbl">Im Lager (${act.length})</div><div class="list">${actRows||'<div class="row"><div class="rc"><span class="mu">Nichts an Lager.</span></div></div>'}</div>`}
     <p>Der Betrag passt sich automatisch an, sobald du etwas hinzufügst, nachfüllst oder löschst. Gelöschte Artikel werden auch aus dem Konto entfernt.</p>`;
@@ -1407,7 +1415,7 @@ function stockHtml(){
   return`<div class="stats">
     <div class="stat tap" data-act="konto"><div class="v"><small>CHF</small>${total.toFixed(0)}</div><div class="l">Total ausgegeben ›</div></div>
     <div class="stat"><div class="v"><small>CHF</small>${monthly.toFixed(0)}</div><div class="l">Kosten pro Monat</div></div>
-    <div class="stat tap" data-act="used"><div class="v" style="color:${nEmpty?'var(--red)':'var(--tint2)'}">${nEmpty+(S.emptied||[]).length}</div><div class="l">verbraucht ›</div></div></div>
+    <div class="stat tap" data-act="used"><div class="v" style="color:${nEmpty?'var(--red)':'var(--tint2)'}">${nEmpty+openEmptied().length}</div><div class="l">verbraucht ›</div></div></div>
   <div class="sh"><span>Bestand</span><button class="a" data-act="st-edit">Hinzufügen</button></div>
   ${(()=>{const card=it=>{const dl=daysLeft(it),up=unitPrice(it);
     const cls=it.qty<=0?'empty':(isLow(it)?'low':''),lvl=it.qty<=0?0:dl!==null?Math.min(1,dl/60):1;
@@ -1622,7 +1630,7 @@ function renderSettings(){
   <p class="foot">TestTrack 3.0 · funktioniert offline</p>`;
 }
 
-function render(){renderHome();renderTraining();renderMeals();renderCal();renderHealth();renderBP();renderSettings();runAnims();setTimeout(()=>JUST=null,50)}
+function render(){if(!S.emptiedSync){S.stock.forEach(it=>syncEmptied(it));S.emptiedSync=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}renderHome();renderTraining();renderMeals();renderCal();renderHealth();renderBP();renderSettings();runAnims();setTimeout(()=>JUST=null,50)}
 
 /* ---------- Sheet (iOS Page Sheet mit Navigationsleiste) ---------- */
 let pendingImg;
@@ -1775,7 +1783,7 @@ const A={
   'adj-unit':b=>{const el=$('#adj-u'),it=stockById(el.dataset.id),pu=adjPu(it),U=adjUnits(it,pu),from=U.find(x=>x[0]===el.dataset.v),to=U.find(x=>x[0]===b.dataset.v);
     if(!(from[0]==='use'&&!(pu>0))){const c=from[3](num($('#adj-rest').value)||0);$('#adj-rest').value=to[0]==='use'&&!(pu>0)?'':fmt(r2(to[2](c)))}
     el.dataset.v=to[0];$$('#adj-u button').forEach(x=>x.classList.toggle('on',x===b));adjPreview()},
-  'adj-save':b=>{const it=stockById(b.dataset.id),q=adjPreview();if(q===null){alert('Bitte angeben, wie viel 1 '+useWord(it)[0]+' ist – oder oben ml wählen.');return}if($('#adj-per')&&num($('#adj-per').value)>0)it.useAmt=num($('#adj-per').value);it.qty=+q.toFixed(4);closeSheet();save();toast(q>0?'Bestand angepasst':'Ab in «Verbraucht»')},
+  'adj-save':b=>{const it=stockById(b.dataset.id),q=adjPreview();if(q===null){alert('Bitte angeben, wie viel 1 '+useWord(it)[0]+' ist – oder oben ml wählen.');return}if($('#adj-per')&&num($('#adj-per').value)>0)it.useAmt=num($('#adj-per').value);it.qty=+q.toFixed(4);syncEmptied(it);closeSheet();save();toast(q>0?'Bestand angepasst':'Ab in «Verbraucht»')},
   'adj-open-empty':b=>{const it=stockById(b.dataset.id),b0=it.qty;it.qty=Math.floor(it.qty+1e-9);noteQty(it,b0,it.qty);closeSheet();save();toast(it.qty>0?'Angebrochenes ausgebucht':'Ab in «Verbraucht»')},
   'adj-empty':b=>{const it=stockById(b.dataset.id);if(!confirm(`«${it.name}» als aufgebraucht markieren?`))return;it.qty=0;closeSheet();save();toast('Ab in «Verbraucht»')},
   'just-stock':()=>{closeSheet();toast('Im Lager gespeichert')},
@@ -1788,7 +1796,7 @@ const A={
   'supp-stop':b=>{const ts=iso(new Date()),y=addDays(ts,-1);S.schedule=S.schedule.filter(s=>{if(s.stockId!==b.dataset.id||(s.end&&s.end<ts))return true;
       const takenToday=S.log[ts]&&Object.keys(S.log[ts]).some(k=>k.split('@')[0]===s.id);if(!s.start||s.start>=ts&&!takenToday)return false;s.end=takenToday?ts:y;return true});
     closeSheet();save();toast('Aus dem Tagesplan entfernt')},
-  'supp-del':b=>{const it=stockById(b.dataset.id);if(!confirm(`«${it.name}» wirklich ganz löschen?`))return;S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);closeSheet();save();toast('Gelöscht')},
+  'supp-del':b=>{const it=stockById(b.dataset.id);if(!confirm(`«${it.name}» wirklich ganz löschen?`))return;S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);S.emptied=(S.emptied||[]).filter(e=>e.stockId!==it.id);S.waste=(S.waste||[]).filter(e=>e.stockId!==it.id);closeSheet();save();toast('Gelöscht')},
   /* Einnahme-Plan */
   'sch-edit':b=>{if(!S.stock.filter(x=>x.kind!=='Zubehör').length){alert('Bitte zuerst im Lager ein Supplement oder Medikament anlegen.');A['st-edit']({dataset:{then:'plan'}});return}
     const id=b.dataset.id,sid0=b.dataset.stock||S.stock.filter(x=>x.kind!=='Zubehör')[0].id,s=S.schedule.find(x=>x.id===id)||sch(sid0,['08:00'],1,'weekly',ALL,defUnit(stockById(sid0)));
@@ -1878,8 +1886,8 @@ const A={
     if(!(per>0)){alert(f==='vial'?'Bitte angeben, wie viele ml ein Vial enthält.':'Bitte den Inhalt pro Packung angeben.');return}
     const qty=n('f-qty'),data={name,kind,form:f,container:FORMS[f][1],contentUnit:FORMS[f][2],perUnit:per,range:$('#f-range').value,warn:Math.max(0,Math.round(num($('#f-warn').value)))||0,qty,price:n('f-price'),img:pendingImg||null,
       conc:f==='vial'?n('f-conc'):0,loss:f==='vial'||f==='liquid'?n('f-loss'):0,strength:f==='tabs'||f==='caps'?n('f-str'):0,syrMl:f==='a-syringe'?n('f-sml'):0,gauge:f==='a-syringe'||f==='a-needle'?$('#f-gauge').value.trim().replace(/g$/i,''):'',nmm:f==='a-syringe'||f==='a-needle'?n('f-nmm'):0};
-    const bt=n('f-bought')||Math.ceil(qty-1e-9)||0;data.bought=bt;data.cost=Math.round(data.price*bt*100)/100;const it=stockById(b.dataset.id),nid=uid();if(it)Object.assign(it,data);else S.stock.push({id:nid,...data});closeSheet();save();if(b.dataset.then&&b.dataset.then.startsWith('sch:'))setTimeout(()=>A['sch-edit']({dataset:{id:b.dataset.then.slice(4)}}),350);else if(b.dataset.then==='plan')setTimeout(()=>A['sch-edit']({dataset:{stock:it?it.id:nid,fresh:1}}),350)},
-  'st-del':b=>{const it=stockById(b.dataset.id);if(confirm(`«${it.name}» löschen? Geplante Einnahmen dafür werden ebenfalls entfernt.`)){S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);closeSheet();save()}},
+    const bt=n('f-bought')||Math.ceil(qty-1e-9)||0;data.bought=bt;data.cost=Math.round(data.price*bt*100)/100;const it=stockById(b.dataset.id),nid=uid();if(it)Object.assign(it,data);else S.stock.push({id:nid,...data});syncEmptied(it||stockById(nid));closeSheet();save();if(b.dataset.then&&b.dataset.then.startsWith('sch:'))setTimeout(()=>A['sch-edit']({dataset:{id:b.dataset.then.slice(4)}}),350);else if(b.dataset.then==='plan')setTimeout(()=>A['sch-edit']({dataset:{stock:it?it.id:nid,fresh:1}}),350)},
+  'st-del':b=>{const it=stockById(b.dataset.id);if(confirm(`«${it.name}» löschen? Geplante Einnahmen dafür werden ebenfalls entfernt.`)){S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);S.emptied=(S.emptied||[]).filter(e=>e.stockId!==it.id);S.waste=(S.waste||[]).filter(e=>e.stockId!==it.id);closeSheet();save()}},
   restock:b=>{const it=stockById(b.dataset.id);
     openSheet(esc(it.name)+' nachfüllen',`<p class="mu sm">Aktuell: ${fmt(it.qty)} ${cLabel(it.container,it.qty)}</p>
     <div class="g2"><label>Neue ${cLabel(it.container,2)}<input id="r-n" data-id="${it.id}" inputmode="decimal" value="1"></label><label>Preis total (CHF)<input id="r-p" inputmode="decimal" value="${unitPrice(it)>0?r2(unitPrice(it)):''}" placeholder="z.B. 40"></label></div>
@@ -2091,7 +2099,7 @@ const A={
   konto:()=>{openSheet('Konto',kontoHtml('all'));runAnims($('#sheet-c'))},
   used:()=>{openSheet('Verbraucht',kontoHtml('used'));runAnims($('#sheet-c'))},
   'used-del':b=>{const it=stockById(b.dataset.id);if(!it)return;
-    if(confirm(`«${it.name}» endgültig löschen? Die Kosten (${chf(it.cost)}) werden auch aus dem Konto entfernt.`)){S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);save();A[b.dataset.back==='used'?'used':'konto']()}},
+    if(confirm(`«${it.name}» endgültig löschen? Die Kosten (${chf(it.cost)}) werden auch aus dem Konto entfernt.`)){S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);S.emptied=(S.emptied||[]).filter(e=>e.stockId!==it.id);S.waste=(S.waste||[]).filter(e=>e.stockId!==it.id);save();A[b.dataset.back==='used'?'used':'konto']()}},
   /* Erinnerungen */
   notif:()=>{const n=N(),plan=S.schedule.filter(x=>stockById(x.stockId));
     openSheet('Erinnerungen',`<p>TestTrack erstellt eine Kalender-Datei mit allen Erinnerungen. Einmal in den iPhone-Kalender übernommen, meldet sich dein iPhone pünktlich – auch offline und wenn die App geschlossen ist.</p>
