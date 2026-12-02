@@ -26,19 +26,21 @@ html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-w
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
 img,svg{-webkit-user-drag:none;user-drag:none}
 html,body,*{scrollbar-width:none}::-webkit-scrollbar{display:none;width:0;height:0}
-html{scroll-behavior:smooth;background:var(--bg);min-height:calc(100% + env(safe-area-inset-top))}
+html{background:var(--bg)}
 #vhfix{position:absolute;top:0;left:0;width:1px;height:100vh;pointer-events:none;opacity:0}
-body{margin:0;background:var(--bg);color:var(--l1);font:17px/1.29 var(--sf);letter-spacing:-.022em;padding-bottom:calc(83px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--l1);font:17px/1.29 var(--sf);letter-spacing:-.022em;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 body.open{overflow:hidden}
 button{font:inherit;color:inherit;letter-spacing:inherit}
 svg.ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* Navigationsleiste */
-.top{position:sticky;top:0;z-index:20;height:calc(env(safe-area-inset-top) + 44px);padding-top:env(safe-area-inset-top);display:flex;align-items:center;justify-content:center;background:transparent;border-bottom:.5px solid transparent;transition:background .2s,border-color .2s}
+.top{position:fixed;top:0;left:0;right:0;z-index:20;height:calc(env(safe-area-inset-top) + 44px);padding-top:env(safe-area-inset-top);display:flex;align-items:center;justify-content:center;background:transparent;border-bottom:.5px solid transparent;transition:background .2s,border-color .2s}
 .scrolled .top{background:rgba(22,22,24,.8);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border-bottom-color:rgba(255,255,255,.12)}
 .top .cur{font-size:17px;font-weight:600;opacity:0;transition:opacity .2s}
 .scrolled .top .cur{opacity:1}
 .logo{display:none}
-main{max-width:600px;margin:0 auto;padding:0 16px;min-height:calc(100vh + 1px)}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+main{position:fixed;top:0;left:0;right:0;bottom:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;scroll-behavior:smooth;scrollbar-width:none;padding:calc(env(safe-area-inset-top) + 44px) max(16px,calc((100% - 568px)/2)) calc(83px + env(safe-area-inset-bottom))}
+main::-webkit-scrollbar{display:none;width:0;height:0;background:transparent}
 .page{padding:4px 0 10px;scroll-margin-top:calc(env(safe-area-inset-top) + 44px);min-height:30vh}
 /* Large Title */
 .lt{padding:2px 4px 6px}
@@ -2451,7 +2453,7 @@ function openSheet(title,html){
   const pr=body.querySelector('.sheet-actions .primary');
   if(pr){pr.className='nb strong';if(pr.textContent.length>11)pr.textContent='Weiter';$('#snav-r').appendChild(pr)}
   else{const cl=c.querySelector('.snav .nb');cl.textContent='Fertig';cl.className='nb strong';cl.before(document.createElement('span'));$('#snav-r').appendChild(cl)}
-  c.scrollTop=0;document.querySelector('main').style.transformOrigin=`50% ${scrollY+innerHeight/2}px`;document.body.classList.add('open');
+  c.scrollTop=0;document.querySelector('main').style.transformOrigin='50% 50%';document.body.classList.add('open');
 }
 function closeSheet(){stopScan();document.body.classList.remove('open');pendingImg=undefined}
 function stTotal(){const p=num($('#f-price').value),b=num($('#f-bought').value)||Math.ceil(num($('#f-qty').value)-1e-9)||0;$('#f-total').textContent=p>0&&b>0?`Total bezahlt: ${chf(p*b)} (${fmt(b)} × ${chf(p)})`:''}
@@ -2490,19 +2492,20 @@ let maxVH=innerHeight;
 function healViewport(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
   if(maxVH-innerHeight<=4&&!(window.visualViewport&&maxVH-window.visualViewport.height>4))return;
   let el=document.getElementById('vhfix');if(!el){el=document.createElement('div');el.id='vhfix';document.body.appendChild(el)}
-  const y=scrollY,m=document.querySelector('main');el.style.display='none';m.style.display='none';void document.body.offsetHeight;el.style.display='';m.style.display='';scrollTo(0,y)}
+  const m=document.querySelector('main'),y=m.scrollTop;el.style.display='none';m.style.display='none';void document.body.offsetHeight;el.style.display='';m.style.display='';m.scrollTop=y}
 addEventListener('resize',()=>{maxVH=Math.max(maxVH,innerHeight);setTimeout(healViewport,200)});
 document.addEventListener('focusout',()=>setTimeout(healViewport,160));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(healViewport,120)});
 ['gesturestart','gesturechange'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 document.addEventListener('contextmenu',e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault()});
-function onScroll(){document.body.classList.toggle('scrolled',scrollY>40)}
+const SCR=()=>document.querySelector('main');
+function onScroll(){document.body.classList.toggle('scrolled',SCR().scrollTop>40)}
 let curPage='home';
 function go(id){if(id==='stock'){calMode='stock';renderCal();id='cal'}const sec=document.getElementById(id);if(!sec||!sec.classList.contains('page'))return;const same=id===curPage;curPage=id;
-  if(!same)scrollTo({top:0,behavior:'instant'});
+  if(!same)SCR().scrollTo({top:0,behavior:'instant'});
   $$('.page').forEach(p=>p.classList.toggle('on',p.id===id));
   $$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id||(id==='bp'&&b.dataset.s==='health')||(id==='settings'&&b.dataset.s==='home')));
-  $('#cur').textContent=sec.dataset.name;scrollTo({top:0,behavior:same?'smooth':'instant'});if(same)return;
+  $('#cur').textContent=sec.dataset.name;SCR().scrollTo({top:0,behavior:same?'smooth':'instant'});if(same)return;
   if(!RM){sec.classList.remove('reveal');void sec.offsetWidth;sec.classList.add('reveal');setTimeout(()=>sec.classList.remove('reveal'),900)}replay(sec);onScroll()}
 const pageHead=(t,act='',back=false)=>`${back?`<button class="backb" data-act="go" data-s="${back===true?'home':back}"><svg viewBox="0 0 11 18"><path d="M9 2 2 9l7 7"/></svg>${back==='health'?'Gesundheit':'Übersicht'}</button>`:''}<div class="ph"><h1>${t}</h1>${act}</div>`;
 const phBtn=(act,label,extra='')=>`<button class="ph-a" data-act="${act}" ${extra} aria-label="${label}">${ico('plus')}</button>`;
@@ -3181,7 +3184,7 @@ document.addEventListener('change',async e=>{
 if(DEMO&&!(S.profile&&S.profile.onboarded)){if(FRESH){sampleHistory(S);S.weights=sampleWeights(80)}S.profile=Object.assign(S.profile||{},{height:180,birth:'2000-01-01',onboarded:true});if(!S.weights.length)S.weights=sampleWeights(80)}
 render();go('home');
 splash(()=>{if(!(S.profile&&S.profile.onboarded))showOnboarding(FRESH)});
-addEventListener('scroll',onScroll,{passive:true});onScroll();
+SCR().addEventListener('scroll',onScroll,{passive:true});onScroll();
 let lastDay=iso(new Date());
 setInterval(()=>{if(document.body.classList.contains('open'))return;if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}renderHome();renderMeals();runAnims()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render()}});
