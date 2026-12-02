@@ -2943,6 +2943,11 @@ const A={
   reset:()=>{if(confirm('Wirklich ALLES löschen? Das kann nicht rückgängig gemacht werden.')){S=emptyState();migrate();save();go('home');showOnboarding(false)}}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b,e);if($('#f-dose-l')&&/^time/.test(b.dataset.act))doseHint()}});
+/* Zahlenfelder: Cursor beim Antippen immer ganz rechts hinter die Zahl */
+const isNumIn=t=>t&&t.tagName==='INPUT'&&(t.inputMode==='decimal'||t.inputMode==='numeric'||t.type==='tel');
+const caretEnd=t=>{const go=()=>{try{const n=t.value.length;t.setSelectionRange(n,n)}catch(x){}};go();requestAnimationFrame(go);setTimeout(go,60)};
+document.addEventListener('focusin',e=>{if(isNumIn(e.target)){e.target.__fAt=Date.now();caretEnd(e.target)}});
+['touchend','mouseup','click'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(isNumIn(t)&&Date.now()-(t.__fAt||0)<700)caretEnd(t)},true));
 document.addEventListener('input',e=>{if(e.target.id==='f-dose'&&$('#dose-hint'))doseHint();if(e.target.id==='p-amt'||e.target.classList.contains('pn'))prodCalc();if(e.target.id==='lib-q')$('#lib-list').innerHTML=libHtml(e.target.value);if(e.target.id==='sh-q')shRes(e.target.value);if(e.target.classList.contains('ing-a')&&window.__sh){const i=window.__sh.items[+e.target.dataset.n];if(i){i.amt=num(e.target.value);const x=$('#ing-s'+e.target.dataset.n);if(x)x.innerHTML=ingSub(i);shDrawTot()}}if(e.target.id==='adj-full'||e.target.id==='adj-rest'||e.target.id==='adj-per')adjPreview();if(['f-price','f-bought','f-qty'].includes(e.target.id)&&$('#f-total'))stTotal();if(e.target.id==='r-n'||e.target.id==='r-p')rsCalc(e.target.id)});
 document.addEventListener('change',async e=>{
   if(e.target.classList.contains('ing-u')&&window.__sh){const n=+e.target.dataset.n,i=window.__sh.items[n];if(i){const g=ingG(i);i.pu=e.target.value;const p=i.pu&&(i.por||[]).find(x=>x.l===i.pu);i.amt=p?Math.max(0.5,Math.round(g/p.g*2)/2):Math.round(g);const a=$('.ing-a[data-n="'+n+'"]');if(a)a.value=fmt(i.amt);const x=$('#ing-s'+n);if(x)x.innerHTML=ingSub(i);shDrawTot()}return}
