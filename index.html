@@ -1210,22 +1210,13 @@ const IDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((r
   async put(k,v){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})},
   async get(k){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('files').objectStore('files').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
   async del(k){const db=await this.open();return new Promise(res=>{const t=db.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=()=>res()})}};
-const PDFJS_CDN='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';
-const pdfjsCache={};
-/* PDF-Leser wird einmal mit Internet geladen und dann im Gerät gespeichert -> danach auch offline */
-async function cdnResp(name){const url=PDFJS_CDN+name;let c=null;try{c=await caches.open('testtrack-pdf')}catch(e){}let r=c&&await c.match(url);
-  if(!r){r=await fetch(url);if(!r.ok)throw new Error('PDF-Leser nicht erreichbar');if(c)await c.put(url,r.clone())}return r}
-const cdnBlob=async n=>URL.createObjectURL(new Blob([await (await cdnResp(n)).text()],{type:'text/javascript'}));
-function prefetchPdfjs(){if(!navigator.onLine||!window.caches)return;Promise.all(['pdf.min.mjs','pdf.worker.min.mjs'].map(cdnResp)).catch(()=>{})}
-function loadPdfjs(cdn){const k=cdn?'cdn':'local';return pdfjsCache[k]||(pdfjsCache[k]=(cdn?Promise.all([cdnBlob('pdf.min.mjs'),cdnBlob('pdf.worker.min.mjs')]).then(async([l,w])=>{const m=await import(l);m.GlobalWorkerOptions.workerSrc=w;return m})
-  :import('./pdfjs.js').then(m=>{m.GlobalWorkerOptions.workerSrc=new URL('./pdfjs-worker.js',location.href).href;return m})).catch(e=>{delete pdfjsCache[k];throw e}))}
-async function pdfLinesWith(lib,buf){const doc=await lib.getDocument({data:new Uint8Array(buf.slice(0))}).promise,out=[];
+let pdfjsP=null;
+function loadPdfjs(){return pdfjsP||(pdfjsP=import('./pdfjs.js').then(m=>{m.GlobalWorkerOptions.workerSrc=new URL('./pdfjs-worker.js',location.href).href;return m}).catch(e=>{pdfjsP=null;throw e}))}
+async function pdfLines(buf){const lib=await loadPdfjs(),doc=await lib.getDocument({data:new Uint8Array(buf.slice(0))}).promise,out=[];
   for(let p=1;p<=Math.min(doc.numPages,15);p++){const pg=await doc.getPage(p),tc=await pg.getTextContent(),rows=[];
     tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const x=it.transform[4],y=it.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r){r={y,items:[]};rows.push(r)}r.items.push({x,s:it.str,w:it.width||0})});
     rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.items.sort((a,b)=>a.x-b.x);let line='',end=null;r.items.forEach(i=>{if(end!==null){const gap=i.x-end;line+=gap>10?'   ':gap>1.2?' ':''}line+=i.s;end=i.x+i.w});out.push(line.replace(/\s+/g,' ').trim())})}
   return out}
-/* zuerst die Dateien aus der App, sonst (mit Internet) vom CDN */
-async function pdfLines(buf){try{return await pdfLinesWith(await loadPdfjs(false),buf)}catch(e){return await pdfLinesWith(await loadPdfjs(true),buf)}}
 const LAB_SYN=[['Testosteron frei',/testosteron[,\s-]*frei|freies\s*testosteron|free\s*testosterone/i,'pmol/l'],['Testosteron gesamt',/testosteron|testosterone/i,'nmol/l'],
   ['Östradiol (E2)',/(ö|oe|o)stradiol|estradiol|\bE2\b/i,'pmol/l'],['SHBG',/\bSHBG\b|sexualhormon/i,'nmol/l'],['LH',/\bLH\b|luteinisierend/i,'U/l'],['FSH',/\bFSH\b|follikelstimul/i,'U/l'],
   ['Prolaktin',/prolaktin|prolactin/i,'µg/l'],['PSA',/\bPSA\b|prostata.?spez/i,'µg/l'],['HbA1c',/hb\s*a1c|glykiertes|glykohämo/i,'%'],
@@ -1891,7 +1882,6 @@ function renderSettings(){
   <p class="foot">TestTrack 3.0 · funktioniert offline</p>`;
 }
 
-setTimeout(prefetchPdfjs,8000);
 function render(){if(!S.foodsInit){S.foods=S.foods||[];(S.health.products||[]).forEach(p=>upsertFood(prodToFood(p)));S.foodsInit=1}if(!S.emptiedSync){S.stock.forEach(it=>syncEmptied(it));S.emptiedSync=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}renderHome();renderTraining();renderMeals();renderCal();renderHealth();renderBP();renderSettings();runAnims();setTimeout(()=>JUST=null,50)}
 
 /* ---------- Sheet (iOS Page Sheet mit Navigationsleiste) ---------- */
