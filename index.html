@@ -262,7 +262,9 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .occ-head.tap{cursor:pointer;align-items:center}.occ-head .oh-ed{color:var(--l2);font-size:12px;margin-top:2px}
 .sc{transition:transform .25s cubic-bezier(.2,.8,.2,1)}.sc.sc-hold{transform:scale(.97)}
 .sc.sc-drag{transform:scale(1.035);box-shadow:0 18px 44px rgba(0,0,0,.6),0 0 0 1.5px var(--tint)}
-.sc-ph{border-radius:12px;border:1.5px dashed rgba(142,197,255,.6);background:var(--tint15);margin-bottom:8px}
+.sc-ph{background:transparent;border:0}
+#cal .row[data-drag]{transition:transform .25s cubic-bezier(.2,.8,.2,1)}#cal .row.sc-hold{transform:scale(.98)}
+.row.sc-drag{background:var(--bg3);border-radius:12px;transform:scale(1.03);box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 0 1.5px var(--tint)}.row.sc-drag .rc{border-color:transparent!important}
 .st-none{text-align:center;color:var(--l2);font-size:15px;padding:24px 0}
 .search{display:flex;align-items:center;gap:8px;background:var(--bg3);border-radius:12px;padding:0 12px;margin-bottom:12px}.search svg{width:18px;height:18px;color:var(--l2);flex:none}
 .search input{flex:1;background:transparent!important;border:0!important;padding:12px 0!important;font-size:17px!important;color:var(--l1)}
@@ -965,8 +967,9 @@ const addRow=(txt,act,attrs='')=>`<div class="row tap add" data-act="${act}" ${a
 /* ---------- Checkliste ---------- */
 function checklist(ds,doses,mode){
   const future=ds>iso(new Date());
+  if(S.schManual){const ix=id=>{const k=S.schedule.findIndex(s=>s.id===id);return k<0?1e9:k};doses=doses.slice().sort((a,b)=>ix(a.sid)-ix(b.sid)||a.time.localeCompare(b.time))}
   return listOr(doses.map(d=>{const it=stockById(d.stockId),on=isTaken(ds,d.id),sk=isSkipped(ds,d.id);
-    return`<div class="row tap ${on?'done':''} ${sk?'skipped':''}" data-act="occ" data-d="${ds}" data-id="${d.id}">
+    return`<div class="row tap ${on?'done':''} ${sk?'skipped':''}" data-act="occ" data-d="${ds}" data-id="${d.id}" data-drag="sch" data-did="${d.sid}">
       <button class="ck ${on?'on':''} ${sk?'sk':''} ${JUST===d.id?'just':''}" ${future||sk?'disabled':''} data-act="take" data-d="${ds}" data-id="${d.id}" aria-label="abhaken">${on?'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':sk?'<svg viewBox="0 0 24 24"><path d="M7 12h10"/></svg>':''}</button>
       ${thumb(it,38)}
       <div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${d.time} · ${doseTxt(it,d.dose,d.unit)}${sk?' · <span class="orc">ausgelassen</span>':''}${d.moved?' · <span style="color:var(--tint)">verschoben vom '+short(d.moved)+'</span>':''}${accTxt(d.sid)}${it.qty<=0&&!on&&!sk?' · <span class="red">nicht an Lager</span>':''}</div></div>
@@ -2286,10 +2289,10 @@ function renderCal(){
   let h=`${pageHead('Supplements',calMode==='stock'?phBtn('st-edit','Hinzufügen'):phBtn('supp-add','Supplement hinzufügen'))}<div class="seg">${[['day','Heute'],['month','Kalender'],['stock','Lager']].map(([v,l])=>`<button class="${calMode===v?'on':''}" data-act="cal-mode" data-m="${v}">${l}</button>`).join('')}</div>`;
   if(calMode==='stock'){$('#cal').innerHTML=h+stockHtml();stSearch();return}
   if(calMode==='day'){
-    const doses=dosesFor(now),plan=[...S.schedule].filter(s=>stockById(s.stockId)).sort((a,b)=>a.times[0].localeCompare(b.times[0]));
+    const doses=dosesFor(now),plan=[...S.schedule].filter(s=>stockById(s.stockId));if(!S.schManual)plan.sort((a,b)=>a.times[0].localeCompare(b.times[0]));
     h+=`<div class="sh"><span>${DAYS[wd(now)]}, ${dmy(ts)}</span><span>${doses.filter(d=>isTaken(ts,d.id)).length} von ${doses.filter(d=>!isSkipped(ts,d.id)).length}</span></div>${checklist(ts,doses,'edit')}
     <div class="sh"><span>Meine Supplements & Medikamente</span><button class="a" data-act="supp-add">Hinzufügen</button></div>
-    <div class="list">${plan.filter(s=>!(s.end&&s.end<ts)).map(s=>{const it=stockById(s.stockId);return`<div class="row tap" data-act="sch-edit" data-id="${s.id}">${thumb(it,34)}
+    <div class="list">${plan.filter(s=>!(s.end&&s.end<ts)).map(s=>{const it=stockById(s.stockId);return`<div class="row tap" data-act="sch-edit" data-id="${s.id}" data-drag="sch" data-did="${s.id}">${thumb(it,34)}
       <div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${s.times.join(', ')} · ${doseTxt(it,s.dose,s.doseUnit)}${s.times.length>1?' je':''}${accTxt(s.id)}</div><div class="r2" style="color:var(--tint)">${repeatLabel(s)}${pauseLabel(s)}</div></div>
       <button class="rm-b" data-act="supp-rm" data-id="${it.id}" aria-label="${esc(it.name)} entfernen">−</button></div></div>`}).join('')}
       ${S.stock.filter(it=>it.kind!=='Zubehör'&&it.qty>0&&!S.schedule.some(s=>s.stockId===it.id&&!(s.end&&s.end<ts))).map(it=>`<div class="row tap" data-act="sch-edit" data-stock="${it.id}">${thumb(it,34)}
@@ -2332,11 +2335,11 @@ function occAccHtml(s,ds,oid){const L=S.stock.filter(x=>x.kind==='Zubehör'&&(x.
 /* Lager: lange drücken und ziehen = Reihenfolge ändern (innerhalb der Gruppe), Reihenfolge = Position in S.stock */
 let DR=null,LP=null,DRBUSY=false;
 const EASE='cubic-bezier(.2,.8,.2,1)';
-function drStart(card,y){if(DRBUSY)return;const r=card.getBoundingClientRect(),ph=document.createElement('div');ph.className='sc-ph';ph.style.height=r.height+'px';card.parentNode.insertBefore(ph,card);
+function drStart(card,y){if(DRBUSY)return;const r=card.getBoundingClientRect(),ph=document.createElement('div');ph.className='sc-ph';ph.style.height=r.height+'px';ph.style.marginBottom=getComputedStyle(card).marginBottom;card.parentNode.insertBefore(ph,card);
   Object.assign(card.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',zIndex:999,pointerEvents:'none',margin:'0',transition:'transform .2s '+EASE+',box-shadow .2s'});
-  requestAnimationFrame(()=>card.classList.add('sc-drag'));DR={card,ph,g:card.closest('.stg'),y0:y,top0:r.top,y};requestAnimationFrame(drTick)}
+  requestAnimationFrame(()=>card.classList.add('sc-drag'));DR={card,ph,g:card.parentElement,y0:y,top0:r.top,y};requestAnimationFrame(drTick)}
 /* Platzhalter verschieben – die anderen Karten gleiten weich nach (FLIP) */
-function drPlace(y){const sibs=[...DR.g.querySelectorAll('.sc[data-sid]')].filter(c=>c!==DR.card&&c.offsetParent);let before=null;
+function drPlace(y){const sibs=[...DR.g.querySelectorAll(':scope>[data-drag]')].filter(c=>c!==DR.card&&c.offsetParent);let before=null;
   for(const c of sibs){const r=c.getBoundingClientRect();if(y<r.top+r.height/2){before=c;break}}
   const last=sibs[sibs.length-1],need=before?DR.ph.nextElementSibling!==before:(last&&last.nextElementSibling!==DR.ph);if(!need)return;
   const first=new Map(sibs.map(c=>[c,c.getBoundingClientRect().top]));if(before)before.before(DR.ph);else last.after(DR.ph);
@@ -2346,9 +2349,12 @@ function drTick(){if(!DR)return;const y=DR.y,H=innerHeight,v=y<150?-(150-y)/9:y>
 function drEnd(){if(!DR)return;const{card,ph,g}=DR;DR=null;DRBUSY=true;window.__noClick=Date.now();const t=ph.getBoundingClientRect().top;
   card.style.transition='top .26s '+EASE+',transform .26s '+EASE+',box-shadow .26s';card.style.top=t+'px';card.classList.remove('sc-drag');
   setTimeout(()=>{ph.replaceWith(card);card.style.cssText='';DRBUSY=false;window.__noClick=Date.now();
-    const ids=[...g.querySelectorAll('.sc[data-sid]')].map(c=>c.dataset.sid),pos=[];S.stock.forEach((x,i)=>{if(ids.includes(x.id))pos.push(i)});const items=ids.map(id=>stockById(id));
-    if(items.every(Boolean)&&items.length===pos.length&&items.some((x,k)=>S.stock[pos[k]]!==x)){pos.forEach((p,k)=>S.stock[p]=items[k]);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){save()}}},270)}
-function lpStart(e,x,y){const c=e.target.closest('#cal .sc[data-sid]');if(!c||e.target.closest('button,input,select,a'))return;lpCancel();c.classList.add('sc-hold');LP={c,x,y,tm:setTimeout(()=>{c.classList.remove('sc-hold');LP=null;drStart(c,y)},450)}}
+    const kind=card.dataset.drag,ids=[...new Set([...g.querySelectorAll(':scope>[data-drag]')].map(c=>c.dataset.did))],arr=kind==='sch'?S.schedule:S.stock,pos=[];
+    arr.forEach((x,i)=>{if(ids.includes(x.id))pos.push(i)});const items=ids.map(id=>arr.find(x=>x.id===id));
+    if(items.every(Boolean)&&items.length===pos.length&&(items.some((x,k)=>arr[pos[k]]!==x)||(kind==='sch'&&!S.schManual))){pos.forEach((p,k)=>arr[p]=items[k]);if(kind==='sch')S.schManual=true;
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){save()}
+      if(kind==='sch'){const st=SCR().scrollTop;renderCal();SCR().scrollTop=st}}},270)}
+function lpStart(e,x,y){const c=e.target.closest('#cal [data-drag]');if(!c||e.target.closest('button,input,select,a'))return;lpCancel();c.classList.add('sc-hold');LP={c,x,y,tm:setTimeout(()=>{c.classList.remove('sc-hold');LP=null;drStart(c,y)},450)}}
 function lpCancel(){if(LP){clearTimeout(LP.tm);LP.c.classList.remove('sc-hold');LP=null}}
 document.addEventListener('touchstart',e=>{if(e.touches.length===1)lpStart(e,e.touches[0].clientX,e.touches[0].clientY);else lpCancel()},{passive:true});
 document.addEventListener('touchmove',e=>{const t=e.touches[0];if(DR){e.preventDefault();drMove(t.clientY)}else if(LP&&Math.hypot(t.clientX-LP.x,t.clientY-LP.y)>8)lpCancel()},{passive:false});
@@ -2369,7 +2375,7 @@ function stockHtml(){
   <div class="sh"><span>Bestand</span><button class="a" data-act="st-edit">Hinzufügen</button></div>
   ${(()=>{const card=it=>{const dl=daysLeft(it),up=unitPrice(it);
     const cls=it.qty<=0?'empty':(isLow(it)?'low':''),lvl=stockLevel(it);
-    return`<div class="sc ${cls}" data-sid="${it.id}" data-q="${esc(normQ([it.name,it.kind,stockDesc(it),FORMS[it.form]?FORMS[it.form][0]:''].join(' ')))}"><div class="sc-r">${thumb(it,44)}
+    return`<div class="sc ${cls}" data-sid="${it.id}" data-drag="stock" data-did="${it.id}" data-q="${esc(normQ([it.name,it.kind,stockDesc(it),FORMS[it.form]?FORMS[it.form][0]:''].join(' ')))}"><div class="sc-r">${thumb(it,44)}
       <div class="f1"><div class="nm">${esc(it.name)}</div><div class="sub">${stockDesc(it)}</div></div>
       <div class="sc-q"><b>${fmt(it.qty)}</b><span>${cLabel(it.container,it.qty)}</span></div></div>
       <div class="gauge">${barI('g'+it.id,Math.max(it.qty>0?3:0,lvl*100))}</div>
