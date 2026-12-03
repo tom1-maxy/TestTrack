@@ -116,6 +116,11 @@
 ## Geplant / Ideen
 - **Login + Online-Sync mit Firebase** (gratis), damit iPhone und PC dieselben Daten haben.
   Später enge Freunde **nur per Einladung** mit eigenem Login, nicht öffentlich.
+  - **Besprochener Plan (03.12.2026), bald umsetzen:**
+    - Firebase **Spark-Plan** (gratis, keine Kreditkarte). Firestore + Authentication. Fotos/Blutbild-Originale bleiben auf dem Gerät (Storage vermeiden → sonst Kosten).
+    - App bleibt auf GitHub Pages; Claude ändert weiter wie bisher. **Datenstruktur vorher stabilisieren**; bei späteren Änderungen Migration für alle Nutzer mitdenken.
+    - Julian erstellt das Firebase-Projekt einmal selbst (Claude führt Schritt für Schritt). Zugangsschlüssel (Service Account) als **GitHub-Secret**; Firestore-Regeln/Config als Dateien im Repo, Deploy per **GitHub Action** → Claude kann Firebase-Einstellungen per Push ändern (direkter Google-Login aus der Sandbox geht nicht).
+    - **Von Anfang an für mehrere Apps planen:** gleicher Login + gleiches Firebase-Projekt für eine «Kette» eigener Apps. Erste Idee: **Finanz-App**, die Ausgaben aus TestTrack (z.B. Nachfüllen/Kauf im Lager) automatisch übernimmt. Datenmodell daher app-übergreifend denken (z.B. `users/{uid}/testtrack/...`, `users/{uid}/finance/...`, gemeinsame Ereignisse wie Ausgaben).
 - Desktop-Layout (Seitenleiste ab 900 px) als ältere, unveröffentlichte Skizze.
 - Echte App im App Store: braucht einen Mac und 99 USD pro Jahr. Darum bleibt es vorerst eine PWA.
 - Push-Benachrichtigungen bei geschlossener App gehen ohne Server nicht. Warnungen erscheinen in der App.
