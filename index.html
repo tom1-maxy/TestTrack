@@ -132,6 +132,7 @@ h1{font-size:34px;font-weight:700;letter-spacing:.012em;line-height:41px;margin:
 .mc-c>span{font-size:12px;color:var(--l2);margin-top:3px}
 .mc-bars{flex:1;min-width:0}
 .mrow{margin-bottom:14px}.mrow:last-child{margin:0}
+.mc-lim{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;padding-top:14px;border-top:.5px solid var(--sep)}.mc-lim .mrow{margin:0}
 .mtop{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;gap:6px}
 .mtop .k{font-weight:600;color:var(--l2);white-space:nowrap}
 .mtop b{font-family:var(--rd);font-size:17px;font-weight:700;color:var(--l1)}
@@ -664,6 +665,7 @@ function stockDesc(it){const f=it.form,pu=fmt(it.perUnit||0);
   return`${pu} ${uLabel(it.contentUnit,2)} pro ${it.container}`}
 function restTxt(it){if(!(it.perUnit>0))return'';const c=it.qty*it.perUnit;return`${fmt(r2(c))} ${uLabel(it.contentUnit,c)} übrig${it.form==='vial'&&it.conc?' · '+fmt(it.conc)+' mg/ml':''}`}
 const unitOpts=sel=>UNITS.map(u=>`<option value="${u}" ${u===sel?'selected':''}>${uLabel(u,2)}</option>`).join('');
+const LIM=[['satfat','Gesättigte Fette','g'],['sugar','Zucker','g']];
 const MAC=[['kcal','Kalorien','kcal'],['protein','Protein','g'],['fat','Fett','g'],['carbs','Kohlenhydrate','g'],['fiber','Ballaststoffe','g']];
 const MCOL={kcal:'var(--c-k)',protein:'var(--c-p)',fat:'var(--c-f)',carbs:'var(--c-c)',fiber:'#7fd6a1'};
 const chipsOf=m=>{const c=[['kcal','',' kcal'],['protein','P ',' g'],['fat','F ',' g'],['carbs','KH ',' g'],['fiber','BS ',' g']].filter(([k])=>m[k]).map(([k,a,b])=>`<span class="chip"><i style="background:${MCOL[k]}"></i>${a}${m[k]}${b}</span>`).join('');return c?`<div class="chips">${c}</div>`:''};
@@ -1863,7 +1865,9 @@ function renderMeals(){
   <div class="sh"><span>Heute · ${DT[tt]}</span><button class="a" data-act="goals">Ziele</button></div>
   <div class="mcard tap" data-act="nu-stats"><div class="mc"><div class="mc-ring">${ring(gk?ek/gk:0,128,12,'var(--c-k)','mk')}<div class="mc-c"><b>${cnt('mkc',ek)}</b><span>${gk?'von '+gk+' kcal':'kcal'}</span></div></div>
     <div class="mc-bars">${MAC.slice(1).map(([k,l,u])=>{const g=goalOf(k),e=Math.round(eatenOf(ts,k)),pc=g?Math.min(100,e/g*100):0;
-      return`<div class="mrow"><div class="mtop"><span class="k">${k==='carbs'?'Kohlenhydr.':k==='fiber'?'Ballastst.':l}</span><span><b>${e}</b><span class="mu"> / ${g} ${u}</span></span></div><div class="bar">${barI('mb'+k,pc,MCOL[k])}</div></div>`}).join('')}</div></div>
+      return`<div class="mrow"><div class="mtop"><span class="k">${k==='carbs'?'Kohlenhydr.':k==='fiber'?'Ballastst.':l}</span><span><b>${e}</b><span class="mu"> / ${k==='fiber'?'mind. ':''}${g} ${u}</span></span></div><div class="bar">${barI('mb'+k,pc,MCOL[k])}</div></div>`}).join('')}</div></div>
+    ${(()=>{const L=LIM.filter(([k])=>+goalSet(tt)[k]>0);return L.length?`<div class="mc-lim">${L.map(([k,l,u])=>{const g=+goalSet(tt)[k],e=Math.round(eatenOf(ts,k)),pc=e/g*100,over=pc>100,col=over?'var(--red)':pc>=85?'var(--orange)':'#9aa0a6';
+      return`<div class="mrow"><div class="mtop"><span class="k">${k==='satfat'?'Ges. Fette':l}</span><span><b${over?' style="color:var(--red)"':''}>${e}</b><span class="mu"> / max. ${g} ${u}</span></span></div><div class="bar">${barI('ml'+k,Math.min(100,pc),col)}</div></div>`}).join('')}</div>`:''})()}
     ${gk?'':`<button class="btn small ghost" style="margin-top:10px;width:100%;justify-content:center" data-act="goals">Tagesziele festlegen</button>`}
     <div class="mc-more">${ico('chart')}Statistik ansehen${CHEV}</div></div>
   ${(()=>{const w=dayAgg('water',ts)||0,g=S.health.waterGoal;return`<div class="wrow"><button class="wrow-m" data-act="h-open" data-k="water"><span class="wr-i">${ico('drop')}</span><div class="f1"><div class="mtop"><span class="k">Wasser</span><span><b>${wv(w)}</b><span class="mu"> / ${wfmt(g)}</span></span></div><div class="bar">${barI('mbw',g?Math.min(100,w/g*100):0,'#64d2ff')}</div></div></button>
@@ -3330,11 +3334,12 @@ const A={
     const ts=iso(new Date());(S.eat[ts]=S.eat[ts]||[]).push({id:uid(),mealId:$('#p-meal').value||null,name:`${p.name} (${fmt(a)} ${p.unit})`,kcal:r('kcal'),protein:r('protein'),fat:r('fat'),carbs:r('carbs'),fiber:r('fiber'),satfat:r('satfat'),sugar:r('sugar'),code:p.code});
     closeSheet();save();go('meals');toast('Eingetragen: '+p.name)},
   goals:()=>{const f=t=>`<div class="lbl">${t==='train'?'💪 Trainingstag':'😴 Restday'}${t===dayType()?' · heute':''}</div>
-      ${MAC.map(([k,l,u])=>{const g=goalSet(t);const pl=k==='fiber'&&!planOf(k,t)?30:planOf(k,t);return`<label>${l} (${u})<input id="g-${t}-${k}" inputmode="decimal" value="${+g[k]>0?g[k]:''}" placeholder="${pl} (Plan)"></label>`}).join('')}`;
-    openSheet('Tagesziele',`<p style="margin-top:0">Lege fest, wie viel du an Trainingstagen und an Restdays essen willst. Welcher Tag was ist, kommt aus deinem Trainingsplan. Leere Felder rechnet die App aus deinem Ernährungsplan.</p>
+      ${MAC.map(([k,l,u])=>{const g=goalSet(t);const pl=k==='fiber'&&!planOf(k,t)?30:planOf(k,t);return`<label>${l} (${u})<input id="g-${t}-${k}" inputmode="decimal" value="${+g[k]>0?g[k]:''}" placeholder="${pl} (Plan)"></label>`}).join('')}
+      <div class="lbl" style="margin-top:6px">Höchstwerte</div>${LIM.map(([k,l,u])=>`<label>${l} max. (${u})<input id="g-${t}-${k}" inputmode="decimal" value="${+goalSet(t)[k]>0?goalSet(t)[k]:''}" placeholder="kein Limit"></label>`).join('')}`;
+    openSheet('Tagesziele',`<p style="margin-top:0">Lege fest, wie viel du an Trainingstagen und an Restdays essen willst – bei den Höchstwerten, wie viel maximal. Welcher Tag was ist, kommt aus deinem Trainingsplan. Leere Felder rechnet die App aus deinem Ernährungsplan.</p>
     ${f('train')}${f('rest')}
     <div class="sheet-actions">${ownGoals('train')||ownGoals('rest')?'<button class="btn danger" data-act="goals-reset">Alle Ziele aus dem Plan übernehmen</button>':''}<button class="btn primary" data-act="goals-save">Sichern</button></div>`)},
-  'goals-save':()=>{const g={train:{},rest:{}};['train','rest'].forEach(t=>MAC.forEach(([k])=>{const v=$(`#g-${t}-${k}`).value.trim();if(v)g[t][k]=Math.round(num(v))}));S.goals=g;closeSheet();save()},
+  'goals-save':()=>{const g={train:{},rest:{}};['train','rest'].forEach(t=>MAC.concat(LIM).forEach(([k])=>{const v=$(`#g-${t}-${k}`).value.trim();if(v)g[t][k]=Math.round(num(v))}));S.goals=g;closeSheet();save()},
   'goals-reset':()=>{S.goals={};closeSheet();save()},
   'plan-view':b=>{planView=b.dataset.v===dayType()?null:b.dataset.v;$('#sheet-c').innerHTML=planHtml()},
   'backup-later':()=>{S.backupSnooze=addDays(iso(new Date()),3);save()},
