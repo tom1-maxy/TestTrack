@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v67**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v68**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -84,7 +84,7 @@
   - Bruchteil-Chips «Noch da: voll/¾/½/⅓/¼» (`st-frac`) füllen «Verbraucht» in Behältern. Lager-Seite ohne Scan-Zeile (Scannen über + oben rechts), Suche direkt unter den Kacheln.
   - **Lager → Ernährung:** `stockUsable()` (ohne Zubehör/Vials), `stockFood()` (Nährwerte aus `S.foods` per Code/Name), `eatStock(entry,±1)` zieht ab/gibt zurück. Shake: Chips «Aus dem Lager» (`ing-stock`, Item mit `stockId`), Abzug bei sh-drink/shake-drink/sh-entry-save/eat-del. Mahlzeit: Knopf «Aus dem Lager» (`stock-use` → `stock-use2` → `stock-use-go`, Eintrag `kind:'stock'`).
   - **Reichweite bei Pulver/Flüssig** zusätzlich in Gramm/ml (`range:'amt'`) oder Servings (`range:'srv'`, `it.srv` = g pro Serving). `rangeW()`, `rangeOpts()`/`rangeSync()`; «Warnen ab» gilt in der gewählten Einheit (Standard: 10 % einer Packung bzw. 5 Servings).
-  - **Reihenfolge im Lager:** lange drücken (450 ms) und ziehen (`lpStart`/`drStart`/`drMove`/`drEnd`, Touch + Maus), nur innerhalb der Gruppe `.stg`; Reihenfolge = Position in `S.stock`. Karten tragen `data-sid`.
+  - **Reihenfolge im Lager:** lange drücken (450 ms) und ziehen (`lpStart`/`drStart`/`drMove`/`drEnd`, Touch + Maus), nur innerhalb der Gruppe `.stg`; Reihenfolge = Position in `S.stock`. Karten tragen `data-sid`. Weiche Animation: FLIP mit `el.animate` in `drPlace`, Auto-Scroll per rAF (`drTick`), Drop gleitet an den Platz und speichert leise (ohne `render()`, kein Flackern).
   - **Neu leer ausblenden:** Kachel «N neu leer» im Lager mit ✕ (`used-clear`), in Konto/Verbraucht ✕ (`konto-seen`). Logik in `freshUsed()`/`freshCount()`. Nur Einträge aus echten Einnahmen (`noteQty`) gelten als neu; `syncEmptied` legt sie als `seen:true` an.
   - **Barcode:** Open Food Facts, Open Products Facts, Open Beauty Facts und UPCitemdb parallel; Cache in `S.suppLib`. Ohne Treffer geht es direkt zur Foto-Erkennung.
   - **Foto-Erkennung:** KI (siehe unten), sonst Tesseract.js mit zwei Durchgängen (`parseLabel`).

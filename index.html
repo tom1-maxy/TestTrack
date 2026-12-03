@@ -260,8 +260,8 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .st-qx{border:0;background:var(--fill);color:var(--l2);width:22px;height:22px;border-radius:11px;display:grid;place-items:center;padding:0;flex:none;cursor:pointer}.st-qx svg{width:12px;height:12px;stroke-width:2.6}
 .fr-chips{align-items:center;margin-top:-8px}.fr-l2{font-size:13px;color:var(--l2);margin-right:2px}
 .occ-head.tap{cursor:pointer;align-items:center}.occ-head .oh-ed{color:var(--l2);font-size:12px;margin-top:2px}
-.sc{transition:transform .18s}.sc.sc-hold{transform:scale(.98)}
-.sc.sc-drag{transform:scale(1.03);box-shadow:0 16px 40px rgba(0,0,0,.6),0 0 0 1.5px var(--tint);transition:transform .15s}
+.sc{transition:transform .25s cubic-bezier(.2,.8,.2,1)}.sc.sc-hold{transform:scale(.97)}
+.sc.sc-drag{transform:scale(1.035);box-shadow:0 18px 44px rgba(0,0,0,.6),0 0 0 1.5px var(--tint)}
 .sc-ph{border-radius:12px;border:1.5px dashed rgba(142,197,255,.6);background:var(--tint15);margin-bottom:8px}
 .st-none{text-align:center;color:var(--l2);font-size:15px;padding:24px 0}
 .search{display:flex;align-items:center;gap:8px;background:var(--bg3);border-radius:12px;padding:0 12px;margin-bottom:12px}.search svg{width:18px;height:18px;color:var(--l2);flex:none}
@@ -2330,16 +2330,24 @@ function occAccHtml(s,ds,oid){const L=S.stock.filter(x=>x.kind==='Zubehör'&&(x.
     <div class="stp"><button type="button" class="ib" data-act="occ-acc" data-sid="${s.id}" data-id="${a.id}" data-d="${ds}" data-oid="${oid}" data-n="-1" ${n?'':'disabled style="opacity:.35"'}>−</button><b>${n}</b><button type="button" class="ib" data-act="occ-acc" data-sid="${s.id}" data-id="${a.id}" data-d="${ds}" data-oid="${oid}" data-n="1">+</button></div></div></div>`}).join('')
   +`<div class="row tap" data-act="st-edit" data-kind="Zubehör" data-then="occ:${ds}:${oid}">${sq('plus','var(--tint)')}<div class="rc"><div class="f1"><div class="rt">Neues Zubehör anlegen</div><div class="rs">z.B. Nadeln, Spritzen, Desinfektionstüchlein</div></div>${CHEV}</div></div>`}
 /* Lager: lange drücken und ziehen = Reihenfolge ändern (innerhalb der Gruppe), Reihenfolge = Position in S.stock */
-let DR=null,LP=null;
-function drStart(card,y){const r=card.getBoundingClientRect(),ph=document.createElement('div');ph.className='sc-ph';ph.style.height=r.height+'px';card.parentNode.insertBefore(ph,card);
-  Object.assign(card.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',zIndex:999,pointerEvents:'none',margin:'0'});card.classList.add('sc-drag');DR={card,ph,g:card.closest('.stg'),y0:y,top0:r.top}}
-function drMove(y){if(!DR)return;DR.card.style.top=(DR.top0+y-DR.y0)+'px';const sibs=[...DR.g.querySelectorAll('.sc[data-sid]')].filter(c=>c!==DR.card&&c.offsetParent);let before=null;
+let DR=null,LP=null,DRBUSY=false;
+const EASE='cubic-bezier(.2,.8,.2,1)';
+function drStart(card,y){if(DRBUSY)return;const r=card.getBoundingClientRect(),ph=document.createElement('div');ph.className='sc-ph';ph.style.height=r.height+'px';card.parentNode.insertBefore(ph,card);
+  Object.assign(card.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',zIndex:999,pointerEvents:'none',margin:'0',transition:'transform .2s '+EASE+',box-shadow .2s'});
+  requestAnimationFrame(()=>card.classList.add('sc-drag'));DR={card,ph,g:card.closest('.stg'),y0:y,top0:r.top,y};requestAnimationFrame(drTick)}
+/* Platzhalter verschieben – die anderen Karten gleiten weich nach (FLIP) */
+function drPlace(y){const sibs=[...DR.g.querySelectorAll('.sc[data-sid]')].filter(c=>c!==DR.card&&c.offsetParent);let before=null;
   for(const c of sibs){const r=c.getBoundingClientRect();if(y<r.top+r.height/2){before=c;break}}
-  if(before){if(DR.ph.nextElementSibling!==before)before.before(DR.ph)}else if(sibs.length){const last=sibs[sibs.length-1];if(last.nextElementSibling!==DR.ph)last.after(DR.ph)}
-  const m=SCR();if(y<140)m.scrollTop-=12;else if(y>innerHeight-160)m.scrollTop+=12}
-function drEnd(){if(!DR)return;const{card,ph,g}=DR;DR=null;ph.replaceWith(card);card.style.cssText='';card.classList.remove('sc-drag');window.__noClick=Date.now();
-  const ids=[...g.querySelectorAll('.sc[data-sid]')].map(c=>c.dataset.sid),pos=[];S.stock.forEach((x,i)=>{if(ids.includes(x.id))pos.push(i)});const items=ids.map(id=>stockById(id));
-  if(items.every(Boolean)&&items.length===pos.length){pos.forEach((p,k)=>S.stock[p]=items[k]);save()}}
+  const last=sibs[sibs.length-1],need=before?DR.ph.nextElementSibling!==before:(last&&last.nextElementSibling!==DR.ph);if(!need)return;
+  const first=new Map(sibs.map(c=>[c,c.getBoundingClientRect().top]));if(before)before.before(DR.ph);else last.after(DR.ph);
+  sibs.forEach(c=>{const d=first.get(c)-c.getBoundingClientRect().top;if(Math.abs(d)>1&&c.animate)c.animate([{transform:`translateY(${d}px)`},{transform:'translateY(0)'}],{duration:240,easing:EASE})})}
+function drMove(y){if(!DR)return;DR.y=y;DR.card.style.top=(DR.top0+y-DR.y0)+'px';drPlace(y)}
+function drTick(){if(!DR)return;const y=DR.y,H=innerHeight,v=y<150?-(150-y)/9:y>H-170?(y-(H-170))/9:0;if(v){SCR().scrollTop+=Math.max(-14,Math.min(14,v));drPlace(y)}requestAnimationFrame(drTick)}
+function drEnd(){if(!DR)return;const{card,ph,g}=DR;DR=null;DRBUSY=true;window.__noClick=Date.now();const t=ph.getBoundingClientRect().top;
+  card.style.transition='top .26s '+EASE+',transform .26s '+EASE+',box-shadow .26s';card.style.top=t+'px';card.classList.remove('sc-drag');
+  setTimeout(()=>{ph.replaceWith(card);card.style.cssText='';DRBUSY=false;window.__noClick=Date.now();
+    const ids=[...g.querySelectorAll('.sc[data-sid]')].map(c=>c.dataset.sid),pos=[];S.stock.forEach((x,i)=>{if(ids.includes(x.id))pos.push(i)});const items=ids.map(id=>stockById(id));
+    if(items.every(Boolean)&&items.length===pos.length&&items.some((x,k)=>S.stock[pos[k]]!==x)){pos.forEach((p,k)=>S.stock[p]=items[k]);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){save()}}},270)}
 function lpStart(e,x,y){const c=e.target.closest('#cal .sc[data-sid]');if(!c||e.target.closest('button,input,select,a'))return;lpCancel();c.classList.add('sc-hold');LP={c,x,y,tm:setTimeout(()=>{c.classList.remove('sc-hold');LP=null;drStart(c,y)},450)}}
 function lpCancel(){if(LP){clearTimeout(LP.tm);LP.c.classList.remove('sc-hold');LP=null}}
 document.addEventListener('touchstart',e=>{if(e.touches.length===1)lpStart(e,e.touches[0].clientX,e.touches[0].clientY);else lpCancel()},{passive:true});
