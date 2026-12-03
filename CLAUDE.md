@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v64**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v65**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -86,6 +86,7 @@
   - **Neu leer ausblenden:** Kachel «N neu leer» im Lager mit ✕ (`used-clear`), in Konto/Verbraucht ✕ (`konto-seen`). Logik in `freshUsed()`/`freshCount()`. Nur Einträge aus echten Einnahmen (`noteQty`) gelten als neu; `syncEmptied` legt sie als `seen:true` an.
   - **Barcode:** Open Food Facts, Open Products Facts, Open Beauty Facts und UPCitemdb parallel; Cache in `S.suppLib`. Ohne Treffer geht es direkt zur Foto-Erkennung.
   - **Foto-Erkennung:** KI (siehe unten), sonst Tesseract.js mit zwei Durchgängen (`parseLabel`).
+  - **Einnahme-Popup** (`A.occ`, «Heute»): Kopf antippen = `sch-edit`; Abschnitt «Zubehör pro Einnahme» mit −/+ (`occAccHtml`, `occ-acc`, speichert direkt in `s.acc`) und «Neues Zubehör anlegen» (`data-then="occ:ds:id"` → zurück ins Popup).
   - **Kalender** zeigt oben nur den nächsten Tag mit Einnahmen (ab morgen), alle Einnahmen nach Uhrzeit (`nextDay()`).
 - **Gesundheit:**
   - Wasser, Koffein, Schlaf (Bett- und Aufstehzeit, Dauer wird berechnet, Qualität), Gewicht, Stimmung, Gewohnheiten.
