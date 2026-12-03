@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v57**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v58**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -76,6 +76,7 @@
   - Menge pro Stück mit Einheit (`strengthAmt`/`strengthUnit`: mg/µg/g/IE; `strength` intern in mg).
   - Preise, +1, Konto (neu aufgebraucht in Orange → Lager → Verbraucht), Verbraucht/Verlust.
   - **Geschenkt/gratis:** Schalter `f-gift` / `r-gift` → `it.gift`, Preis 0; Karte zeigt «Geschenkt». Bezahltes Nachfüllen entfernt `gift`.
+  - Neues Lager-Item ohne Anzahl wird nicht gespeichert (Hinweis auf «Einzelne Stück»). In «Verbraucht» Zeile antippen = `st-edit`.
   - **Neu leer ausblenden:** Kachel «N neu leer» im Lager mit ✕ (`used-clear`), in Konto/Verbraucht ✕ (`konto-seen`). Logik in `freshUsed()`/`freshCount()`. Nur Einträge aus echten Einnahmen (`noteQty`) gelten als neu; `syncEmptied` legt sie als `seen:true` an.
   - **Barcode:** Open Food Facts, Open Products Facts, Open Beauty Facts und UPCitemdb parallel; Cache in `S.suppLib`. Ohne Treffer geht es direkt zur Foto-Erkennung.
   - **Foto-Erkennung:** KI (siehe unten), sonst Tesseract.js mit zwei Durchgängen (`parseLabel`).
