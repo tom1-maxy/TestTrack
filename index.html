@@ -1670,9 +1670,10 @@ function scanFallback(msg){openSheet('Barcode scannen',`<div class="hint-c">${ms
 let scanStream=null,scanTimer=null,scanIdle=null,scanCb=null;
 function stopScan(){if(scanTimer){clearTimeout(scanTimer);scanTimer=null}if(scanStream&&!scanIdle)scanIdle=setTimeout(()=>{if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}scanIdle=null},60000)}
 const scanDone=code=>{const cb=scanCb||(c=>A.prod({dataset:{code:c}}));cb(code)};
-function liveScan(title,cb,extra=''){scanCb=cb;openSheet(title,`<div class="scanbox"><video id="sc-v" playsinline muted autoplay></video><div class="sc-frame"><i></i></div><div id="sc-st" class="sc-st">Kamera wird gestartet …</div></div>
+function liveScan(title,cb,extra='',back){scanCb=cb;window.__scanBack=back||null;openSheet(title,`<div class="scanbox"><video id="sc-v" playsinline muted autoplay></video><div class="sc-frame"><i></i></div><div id="sc-st" class="sc-st">Kamera wird gestartet …</div></div>
     <div class="row-btns"><label class="btn ghost filebtn" style="flex:1;justify-content:center">${ico('camera')}Foto statt Live<input type="file" accept="image/*" capture="environment" id="sc-photo" class="vh"></label></div>
-    <div class="lbl">Oder Nummer eingeben</div><div class="code-in"><input id="sc-code" inputmode="numeric" placeholder="Zahlen unter dem Barcode"><button class="btn primary small" data-act="sc-go">Suchen</button></div>${extra}`);startScan()}
+    <div class="lbl">Oder Nummer eingeben</div><div class="code-in"><input id="sc-code" inputmode="numeric" placeholder="Zahlen unter dem Barcode"><button class="btn primary small" data-act="sc-go">Suchen</button></div>${extra}`);
+  const nb=$('#snav-r .nb');if(nb){nb.textContent='Abbrechen';nb.dataset.act='scan-back';nb.className='nb'}startScan()}
 async function startScan(){const v=$('#sc-v'),st=$('#sc-st');if(!v)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){st.textContent='Kamera nicht verfügbar – nutze «Foto» oder gib den Code ein.';return}
   try{if(scanIdle){clearTimeout(scanIdle);scanIdle=null}if(!scanStream||!scanStream.getTracks().every(t=>t.readyState==='live'))scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});v.srcObject=scanStream;await v.play();
@@ -2204,7 +2205,7 @@ function shakesSheet(){const ts=iso(new Date()),dr=shDrunk(ts),pl=shPlansFor(ts)
     ${!pl.length&&!dr.length?'<div class="row"><div class="rc"><span class="mu">Heute ist kein Shake geplant.</span></div></div>':''}</div>
     ${fut.length?`<div class="lbl">Eingeplant</div><div class="list">${fut.map(({p,s})=>`<div class="row tap" data-act="shake-plan" data-plan="${p.id}"><div class="rc"><div class="f1"><div class="rt">${esc(s.name)}</div><div class="rs">${shWhen(p)} · ${Math.round(shTot(s.items).kcal)} kcal</div></div>${CHEV}</div></div>`).join('')}</div>`:''}
     <div class="lbl">Meine Shakes${saved.length?' ('+saved.length+')':''}</div>
-    <div class="list">${saved.map(s=>{const t=shTot(s.items);return`<div class="row tap" data-act="shake-open" data-id="${s.id}">${sq('shake','var(--c-p)')}<div class="rc"><div class="f1"><div class="rt">${esc(s.name)}</div><div class="rs">${Math.round(t.kcal)} kcal · P ${Math.round(t.protein)} · KH ${Math.round(t.carbs)} · F ${Math.round(t.fat)} · ${s.items.length} Zutaten</div></div>${CHEV}</div></div>`}).join('')||'<div class="row"><div class="rc"><span class="mu">Noch keine gespeichert. Mix einen Shake und schalte «In Meine Shakes speichern» ein.</span></div></div>'}</div>`)}
+    <div class="list">${saved.map(s=>{const t=shTot(s.items);return`<div class="row tap" data-act="shake-open" data-id="${s.id}">${sq('shake','var(--c-p)')}<div class="rc"><div class="f1"><div class="rt">${esc(s.name)}</div><div class="rs">${Math.round(t.kcal)} kcal · P ${Math.round(t.protein)} · KH ${Math.round(t.carbs)} · F ${Math.round(t.fat)} · ${s.items.length} Zutaten</div></div><button class="addc chk" data-act="shake-quick" data-id="${s.id}" aria-label="so getrunken">${ico('check')}</button></div></div>`}).join('')||'<div class="row"><div class="rc"><span class="mu">Noch keine gespeichert. Mix einen Shake und schalte «In Meine Shakes speichern» ein.</span></div></div>'}</div>`)}
 
 /* Shake-Baukasten. mode: new | recipe | today | plan | entry */
 function shakeBuilder(o){const sh=window.__sh={mode:'new',name:'',items:[],when:'once',on:'all',from:iso(new Date()),to:'',save:false,...o};
@@ -2219,11 +2220,12 @@ function shakeBuilder(o){const sh=window.__sh={mode:'new',name:'',items:[],when:
       <div class="seg" id="sh-when" style="margin:0 0 10px">${[['once','Nur heute'],['all','Täglich'],['range','Zeitraum']].map(([v,l])=>`<button class="${sh.when===v?'on':''}" data-act="sh-when" data-v="${v}">${l}</button>`).join('')}</div>
       <div id="sh-whx"></div>`:''}
     ${m==='new'?`<div class="fgroup">${tog('sh-save','In «Meine Shakes» speichern',sh.save)}</div>`:''}
-    ${m==='today'||m==='recipe'?`<div class="fgroup">${tog('sh-upd','Mengen auch im Rezept ändern',false)}</div><p style="margin-top:-6px">Aus: Die Änderung gilt nur für dieses Mal.</p>`:''}
+    ${m==='today'||m==='recipe'?`<p class="mu sm" style="margin:4px 4px 10px">Änderungen gelten nur für dieses Mal – dein Rezept bleibt gleich.</p>`:''}
     <div class="sh-act">${m==='entry'?`<button class="btn danger" data-act="eat-del" data-id="${sh.entryId}">Entfernen</button><button class="btn primary" data-act="sh-entry-save">Sichern</button>`
       :m==='plan'?`<button class="btn danger" data-act="sh-unplan">Aus Plan nehmen</button><button class="btn primary" data-act="sh-plan-save">Sichern</button>`
       :m==='today'?`<button class="btn primary" data-act="sh-drink">${ico('check')}Getrunken</button></div><div class="sh-act sm">${sh.recurring?`<button class="btn ghost" data-act="sh-skip">Heute auslassen</button>`:''}<button class="btn ghost" data-act="sh-unplan">Aus Plan nehmen</button>`
       :`<button class="btn ghost" data-act="sh-plan">Einplanen</button><button class="btn primary" data-act="sh-drink">${ico('check')}Getrunken</button>`}</div>
+    ${m==='today'||m==='recipe'?`<button class="btn ghost wide" style="margin-top:12px" data-act="sh-recipe-save">Rezept dauerhaft ändern</button>`:''}
     ${m==='recipe'?`<button class="btn ghost wide danger-t" style="margin-top:12px" data-act="sh-del">Shake aus «Meine Shakes» löschen</button>`:''}`);
   shDraw();shWhenDraw()}
 function shWhenDraw(){const x=$('#sh-whx'),sh=window.__sh;if(!x)return;
@@ -2856,9 +2858,14 @@ const A={
   'ing-rm':b=>{window.__sh.items.splice(+b.dataset.n,1);shDraw()},
   'ing-add':b=>{let f;if(b.dataset.src==='base'){const x=baseFoods().find(y=>y.id===b.dataset.id);f=x&&{...baseToFood(x),generic:true}}else{f=(S.foods||[]).find(y=>y.id===b.dataset.id);if(f){f.uses=(f.uses||0)+1;f.last=iso(new Date())}}
     if(!f)return;if(!hasV(f.per.kcal)&&!hasV(f.per.protein)){alert('Für dieses Produkt fehlen die Nährwerte. Trag es mit «selbst eintragen» ein.');return}shAdd(f)},
+  'sh-recipe-save':()=>{const sh=shRead();if(!sh||!sh.items.length){alert('Der Shake braucht mindestens eine Zutat.');return}const r=SHK().find(x=>x.id===sh.shakeId);
+    if(!confirm(`Rezept «${(r&&r.name)||sh.name||'Shake'}» dauerhaft mit diesen Zutaten und Mengen speichern?`))return;shStore(sh,r?r.saved:true);save();toast('Rezept gespeichert')},
+  'shake-quick':b=>{const s=SHK().find(x=>x.id===b.dataset.id);if(!s)return;const ts=iso(new Date()),e=shEntry({name:s.name,items:s.items,shakeId:s.id},null);(S.eat[ts]=S.eat[ts]||[]).push(e);eatStock(e,1);save();if($('#shk-home'))shakesSheet();
+    toast(s.name+' eingetragen · '+Math.round(e.kcal)+' kcal',()=>{S.eat[ts]=eatList(ts).filter(x=>x!==e);eatStock(e,-1);save();if($('#shk-home'))shakesSheet()})},
+  'scan-back':()=>{stopScan();const f=window.__scanBack;window.__scanBack=null;if(f)f();else closeSheet()},
   'sh-scan':()=>{const keep=shRead();liveScan('Zutat scannen',async code=>{openSheet('Zutat',`<div class="mcard" style="text-align:center;padding:40px 16px"><div class="spin"></div><div class="mu" style="margin-top:14px">Suche ${esc(code)} …</div></div>`);
     const p=await offLookup(code);shakeBuilder(keep);if(p.notFound||p.offline||!FKEYS.some(k=>hasV(p.per&&p.per[k]))){alert(p.offline?'Keine Internetverbindung. Such die Zutat in der Liste oder trag sie selbst ein.':'Produkt nicht gefunden oder ohne Nährwerte. Trag es mit «selbst eintragen» ein.');return}
-    const f=upsertFood(prodToFood(p));save();shAdd(f)})},
+    const f=upsertFood(prodToFood(p));save();shAdd(f)},'',()=>shakeBuilder(keep))},
   'ing-new':()=>{window.__shKeep=shRead();const q=($('#sh-q')||{}).value||'';
     openSheet('Eigene Zutat',`<label>Name<input id="in-n" value="${esc(q.trim())}" placeholder="z.B. Proteinpulver Vanille"></label>
     <div class="seg" id="in-u" style="margin:0 0 14px"><button class="on" data-act="in-u" data-v="g">pro 100 g</button><button data-act="in-u" data-v="ml">pro 100 ml</button></div>
@@ -3251,8 +3258,8 @@ const A={
     [...S.health.blood].sort((a,b)=>b.date.localeCompare(a.date)).forEach(p=>{doc.h2(dmy(p.date)+(p.lab?' · '+p.lab:''));doc.table([[40,'Wert'],[200,'Ergebnis'],[290,'Einheit'],[360,'Referenz'],[470,'Status']],p.vals.map(v=>[v.n,fmt(+v.v),v.u,(v.lo||'…')+' – '+(v.hi||'…'),bvFlag(v)[2]]))});
     if(!S.health.blood.length)doc.note('Noch keine Blutwerte erfasst.');shareFile(doc.done(),`Blutwerte-${iso(new Date())}.pdf`,'application/pdf')},
   /* Barcode */
-  scan:b=>{if(b&&b.dataset&&b.dataset.ctx==='none')mealCtx=null;liveScan('Barcode scannen',c=>A.prod({dataset:{code:c}}),`${(S.foods||[]).some(f=>f.code)?`<div class="lbl">Zuletzt gescannt</div><div class="list">${libSearch('').filter(f=>f.code).slice(0,8).map(foodRow).join('')}</div>`:''}
-      <p>Nährwerte aus der freien Datenbank Open Food Facts. Für neue Produkte braucht es Internet – bereits gescannte Produkte funktionieren auch offline.</p>`)},
+  scan:b=>{if(b&&b.dataset&&b.dataset.ctx==='none')mealCtx=null;const open=document.body.classList.contains('open'),back=!open?null:$('#lib-q')?()=>addFoodSheet():$('.meal-sum')?()=>mealSheet(mealCtx||''):null;liveScan('Barcode scannen',c=>A.prod({dataset:{code:c}}),`${(S.foods||[]).some(f=>f.code)?`<div class="lbl">Zuletzt gescannt</div><div class="list">${libSearch('').filter(f=>f.code).slice(0,8).map(foodRow).join('')}</div>`:''}
+      <p>Nährwerte aus der freien Datenbank Open Food Facts. Für neue Produkte braucht es Internet – bereits gescannte Produkte funktionieren auch offline.</p>`,back)},
   'supp-photo':b=>{window.__ph={code:(b&&b.dataset&&b.dataset.code)||'',imgs:[]};photoSheet()},
   'ph-rm':b=>{const ph=window.__ph;const x=ph.imgs.splice(+b.dataset.n,1)[0];if(x)URL.revokeObjectURL(x.url);photoSheet()},
   'ph-go':async b=>{const ph=window.__ph;if(!ph||!ph.imgs.length)return;const key=aiKey();
@@ -3280,7 +3287,7 @@ const A={
     catch(e){if(btn){btn.disabled=false;btn.textContent='Speichern'}alert(aiErrTxt(e))}},
   'ai-del':()=>{if(!confirm('KI-Schlüssel von diesem iPhone entfernen?'))return;try{localStorage.removeItem(AIK)}catch(e){}if(curPage==='settings')renderSettings();aiSheet();toast('KI-Erkennung ausgeschaltet')},
   'ph-manual':()=>{const ph=window.__ph||{};openStPre({code:ph.code||'',name:'',kind:'Supplement',form:'caps',src:'none'})},
-  'supp-scan':()=>liveScan('Packung scannen',c=>suppCode(c),'<p>Scanne den Barcode auf der Packung. Ist sie schon im Lager, kannst du direkt eine Packung dazuzählen.</p>'),
+  'supp-scan':()=>{const k=$('#f-kind')&&document.body.classList.contains('open')?$('#f-kind').value:null;liveScan('Packung scannen',c=>suppCode(c),'<p>Scanne den Barcode auf der Packung. Ist sie schon im Lager, kannst du direkt eine Packung dazuzählen.</p>',k?()=>A['st-edit']({dataset:{kind:k}}):null)},
   'supp-scan-photo':()=>snapBarcode(async(code)=>{if(!code){openSheet('Packung scannen',`<div class="hint-c">Kein Barcode erkannt. Fotografiere den Strichcode auf der Packung nah und scharf.</div><div class="row-btns"><button class="btn primary" style="flex:1" data-act="supp-scan">${ico('camera')}Nochmals</button><button class="btn ghost" style="flex:1" data-act="st-edit">Von Hand</button></div>`);return}
       suppCode(code)}),
   'supp-scan-old':()=>snapBarcode(async(code)=>{
