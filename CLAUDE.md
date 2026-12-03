@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v72**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v73**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -77,6 +77,7 @@
 - **Supplements / Lager:**
   - Formen vial/tabs/caps/chew (Toffees)/powder/liquid/other.
   - Zubehör: `a-syringe` (ganze Spritze mit Nadel), `a-barrel` (Aufziehspritze ohne Nadel), `a-needle` (Nadel/Kanüle), `a-other`. Auswahl als Kacheln (`ATYPES`), Volumen-Schnellwahl 0.5–10 ml, im Lager nach Kategorie gruppiert (`ACC_GROUPS`, `accType`). Auch als **einzelne Stück** (`container:'Stück'`, `perUnit:1`).
+  - **Nadellänge in mm oder Inch** (`#f-nmu`, Chips ½"–1½" `nin`): intern immer `nmm` (mm); bei Inch zusätzlich `nUnit:'in'`, `nIn`. Anzeige `nmmTxt()` z.B. `1½" (38.1 mm)`; `parseInch` versteht 0.5, 1/2, 1 1/2, ½.
   - Eigene Warngrenze `warnPcs`. Nach dem Abhaken Zubehör anpassen (`accAdjSheet`).
   - Menge pro Stück mit Einheit (`strengthAmt`/`strengthUnit`: mg/µg/g/IE; `strength` intern in mg).
   - Preise, +1, Konto (neu aufgebraucht in Orange → Lager → Verbraucht), Verbraucht/Verlust.

@@ -655,13 +655,24 @@ const toMg=(a,u)=>u==='mg'?a:u==='µg'?a/1000:u==='g'?a*1000:0;
 const normStrU=u=>{u=String(u||'').toLowerCase().replace('μ','µ');return/^(µg|mcg|ug)$/.test(u)?'µg':/^(ie|iu|i\.e\.)$/.test(u)?'IE':u==='g'?'g':'mg'};
 function guessForm(it){if(it.kind==='Zubehör')return/spritze|syringe/i.test(it.name)&&/ohne nadel|aufzieh|disposable|luer/i.test(it.name)?'a-barrel':/spritze|syringe/i.test(it.name)?'a-syringe':/nadel|kanüle|needle|cannula/i.test(it.name)?'a-needle':'a-other';
   const u=it.contentUnit;return u==='ml'&&['Vial','Ampulle','Pen'].includes(it.container)?'vial':u==='Tablette'?'tabs':u==='Kapsel'?'caps':u==='Toffee'?'chew':u==='g'?'powder':u==='ml'?'liquid':'other'}
+/* Nadellänge: intern immer mm (nmm); bei Inch zusätzlich nUnit:'in' und nIn */
+const IFR={0.125:'⅛',0.25:'¼',0.375:'⅜',0.5:'½',0.625:'⅝',0.75:'¾',0.875:'⅞'};
+const inchFmt=v=>{v=+v;const w=Math.floor(v+1e-9),f=Math.round((v-w)*1000)/1000,x=IFR[f];return x?(w?w:'')+x:fmt(r2(v))};
+const parseInch=s=>{s=String(s||'').trim().replace(',','.').replace(/["”″]/g,'').trim();let m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+m[2]/m[3];m=s.match(/^(\d+)\/(\d+)$/);if(m)return m[1]/m[2];
+  const U={'¼':.25,'½':.5,'¾':.75,'⅛':.125,'⅜':.375,'⅝':.625,'⅞':.875};m=s.match(/^(\d*)\s*([¼½¾⅛⅜⅝⅞])$/);if(m)return(+m[1]||0)+U[m[2]];return num(s)};
+const nmmTxt=it=>it.nUnit==='in'&&it.nIn>0?`${inchFmt(it.nIn)}" (${fmt(Math.round(it.nmm*10)/10)} mm)`:it.nmm?fmt(it.nmm)+' mm':'';
+const nmmIn=()=>$('#f-nmu')&&$('#f-nmu').value==='in';
+const nmmLen=()=>{const v=($('#f-nmm')||{}).value||'';return nmmIn()?r2(parseInch(v)*25.4):num(v)};
+function nmmSync(){const ch=$('.in-chips'),lab=$('#f-nmm')&&$('#f-nmm').closest('label'),hint=$('#nmm-hint');if(!ch||!lab)return;const vis=lab.style.display!=='none';
+  ch.style.display=vis&&nmmIn()?'':'none';$('#f-nmm').placeholder=nmmIn()?'z.B. 1/2':'z.B. 30';if(hint){const mm=nmmLen();hint.textContent=nmmIn()&&mm>0?`= ${fmt(Math.round(mm*10)/10)} mm`:''}
+  const v=parseInch($('#f-nmm').value);$$('.in-chips .vc').forEach(x=>x.classList.toggle('on',nmmIn()&&Math.abs(+x.dataset.v-v)<1e-6))}
 function stockDesc(it){const f=it.form,pu=fmt(it.perUnit||0);
   if(f==='vial')return`${it.conc?fmt(it.conc)+' mg/ml · ':''}${pu} ml pro Vial`;
   if(f==='tabs'||f==='caps'||f==='chew')return`${pu} ${uLabel(it.contentUnit,2)} pro ${it.container}${strAmt(it)?' · '+fmt(strAmt(it))+' '+strU(it)+' pro '+uLabel(it.contentUnit,1):''}`;
   if(f==='powder')return`${pu} g pro Dose`;if(f==='liquid')return`${pu} ml pro Flasche`;
-  if(f==='a-syringe')return[it.syrMl?fmt(it.syrMl)+' ml':'',it.gauge?it.gauge+'G':'',it.nmm?fmt(it.nmm)+' mm':'',it.container==='Stück'?'':pu+' Stk./Packung'].filter(Boolean).join(' · ');
+  if(f==='a-syringe')return[it.syrMl?fmt(it.syrMl)+' ml':'',it.gauge?it.gauge+'G':'',nmmTxt(it),it.container==='Stück'?'':pu+' Stk./Packung'].filter(Boolean).join(' · ');
   if(f==='a-barrel')return[it.syrMl?fmt(it.syrMl)+' ml':'','ohne Nadel',it.container==='Stück'?'':pu+' Stk./Packung'].filter(Boolean).join(' · ');
-  if(f==='a-needle')return[it.gauge?it.gauge+'G':'',it.nmm?fmt(it.nmm)+' mm':'',it.container==='Stück'?'':pu+' Stk./Packung'].filter(Boolean).join(' · ');
+  if(f==='a-needle')return[it.gauge?it.gauge+'G':'',nmmTxt(it),it.container==='Stück'?'':pu+' Stk./Packung'].filter(Boolean).join(' · ');
   return`${pu} ${uLabel(it.contentUnit,2)} pro ${it.container}`}
 function restTxt(it){if(!(it.perUnit>0))return'';const c=it.qty*it.perUnit;return`${fmt(r2(c))} ${uLabel(it.contentUnit,c)} übrig${it.form==='vial'&&it.conc?' · '+fmt(it.conc)+' mg/ml':''}`}
 const unitOpts=sel=>UNITS.map(u=>`<option value="${u}" ${u===sel?'selected':''}>${uLabel(u,2)}</option>`).join('');
@@ -2663,7 +2674,7 @@ function syncStock(){const k=$('#f-kind');if(!k)return;const kind=k.value,f=kind
   $('#f-name').placeholder=f==='a-syringe'?'leer lassen = automatisch, z.B. Spritze 1 ml · 28G':f==='a-barrel'?'leer lassen = automatisch, z.B. Aufziehspritze 1 ml':f==='a-needle'?'leer lassen = automatisch':kind==='Zubehör'?'z.B. Desinfektionstücher':kind==='Medizin'?'z.B. Testosteron Enantat':'z.B. Vitamin D3';
   $('#f-tip').textContent=f==='vial'?'Beispiel: 250 mg/ml und 10 ml pro Vial. In der Einnahme kannst du die Dosis dann in mg angeben – TestTrack rechnet sie automatisch in ml um.':
     f==='a-barrel'?'Spritze ohne Nadel zum Aufziehen – die Nadel legst du separat als «Nadel / Kanüle» an. In der Einnahme wählst du dann beides aus.':f==='a-syringe'||f==='a-needle'?'Pro Einnahme wird automatisch je ein Stück abgezogen, wenn du das Zubehör in der Einnahme (z.B. TRT) auswählst.':'';
-  if(kind==='Zubehör'&&$('#f-range').value==='days'){$('#f-range').value='inj';rangeSync()}}
+  if(kind==='Zubehör'&&$('#f-range').value==='days'){$('#f-range').value='inj';rangeSync()}nmmSync()}
 function syncRep(){const v=$('#rep').dataset.v;
   $$('.rp').forEach(el=>el.style.display=el.dataset.for.split(' ').includes(v)?'':'none');
   $('#start-l').textContent=v==='once'?'Datum':'Start';
@@ -3043,7 +3054,8 @@ const A={
     ${fx('a-syringe a-barrel','Volumen','f-sml',v('syrMl'),'ml (= cc), z.B. 1')}
     <div class="fx vchips" data-f="a-syringe a-barrel">${[0.5,1,2,3,5,10].map(x=>`<button type="button" class="vc ${+it.syrMl===x?'on':''}" data-act="sml" data-v="${x}">${fmt(x)} ml</button>`).join('')}</div>
     ${fx('a-syringe a-needle','Nadelstärke','f-gauge',v('gauge'),'G, z.B. 28')}
-    ${fx('a-syringe a-needle','Nadellänge','f-nmm',v('nmm'),'mm, z.B. 30')}
+    <label class="fx" data-f="a-syringe a-needle"><span>Nadellänge</span><input id="f-nmm" inputmode="decimal" style="min-width:64px" value="${it.nUnit==='in'&&it.nIn?inchFmt(it.nIn):v('nmm')}" placeholder="z.B. 30"><select id="f-nmu" class="u-sel"><option value="mm">mm</option><option value="in" ${it.nUnit==='in'?'selected':''}>Inch</option></select></label>
+    <div class="fx vchips in-chips" data-f="a-syringe a-needle">${[0.5,0.625,1,1.25,1.5].map(x=>`<button type="button" class="vc" data-act="nin" data-v="${x}">${inchFmt(x)}"</button>`).join('')}<span class="fr-l2" id="nmm-hint" style="margin-left:4px"></span></div>
     <label class="fx" data-f="other a-syringe a-barrel a-needle a-other" id="l-opcs">Stück pro Packung<input id="f-opcs" inputmode="decimal" value="${['other','a-syringe','a-barrel','a-needle','a-other'].includes(f)&&it.container!=='Stück'?per:''}" placeholder="z.B. 100"></label>
     <div class="lbl">Bestand</div>
     <label><span>${id?'Noch vorhanden':'Anzahl'} (<span class="cont-n">${cLabel(FORMS[f][1],2)}</span>)</span><input id="f-qty" inputmode="decimal" value="${id?fmt(it.qty):''}" placeholder="z.B. 2 oder 1.5"></label>
@@ -3066,16 +3078,16 @@ const A={
   'st-save':b=>{const kind=$('#f-kind').value,f=kind==='Zubehör'?$('#f-atype').value:$('#f-form').value,n=k=>num(($('#'+k)||{}).value||'');
     const loose=kind==='Zubehör'&&$('#f-loose')&&$('#f-loose').value==='loose',per=loose?1:({vial:n('f-vml'),tabs:n('f-pcs'),caps:n('f-pcs'),chew:n('f-pcs'),powder:n('f-pg'),liquid:n('f-lml')}[f]??n('f-opcs'));
     let name=$('#f-name').value.trim();
-    if(!name&&f==='a-syringe')name=['Spritze',n('f-sml')?fmt(n('f-sml'))+' ml':'',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',n('f-nmm')?fmt(n('f-nmm'))+' mm':''].filter(Boolean).join(' · ').replace('Spritze · ','Spritze ');
+    if(!name&&f==='a-syringe')name=['Spritze',n('f-sml')?fmt(n('f-sml'))+' ml':'',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',nmmLen()?nmmTxt({nmm:nmmLen(),nUnit:nmmIn()?'in':'',nIn:parseInch($('#f-nmm').value)}):''].filter(Boolean).join(' · ').replace('Spritze · ','Spritze ');
     if(!name&&f==='a-barrel')name='Aufziehspritze'+(n('f-sml')?' '+fmt(n('f-sml'))+' ml':'');
-    if(!name&&f==='a-needle')name=['Nadel',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',n('f-nmm')?fmt(n('f-nmm'))+' mm':''].filter(Boolean).join(' · ').replace('Nadel · ','Nadel ');
+    if(!name&&f==='a-needle')name=['Nadel',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',nmmLen()?nmmTxt({nmm:nmmLen(),nUnit:nmmIn()?'in':'',nIn:parseInch($('#f-nmm').value)}):''].filter(Boolean).join(' · ').replace('Nadel · ','Nadel ');
     if(!name){alert('Bitte einen Namen eingeben.');return}
     if(!(per>0)){alert(f==='vial'?'Bitte angeben, wie viele ml ein Vial enthält.':'Bitte den Inhalt pro Packung angeben.');return}
     {const uc=usedCont(per);if(uc>0&&uc>=n('f-qty')-1e-9&&n('f-qty')>0){alert('Bei «Verbraucht» steht mehr, als du hast.');return}}
     if($('#f-range').value==='srv'&&!(n('f-srv')>0)){alert('Bitte angeben, wie viel 1 Serving ist (z.B. 30 g).');$('#f-srv').focus();return}
     if(!b.dataset.id&&!(n('f-qty')>0)){const c=loose?'Stück':cLabel(FORMS[f][1],2);alert(`Bitte bei «Anzahl» eingeben, wie viele ${c} du hast.`+(!loose&&n('f-opcs')>0&&['other','a-syringe','a-barrel','a-needle','a-other'].includes(f)?`\n\nTipp: Hast du ${fmt(n('f-opcs'))} einzelne Stück? Dann bei «Wie hast du es?» «Einzelne Stück» wählen.`:''));const q=$('#f-qty');if(q){q.scrollIntoView({block:'center'});q.focus()}return}
     const qty=n('f-qty'),data={name,kind,form:f,container:loose?'Stück':FORMS[f][1],warnPcs:kind==='Zubehör'?Math.max(0,Math.round(n('f-wpcs')))||0:0,contentUnit:FORMS[f][2],perUnit:per,range:$('#f-range').value,srv:['powder','liquid'].includes(f)&&n('f-srv')>0?n('f-srv'):undefined,warn:Math.max(0,Math.round(num($('#f-warn').value)))||0,qty,price:$('#f-gift').checked?0:n('f-price'),gift:$('#f-gift').checked||undefined,img:pendingImg||null,
-      conc:f==='vial'?n('f-conc'):0,loss:f==='vial'||f==='liquid'?n('f-loss'):0,strength:f==='tabs'||f==='caps'||f==='chew'?toMg(n('f-str'),$('#f-stru').value):0,strengthAmt:f==='tabs'||f==='caps'||f==='chew'?(n('f-str')||''):'',strengthUnit:f==='tabs'||f==='caps'||f==='chew'?$('#f-stru').value:'',syrMl:f==='a-syringe'||f==='a-barrel'?n('f-sml'):0,gauge:f==='a-syringe'||f==='a-needle'?$('#f-gauge').value.trim().replace(/g$/i,''):'',nmm:f==='a-syringe'||f==='a-needle'?n('f-nmm'):0};
+      conc:f==='vial'?n('f-conc'):0,loss:f==='vial'||f==='liquid'?n('f-loss'):0,strength:f==='tabs'||f==='caps'||f==='chew'?toMg(n('f-str'),$('#f-stru').value):0,strengthAmt:f==='tabs'||f==='caps'||f==='chew'?(n('f-str')||''):'',strengthUnit:f==='tabs'||f==='caps'||f==='chew'?$('#f-stru').value:'',syrMl:f==='a-syringe'||f==='a-barrel'?n('f-sml'):0,gauge:f==='a-syringe'||f==='a-needle'?$('#f-gauge').value.trim().replace(/g$/i,''):'',nmm:f==='a-syringe'||f==='a-needle'?nmmLen():0,nUnit:(f==='a-syringe'||f==='a-needle')&&nmmIn()&&nmmLen()>0?'in':undefined,nIn:(f==='a-syringe'||f==='a-needle')&&nmmIn()&&nmmLen()>0?r2(parseInch($('#f-nmm').value)*1000)/1000:undefined};
     if($('#f-rec'))data.recDose=n('f-rec');const bq=Math.ceil(qty-1e-9)||0,old=stockById(b.dataset.id),bt=n('f-bought')||(old&&old.noBought?Math.max(+old.bought||0,bq):bq);{const uc=usedCont(per);if(uc>0)data.qty=+Math.max(0,qty-uc).toFixed(4)}data.bought=bt;data.noBought=n('f-bought')>0?undefined:true;
     if(n('f-bought')>0&&(!old||n('f-bought')!==+old.bought))data.fullQty=Math.max(qty,bt);else if(old&&old.fullQty>0)data.fullQty=Math.max(+old.fullQty,qty);else data.fullQty=undefined;data.cost=Math.round(data.price*bt*100)/100;if($('#f-code')&&$('#f-code').value){data.code=$('#f-code').value;S.suppLib=S.suppLib||{};S.suppLib[data.code]={name:data.name,kind:data.kind,form:data.form,perUnit:data.perUnit,strength:data.strength||'',strengthAmt:data.strengthAmt||'',strengthUnit:data.strengthUnit||'',conc:data.conc||'',price:data.price||'',recDose:data.recDose||''}}const it=stockById(b.dataset.id),nid=uid();if(it)Object.assign(it,data);else S.stock.push({id:nid,...data});syncEmptied(it||stockById(nid));closeSheet();save();if(b.dataset.then&&b.dataset.then.startsWith('occ:')){const q=b.dataset.then.split(':');setTimeout(()=>A.occ({dataset:{d:q[1],id:q.slice(2).join(':')}}),350)}else if(b.dataset.then&&b.dataset.then.startsWith('sch:'))setTimeout(()=>A['sch-edit']({dataset:{id:b.dataset.then.slice(4)}}),350);else if(b.dataset.then==='plan')setTimeout(()=>A['sch-edit']({dataset:{stock:it?it.id:nid,fresh:1}}),350)},
   'st-del':b=>{const it=stockById(b.dataset.id);if(confirm(`«${it.name}» löschen? Geplante Einnahmen dafür werden ebenfalls entfernt.`)){S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);S.emptied=(S.emptied||[]).filter(e=>e.stockId!==it.id);S.waste=(S.waste||[]).filter(e=>e.stockId!==it.id);closeSheet();save()}},
@@ -3346,6 +3358,7 @@ const A={
   /* Konto */
   konto:()=>{openSheet('Konto',kontoHtml('all'));runAnims($('#sheet-c'))},
   used:()=>{openSheet('Verbraucht',kontoHtml('used'));runAnims($('#sheet-c'))},
+  'nin':b=>{$('#f-nmu').value='in';$('#f-nmm').value=inchFmt(+b.dataset.v);nmmSync()},
   'st-frac':b=>{const v=+b.dataset.v;$$('.fr-chips .vc').forEach(x=>x.classList.toggle('on',x===b&&v<1));if(!(num($('#f-qty').value)>0))$('#f-qty').value='1';
     if(v>=1){$('#f-used').value=''}else{$('#f-usedu').value='cont';$('#f-used').value=String(+(1-v).toFixed(4))}stTotal()},
   'st-q-clear':()=>{const i=$('#st-q');if(i){i.value='';stSearch()}},
@@ -3399,7 +3412,7 @@ const isNumIn=t=>t&&t.tagName==='INPUT'&&(t.inputMode==='decimal'||t.inputMode==
 const caretEnd=t=>{const go=()=>{try{const n=t.value.length;t.setSelectionRange(n,n)}catch(x){}};go();requestAnimationFrame(go);setTimeout(go,60)};
 document.addEventListener('focusin',e=>{if(isNumIn(e.target)){e.target.__fAt=Date.now();caretEnd(e.target)}});
 ['touchend','mouseup','click'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(isNumIn(t)&&Date.now()-(t.__fAt||0)<700)caretEnd(t)},true));
-document.addEventListener('input',e=>{if(e.target.id==='st-q')stSearch();if(e.target.id==='h-bed'||e.target.id==='h-wake')sleepCalc();if(e.target.id==='f-dose'&&$('#dose-hint'))doseHint();if(e.target.id==='p-amt'||e.target.classList.contains('pn'))prodCalc();if(e.target.id==='lib-q')$('#lib-list').innerHTML=libHtml(e.target.value);if(e.target.id==='sh-q')shRes(e.target.value);if(e.target.classList.contains('ing-a')&&window.__sh){const i=window.__sh.items[+e.target.dataset.n];if(i){i.amt=num(e.target.value);const x=$('#ing-s'+e.target.dataset.n);if(x)x.innerHTML=ingSub(i);shDrawTot()}}if(e.target.id==='adj-full'||e.target.id==='adj-rest'||e.target.id==='adj-per')adjPreview();if(['f-price','f-bought','f-qty','f-used','f-pcs','f-vml','f-pg','f-lml','f-opcs'].includes(e.target.id)&&$('#f-total'))stTotal();if(e.target.id==='r-n'||e.target.id==='r-p')rsCalc(e.target.id)});
+document.addEventListener('input',e=>{if(e.target.id==='st-q')stSearch();if(e.target.id==='f-nmm')nmmSync();if(e.target.id==='h-bed'||e.target.id==='h-wake')sleepCalc();if(e.target.id==='f-dose'&&$('#dose-hint'))doseHint();if(e.target.id==='p-amt'||e.target.classList.contains('pn'))prodCalc();if(e.target.id==='lib-q')$('#lib-list').innerHTML=libHtml(e.target.value);if(e.target.id==='sh-q')shRes(e.target.value);if(e.target.classList.contains('ing-a')&&window.__sh){const i=window.__sh.items[+e.target.dataset.n];if(i){i.amt=num(e.target.value);const x=$('#ing-s'+e.target.dataset.n);if(x)x.innerHTML=ingSub(i);shDrawTot()}}if(e.target.id==='adj-full'||e.target.id==='adj-rest'||e.target.id==='adj-per')adjPreview();if(['f-price','f-bought','f-qty','f-used','f-pcs','f-vml','f-pg','f-lml','f-opcs'].includes(e.target.id)&&$('#f-total'))stTotal();if(e.target.id==='r-n'||e.target.id==='r-p')rsCalc(e.target.id)});
 document.addEventListener('change',async e=>{
   if(e.target.id==='h-bed'||e.target.id==='h-wake'){sleepCalc();return}
   if((e.target.id==='ph-cam'||e.target.id==='ph-lib')&&window.__ph){const fs=[...e.target.files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif)$/i.test(f.name));fs.slice(0,8-window.__ph.imgs.length).forEach(f=>window.__ph.imgs.push({file:f,url:URL.createObjectURL(f)}));photoSheet();return}
@@ -3431,6 +3444,7 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='r-gift'){$('#l-rp').style.display=e.target.checked?'none':''}
   if(e.target.id==='f-usedu')stTotal();
   if(e.target.id==='f-range')rangeSync();
+  if(e.target.id==='f-nmu'){const v=$('#f-nmm').value.trim();if(v){const mm=e.target.value==='in'?num(v):parseInch(v)*25.4;$('#f-nmm').value=e.target.value==='in'?inchFmt(Math.round(mm/25.4*8)/8):fmt(r2(mm))}nmmSync()}
   if(e.target.id==='f-sml')$$('.vchips .vc').forEach(x=>x.classList.toggle('on',+x.dataset.v===num(e.target.value)));
   if(e.target.id==='f-dunit')doseHint();
   if(e.target.id==='f-img'&&e.target.files[0]){try{pendingImg=await readImg(e.target.files[0]);$('#img-prev').innerHTML=imgPrev(pendingImg,'')}catch(err){alert('Bild konnte nicht gelesen werden.')}}
