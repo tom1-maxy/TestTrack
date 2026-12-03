@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v69**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v70**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -68,6 +68,8 @@
   - Wasser in ml/cl/dl/l.
   - Lebensmittel-Bibliothek `S.foods` plus **Offline-Grunddatenbank** `BASE_DB` mit ~220 Richtwerten. Open Food Facts für Barcodes.
   - **Shakes:** `S.shakes`, `S.shakePlan`; Baukasten `shakeBuilder`; nur heute, täglich oder Zeitraum; speichern, auslassen, aus dem Plan nehmen.
+  - **Shake-Zutaten einheitlich in g/ml** (`shAdd`): keine Becher/EL/Glas; nur Stückfrüchte (`PIECE`) bekommen klein/normal/gross. Alte gespeicherte Rezepte bleiben unverändert.
+  - **Shake → Wasser:** flüssige Zutaten (`unit:'ml'`) × Wasseranteil (`WFRAC`, Milch 0.9, Wasser 1, Saft 0.88 …) → Wasser-Log mit `eid` (`eatWater`, läuft über `eatStock`); Ändern/Löschen passt an. Anzeige 💧 im Shake-Total.
   - Statistik nach KW Mo–So mit PDF.
 - **Supplements / Lager:**
   - Formen vial/tabs/caps/chew (Toffees)/powder/liquid/other.

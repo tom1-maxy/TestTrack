@@ -2231,7 +2231,7 @@ function shWhenDraw(){const x=$('#sh-whx'),sh=window.__sh;if(!x)return;
     ${sh.when==='range'?`<div class="fgroup"><label>Von<input type="date" id="sh-from" value="${sh.from||iso(new Date())}"></label><label>Bis<input type="date" id="sh-to" value="${sh.to||addDays(iso(new Date()),13)}"></label></div>`:''}`}
 function shDraw(){shDrawTot();shDrawItems()}
 function shDrawTot(){const sh=window.__sh;if(!sh||!$('#sh-tot'))return;const t=shTot(sh.items);
-  $('#sh-tot').innerHTML=`<div class="hh"><span class="k" style="color:var(--c-k)">Dieser Shake</span><span class="r">${t.g?Math.round(t.g)+' g/ml':''}</span></div>
+  const wml=shWaterMl(sh.items);$('#sh-tot').innerHTML=`<div class="hh"><span class="k" style="color:var(--c-k)">Dieser Shake</span><span class="r">${t.g?Math.round(t.g)+' g/ml':''}${wml?` · <span style="color:#64d2ff">💧 ${wfmt(wml)}</span>`:''}</span></div>
     <div class="big" style="margin-top:6px">${Math.round(t.kcal)}<small>kcal</small></div>
     <div class="chips" style="margin-top:8px">${[['protein','Protein'],['carbs','KH'],['fat','Fett'],['fiber','BS']].map(([k,l])=>`<span class="chip"><i style="background:${MCOL[k]}"></i>${l} ${fr(t[k],0)} g</span>`).join('')}</div>`;
 }
@@ -2250,11 +2250,21 @@ function shRes(q){const r=$('#sh-res');if(!r)return;q=(q||'').trim();if(!q){r.st
 /* Lager ↔ Ernährung: Pulver/Flüssiges aus dem Lager als Zutat bzw. Eintrag; Menge wird abgezogen */
 const stockFood=it=>(S.foods||[]).find(f=>it.code&&f.code===it.code)||(S.foods||[]).find(f=>norm(f.name)===norm(it.name));
 const stockUsable=()=>S.stock.filter(x=>x.kind!=='Zubehör'&&x.form!=='vial'&&x.qty>0&&x.perUnit>0);
-function eatStock(e,sign){if(!e)return;const L=e.kind==='stock'?[{id:e.stockId,c:+e.amt||0}]:(e.items||[]).filter(i=>i.stockId).map(i=>({id:i.stockId,c:ingG(i)}));
+/* Wasseranteil flüssiger Shake-Zutaten (ml) → Wassertracking, verknüpft über eid */
+const WFRAC=[[/kokoswasser/i,.95],[/^(wasser|mineral)/i,1],[/kaffee|espresso|tee\b/i,.99],[/rahm|sahne/i,.65],[/kokosmilch/i,.7],[/milch|drink|kefir|buttermilch|joghurt.*drink/i,.9],[/saft|cola|limo|eistee/i,.88]];
+const ingWater=i=>{if(i.unit!=='ml')return 0;const f=(WFRAC.find(([r])=>r.test(i.name))||[0,.9])[1];return ingG(i)*f};
+const shWaterMl=items=>Math.round((items||[]).reduce((a,i)=>a+ingWater(i),0));
+function eatWater(e,sign){if(!e||e.kind!=='shake')return;S.health.logs.water=HL('water').filter(x=>x.eid!==e.id);
+  if(sign>0){const w=shWaterMl(e.items);if(w>0){const n=new Date();HL('water').push({id:uid(),ts:iso(n)+'T'+pad(n.getHours())+':'+pad(n.getMinutes()),ml:w,eid:e.id,src:'shake'})}}}
+function eatStock(e,sign){if(!e)return;eatWater(e,sign);const L=e.kind==='stock'?[{id:e.stockId,c:+e.amt||0}]:(e.items||[]).filter(i=>i.stockId).map(i=>({id:i.stockId,c:ingG(i)}));
   L.forEach(({id,c})=>{const it=stockById(id);if(!it||!(it.perUnit>0)||!(c>0))return;const before=+it.qty;it.qty=+Math.max(0,before-sign*c/it.perUnit).toFixed(4);noteQty(it,before,it.qty)})}
 const stockDef=it=>perUse(it)>0?r2(perUse(it)):/prote|whey|gainer|casein|isolat/i.test(it.name)?30:5;
-function shAdd(f){const sh=window.__sh;if(!sh)return;const por=(f.por||[]).length?f.por:(f.serving&&f.base!=='portion'?[{l:'Portion',g:f.serving}]:[]);
-  const it={name:f.name,unit:f.base==='portion'?'Portion':f.unit,per:{...f.per},por:por.map(x=>({...x})),amt:por.length?1:(f.base==='portion'?1:100),pu:por.length?por[0].l:''};if(f.id&&!f.generic)it.fid=f.id;
+const PIECE=/^(stück|stk|scheibe|schnitz|kugel|stange|riegel|ei)$/i;
+function shAdd(f){const sh=window.__sh;if(!sh)return;const por0=(f.por||[]).length?f.por:(f.serving&&f.base!=='portion'?[{l:'Portion',g:f.serving}]:[]);
+  /* einheitlich: Gramm/ml; nur Stückfrüchte o.ä. bekommen klein/normal/gross */
+  const pc=f.base!=='portion'&&por0.find(x=>PIECE.test(x.l)),def=por0[0]?Math.round(por0[0].g):100;
+  const por=f.base==='portion'?por0:pc?[{l:'klein',g:Math.round(pc.g*0.75)},{l:'normal',g:Math.round(pc.g)},{l:'gross',g:Math.round(pc.g*1.3)}]:[];
+  const it={name:f.name,unit:f.base==='portion'?'Portion':f.unit,per:{...f.per},por:por.map(x=>({...x})),amt:f.base==='portion'?1:pc?1:def,pu:f.base==='portion'?(por[0]?por[0].l:''):pc?'normal':''};if(f.id&&!f.generic)it.fid=f.id;
   sh.items.push(it);const q=$('#sh-q');if(q){q.value='';q.blur()}shRes('');shDraw();toast('+ '+f.name)}
 function shRead(){const sh=window.__sh;if(!sh)return sh;const n=$('#sh-name');if(n)sh.name=n.value.trim();const sv=$('#sh-save');if(sv)sh.save=sv.checked;
   const f=$('#sh-from'),t=$('#sh-to');if(f)sh.from=f.value;if(t)sh.to=t.value;return sh}
