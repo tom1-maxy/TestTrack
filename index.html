@@ -260,6 +260,9 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .st-qx{border:0;background:var(--fill);color:var(--l2);width:22px;height:22px;border-radius:11px;display:grid;place-items:center;padding:0;flex:none;cursor:pointer}.st-qx svg{width:12px;height:12px;stroke-width:2.6}
 .fr-chips{align-items:center;margin-top:-8px}.fr-l2{font-size:13px;color:var(--l2);margin-right:2px}
 .occ-head.tap{cursor:pointer;align-items:center}.occ-head .oh-ed{color:var(--l2);font-size:12px;margin-top:2px}
+.sc{transition:transform .18s}.sc.sc-hold{transform:scale(.98)}
+.sc.sc-drag{transform:scale(1.03);box-shadow:0 16px 40px rgba(0,0,0,.6),0 0 0 1.5px var(--tint);transition:transform .15s}
+.sc-ph{border-radius:12px;border:1.5px dashed rgba(142,197,255,.6);background:var(--tint15);margin-bottom:8px}
 .st-none{text-align:center;color:var(--l2);font-size:15px;padding:24px 0}
 .search{display:flex;align-items:center;gap:8px;background:var(--bg3);border-radius:12px;padding:0 12px;margin-bottom:12px}.search svg{width:18px;height:18px;color:var(--l2);flex:none}
 .search input{flex:1;background:transparent!important;border:0!important;padding:12px 0!important;font-size:17px!important;color:var(--l1)}
@@ -2326,6 +2329,26 @@ function occAccHtml(s,ds,oid){const L=S.stock.filter(x=>x.kind==='Zubehör'&&(x.
   return L.map(a=>{const n=((s.acc||[]).find(x=>x.id===a.id)||{}).n||0;return`<div class="row">${thumb(a,34)}<div class="rc"><div class="f1"><div class="rt">${esc(a.name)}</div><div class="rs">${n?`${n} pro Einnahme · `:''}noch ${fmt(Math.floor(pcsOf(a)+1e-9))} Stück</div></div>
     <div class="stp"><button type="button" class="ib" data-act="occ-acc" data-sid="${s.id}" data-id="${a.id}" data-d="${ds}" data-oid="${oid}" data-n="-1" ${n?'':'disabled style="opacity:.35"'}>−</button><b>${n}</b><button type="button" class="ib" data-act="occ-acc" data-sid="${s.id}" data-id="${a.id}" data-d="${ds}" data-oid="${oid}" data-n="1">+</button></div></div></div>`}).join('')
   +`<div class="row tap" data-act="st-edit" data-kind="Zubehör" data-then="occ:${ds}:${oid}">${sq('plus','var(--tint)')}<div class="rc"><div class="f1"><div class="rt">Neues Zubehör anlegen</div><div class="rs">z.B. Nadeln, Spritzen, Desinfektionstüchlein</div></div>${CHEV}</div></div>`}
+/* Lager: lange drücken und ziehen = Reihenfolge ändern (innerhalb der Gruppe), Reihenfolge = Position in S.stock */
+let DR=null,LP=null;
+function drStart(card,y){const r=card.getBoundingClientRect(),ph=document.createElement('div');ph.className='sc-ph';ph.style.height=r.height+'px';card.parentNode.insertBefore(ph,card);
+  Object.assign(card.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',zIndex:999,pointerEvents:'none',margin:'0'});card.classList.add('sc-drag');DR={card,ph,g:card.closest('.stg'),y0:y,top0:r.top}}
+function drMove(y){if(!DR)return;DR.card.style.top=(DR.top0+y-DR.y0)+'px';const sibs=[...DR.g.querySelectorAll('.sc[data-sid]')].filter(c=>c!==DR.card&&c.offsetParent);let before=null;
+  for(const c of sibs){const r=c.getBoundingClientRect();if(y<r.top+r.height/2){before=c;break}}
+  if(before){if(DR.ph.nextElementSibling!==before)before.before(DR.ph)}else if(sibs.length){const last=sibs[sibs.length-1];if(last.nextElementSibling!==DR.ph)last.after(DR.ph)}
+  const m=SCR();if(y<140)m.scrollTop-=12;else if(y>innerHeight-160)m.scrollTop+=12}
+function drEnd(){if(!DR)return;const{card,ph,g}=DR;DR=null;ph.replaceWith(card);card.style.cssText='';card.classList.remove('sc-drag');window.__noClick=Date.now();
+  const ids=[...g.querySelectorAll('.sc[data-sid]')].map(c=>c.dataset.sid),pos=[];S.stock.forEach((x,i)=>{if(ids.includes(x.id))pos.push(i)});const items=ids.map(id=>stockById(id));
+  if(items.every(Boolean)&&items.length===pos.length){pos.forEach((p,k)=>S.stock[p]=items[k]);save()}}
+function lpStart(e,x,y){const c=e.target.closest('#cal .sc[data-sid]');if(!c||e.target.closest('button,input,select,a'))return;lpCancel();c.classList.add('sc-hold');LP={c,x,y,tm:setTimeout(()=>{c.classList.remove('sc-hold');LP=null;drStart(c,y)},450)}}
+function lpCancel(){if(LP){clearTimeout(LP.tm);LP.c.classList.remove('sc-hold');LP=null}}
+document.addEventListener('touchstart',e=>{if(e.touches.length===1)lpStart(e,e.touches[0].clientX,e.touches[0].clientY);else lpCancel()},{passive:true});
+document.addEventListener('touchmove',e=>{const t=e.touches[0];if(DR){e.preventDefault();drMove(t.clientY)}else if(LP&&Math.hypot(t.clientX-LP.x,t.clientY-LP.y)>8)lpCancel()},{passive:false});
+document.addEventListener('touchend',()=>{lpCancel();drEnd()});document.addEventListener('touchcancel',()=>{lpCancel();drEnd()});
+document.addEventListener('mousedown',e=>{if(e.button===0)lpStart(e,e.clientX,e.clientY)});
+document.addEventListener('mousemove',e=>{if(DR)drMove(e.clientY);else if(LP&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>8)lpCancel()});
+document.addEventListener('mouseup',()=>{lpCancel();drEnd()});
+document.addEventListener('click',e=>{if(window.__noClick&&Date.now()-window.__noClick<450){e.stopPropagation();e.preventDefault()}},true);
 function stockHtml(){
   const total=S.stock.reduce((s,x)=>s+(+x.cost||0),0);
   const monthly=S.stock.reduce((s,x)=>{const up=unitPrice(x);return s+perWeek(x.id)*up*30.44/7},0);
@@ -2338,7 +2361,7 @@ function stockHtml(){
   <div class="sh"><span>Bestand</span><button class="a" data-act="st-edit">Hinzufügen</button></div>
   ${(()=>{const card=it=>{const dl=daysLeft(it),up=unitPrice(it);
     const cls=it.qty<=0?'empty':(isLow(it)?'low':''),lvl=stockLevel(it);
-    return`<div class="sc ${cls}" data-q="${esc(normQ([it.name,it.kind,stockDesc(it),FORMS[it.form]?FORMS[it.form][0]:''].join(' ')))}"><div class="sc-r">${thumb(it,44)}
+    return`<div class="sc ${cls}" data-sid="${it.id}" data-q="${esc(normQ([it.name,it.kind,stockDesc(it),FORMS[it.form]?FORMS[it.form][0]:''].join(' ')))}"><div class="sc-r">${thumb(it,44)}
       <div class="f1"><div class="nm">${esc(it.name)}</div><div class="sub">${stockDesc(it)}</div></div>
       <div class="sc-q"><b>${fmt(it.qty)}</b><span>${cLabel(it.container,it.qty)}</span></div></div>
       <div class="gauge">${barI('g'+it.id,Math.max(it.qty>0?3:0,lvl*100))}</div>
