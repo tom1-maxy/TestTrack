@@ -148,6 +148,9 @@ h1{font-size:34px;font-weight:700;letter-spacing:.012em;line-height:41px;margin:
 .fgroup>label>select.u-sel{flex:none;width:auto;min-width:0;padding:11px 18px 11px 10px;color:var(--tint);text-align-last:right}
 .list.fresh{background:rgba(255,159,10,.16);box-shadow:inset 0 0 0 1px rgba(255,159,10,.55)}.list.fresh .rt{color:#ffb340;font-weight:600}.list.fresh .rs{color:rgba(255,200,130,.85)}.list.fresh .row+.row .rc,.list.fresh .rc{border-color:rgba(255,159,10,.3)}
 .fr-l{color:#ff9f0a!important;display:flex;align-items:center;gap:6px}.fr-l svg{width:15px;height:15px}.btn.fr-b{background:#ff9f0a;color:#1a1000;font-weight:600}.ib.fr-ok{color:#ff9f0a;margin-left:6px}
+.wd.extra i{background:#2f5bd3}.wd.extra i svg{stroke:#fff}.wd.miss i{background:rgba(255,69,58,.9)}.wd.miss i svg{stroke:#fff}
+.tr-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--l2)}.tr-leg span{display:flex;align-items:center;gap:5px}.tr-leg i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.tl-chips{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 16px}.chip2{border:0;background:var(--fill);color:var(--l1);border-radius:16px;padding:7px 13px;font-size:15px;font-family:inherit;cursor:pointer}.chip2.on{background:var(--tint);color:var(--on-tint)}
 .sl-dur{display:flex;justify-content:space-between;align-items:baseline;margin:-6px 0 18px;padding:14px 16px}.sl-dur b{font-family:var(--rd);font-size:24px;color:#a59dff}
 .ph-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.ph-t{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--bg3)}.ph-t img{width:100%;height:100%;object-fit:cover}.ph-t .icon{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.55);color:#fff}.ph-t span{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:11px;background:rgba(0,0,0,.5);color:#fff;text-align:center}
 .ph-add{aspect-ratio:3/4;border-radius:12px;border:1.5px dashed rgba(142,197,255,.5);display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--tint)!important;font-size:13px!important;cursor:pointer;margin:0!important;padding:0!important;background:var(--tint15)}.ph-add svg{width:26px;height:26px}
@@ -865,6 +868,17 @@ function nuStatsHtml(){const d=nuData(nuMode,nuOff),L=d.logged.length,pc=(a,b)=>
 
 /* ---------- Trainings-Statistik ---------- */
 let trMode='month';
+function trainLogSheet(ds){const v=S.trainLog[ds],p=S.training[wd(parse(ds))],rest=p.rest,ts=iso(new Date());
+  let sug=v&&v.t?v.t:(!rest?(p.title||'Training'):'');
+  if(!v&&rest){for(let k=1;k<=7;k++){const d=addDays(ds,-k),pp=S.training[wd(parse(d))];if(!pp.rest&&!S.trainLog[d]&&d>=(S.startDate||d)){sug=pp.title||'';break}}}
+  const titles=[...new Set([...S.training.filter(x=>!x.rest&&x.title).map(x=>x.title),...Object.values(S.trainLog).map(x=>x&&x.t).filter(Boolean).slice(-30)])].slice(0,10);
+  openSheet(v?'Training':'Training eintragen',`<div class="mu" style="margin:0 4px 14px">${DAYS[wd(parse(ds))]}, ${dmy(ds)}</div>
+    ${rest?`<div class="hint-c" style="background:rgba(47,91,211,.18)">Das ist ein <b>Restday</b> – das Training wird als <b>nachgeholt</b> markiert (dunkelblau).</div>`:''}
+    <label>Was hast du trainiert?<input id="tl-t" value="${esc(sug)}" placeholder="z.B. Push, Beine, Rücken" autocomplete="off"></label>
+    ${titles.length?`<div class="tl-chips">${titles.map(x=>`<button type="button" class="chip2 ${x===sug?'on':''}" data-act="tl-chip" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+    <label>Notizen (optional)<textarea id="tl-n" rows="3" placeholder="z.B. Übungen, Gewichte, Sätze, wie es lief">${esc(v&&v.note||'')}</textarea></label>
+    ${v?`<button class="btn ghost wide danger-t" style="margin-top:10px" data-act="train-del" data-d="${ds}">Training entfernen</button>`:''}
+    <div class="sheet-actions"><button class="btn primary" data-act="train-save" data-d="${ds}">Sichern</button></div>`)}
 const trTitle=ds=>{const v=S.trainLog[ds];if(v&&typeof v==='object'&&v.t)return v.t;const p=S.training[wd(parse(ds))];return p.title||(p.rest?'Zusatztraining':'Training')};
 function trData(mode){const t=sod(new Date()),ts=iso(t),start=[S.startDate||ts,...Object.keys(S.trainLog).filter(k=>S.trainLog[k])].sort()[0],n=mode==='week'?7:mode==='month'?30:365,days=[];
   if(mode==='week'){const mo=new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7);for(let i=0;i<7;i++)days.push(iso(new Date(mo.getFullYear(),mo.getMonth(),mo.getDate()+i)))}
@@ -872,7 +886,7 @@ function trData(mode){const t=sod(new Date()),ts=iso(t),start=[S.startDate||ts,.
   const planned=ds=>ds>=start&&!S.training[wd(parse(ds))].rest&&(ds<ts||S.trainLog[ds]),done=ds=>!!S.trainLog[ds];
   let bk;if(mode==='year'){bk=[];for(let i=11;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1),ym=d.getFullYear()+'-'+pad(d.getMonth()+1),dd=days.filter(x=>x.startsWith(ym));
       bk.push({l:MONTHS[d.getMonth()].slice(0,3),v:dd.filter(done).length,p:Math.max(dd.filter(planned).length,dd.filter(done).length)})}}
-  else bk=days.map(ds=>{const d=parse(ds);return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:done(ds)?1:0,p:planned(ds)||done(ds)||(ds>ts&&ds>=start&&!S.training[wd(d)].rest)?1:0}});
+  else bk=days.map(ds=>{const d=parse(ds),rest=S.training[wd(d)].rest,dn=done(ds),miss=planned(ds)&&!dn&&ds<ts;return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:dn?1:0,p:planned(ds)||dn||(ds>ts&&ds>=start&&!rest)?1:0,c:dn&&rest?'#2f5bd3':'',pc:miss?'#ff453a':''}});
   const D=days.filter(done),P=days.filter(planned).length,types={};D.forEach(ds=>{const k=trTitle(ds);types[k]=(types[k]||0)+1});
   const wk=mode==='week'?1:n/7,all=Object.keys(S.trainLog).filter(k=>S.trainLog[k]).sort();
   return{days,bk,D,P,types,perWeek:D.length/wk,all,missed:Math.max(0,P-days.filter(ds=>planned(ds)&&done(ds)).length)}}
@@ -880,7 +894,8 @@ function trainStatsHtml(){const d=trData(trMode),pct=d.P?Math.round(Math.min(d.D
   const plannedW=S.training.filter(x=>!x.rest).length,tmax=Math.max(1,...Object.values(d.types));
   return`<div class="seg" style="margin:0 0 12px">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${trMode===v?'on':''}" data-act="tr-mode" data-v="${v}">${t}</button>`).join('')}</div>
     <div class="bpst" style="margin-top:0"><div><b>${d.D.length}</b><span>Trainings</span></div><div><b>${pct}%</b><span>vom Plan</span></div><div><b>${fr(d.perWeek)}</b><span>pro Woche</span></div><div><b>${streak()}</b><span>Tage Serie</span></div></div>
-    <div class="calc" style="margin-top:12px"><div class="rs" style="margin-bottom:8px">Absolviert (farbig) und geplant (grau) · ${lab}</div>${barsSvg(d.bk,'v','p','var(--tint)')}</div>
+    <div class="calc" style="margin-top:12px"><div class="rs" style="margin-bottom:8px">${lab}</div>${barsSvg(d.bk,'v','p','var(--tint)')}
+      <div class="tr-leg"><span><i style="background:var(--tint)"></i>trainiert</span><span><i style="background:#2f5bd3"></i>nachgeholt (Restday)</span><span><i style="background:#ff453a"></i>verpasst</span><span><i style="background:rgba(235,235,245,.18)"></i>geplant</span></div></div>
     ${Object.keys(d.types).length?`<div class="lbl" style="margin-top:20px">Nach Trainingsart</div><div class="list">${Object.entries(d.types).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row"><div class="rc" style="display:block;padding:11px 16px 11px 0"><div style="display:flex;justify-content:space-between"><span class="rt">${esc(k)}</span><span class="tv2">${v}×</span></div><div class="bar" style="margin-top:6px">${barI('tt'+k,v/tmax*100,'var(--tint)')}</div></div></div>`).join('')}</div>`:''}
     <div class="lbl" style="margin-top:20px">Gesamt</div>
     <div class="list"><div class="row"><div class="rc"><span class="rt f1">Trainings insgesamt</span><span class="tv2">${d.all.length}</span></div></div>
@@ -888,9 +903,9 @@ function trainStatsHtml(){const d=trData(trMode),pct=d.P?Math.round(Math.min(d.D
       <div class="row"><div class="rc"><span class="rt f1">Verpasst (${lab})</span><span class="tv2">${d.missed}</span></div></div>
       <div class="row"><div class="rc"><span class="rt f1">Letztes Training</span><span class="tv2">${d.all.length?DS[wd(parse(d.all.at(-1)))]+' '+short(d.all.at(-1)):'–'}</span></div></div></div>
     <div class="lbl" style="margin-top:20px">Letzte Trainings</div>
-    <div class="list">${[...d.all].reverse().slice(0,12).map(ds=>`<div class="row">${sq('dumbbell','var(--tint)')}<div class="rc"><span class="rt f1">${esc(trTitle(ds))}</span><span class="mu sm">${DS[wd(parse(ds))]}, ${dmy(ds)}</span></div></div>`).join('')||'<div class="row"><div class="rc"><span class="mu">Noch kein Training abgeschlossen. Tippe auf der Übersicht auf «Training abschliessen».</span></div></div>'}</div>
+    <div class="list">${[...d.all].reverse().slice(0,12).map(ds=>{const v=S.trainLog[ds]||{},ex=S.training[wd(parse(ds))].rest;return`<div class="row tap" data-act="train-edit" data-d="${ds}">${sq('dumbbell',ex?'#2f5bd3':'var(--tint)')}<div class="rc"><div class="f1"><div class="rt">${esc(trTitle(ds))}${ex?'<span class="tag" style="background:rgba(47,91,211,.25);color:#8fb0ff">nachgeholt</span>':''}</div>${v.note?`<div class="rs">${esc(v.note)}</div>`:''}</div><span class="mu sm">${DS[wd(parse(ds))]}, ${short(ds)}</span>${CHEV}</div></div>`}).join('')||'<div class="row"><div class="rc"><span class="mu">Noch kein Training abgeschlossen. Tippe auf der Übersicht auf «Training abschliessen».</span></div></div>'}</div>
     <div class="row-btns" style="margin-top:14px"><button class="btn ghost" style="flex:1" data-act="tr-pdf">${ico('share')}PDF · ${lab}</button></div>
-    <p>Ein Training zählt, sobald du auf der Übersicht «Training abschliessen» tippst.</p>`}
+    <p>Ein Training zählt, sobald du es auf der Übersicht einträgst. Tippe auf ein Training, um es zu ändern oder zu entfernen.</p>`}
 function nextMeal(now){
   const tmw=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),ms=mealsFor(dayType(now),iso(now)),nm=now.getHours()*60+now.getMinutes(),tm=mealsFor(dayType(tmw),iso(tmw));
   const f=ms.find(m=>toMin(m.time)>nm);return f?{m:f,tomorrow:false}:(tm[0]?{m:tm[0],tomorrow:true}:null);
@@ -1003,8 +1018,8 @@ function statData(mode){
 function barsSvg(bk,valKey,maxKey,col){const W=340,H=110,B=18,n=bk.length,gap=n>14?2:n>8?5:8,bw=(W-gap*(n-1))/n;
   const max=Math.max(1,...bk.map(b=>Math.max(maxKey?b[maxKey]:0,b[valKey])));
   return`<svg class="stchart" viewBox="0 0 ${W} ${H+B}">`+bk.map((b,i)=>{const x=i*(bw+gap),hp=maxKey?b[maxKey]/max*H:0,hv=b[valKey]/max*H,r=Math.min(4,bw/2);
-    return(maxKey?`<rect x="${x.toFixed(1)}" y="${(H-hp).toFixed(1)}" width="${bw.toFixed(1)}" height="${hp.toFixed(1)}" rx="${r}" fill="rgba(235,235,245,.1)"/>`:'')+
-      (hv>0?`<rect class="grow" style="animation-delay:${(i*(n>14?.012:.04)).toFixed(2)}s" x="${x.toFixed(1)}" y="${(H-hv).toFixed(1)}" width="${bw.toFixed(1)}" height="${hv.toFixed(1)}" rx="${r}" fill="${col}"/>`:'')+
+    return(maxKey?`<rect x="${x.toFixed(1)}" y="${(H-hp).toFixed(1)}" width="${bw.toFixed(1)}" height="${hp.toFixed(1)}" rx="${r}" fill="${b.pc||'rgba(235,235,245,.1)'}"/>`:'')+
+      (hv>0?`<rect class="grow" style="animation-delay:${(i*(n>14?.012:.04)).toFixed(2)}s" x="${x.toFixed(1)}" y="${(H-hv).toFixed(1)}" width="${bw.toFixed(1)}" height="${hv.toFixed(1)}" rx="${r}" fill="${b.c||col}"/>`:'')+
       (b.l?`<text x="${(x+bw/2).toFixed(1)}" y="${H+13}" text-anchor="middle">${b.l}</text>`:'')}).join('')+'</svg>'}
 function statsHtml(){
   const d=statData(statMode),pct=d.P?Math.round(d.T/d.P*100):0,lab={week:'letzte 7 Tage',month:'letzte 30 Tage',year:'letzte 12 Monate'}[statMode];
@@ -1724,8 +1739,8 @@ function renderHome(){
   const empty=S.stock.filter(x=>x.qty<=0&&inUse(x)),low=S.stock.filter(isLow);
   const title=t.rest?(t.title&&t.title!=='Restday'?t.title:'Erholung'):(t.title||'Training');
   const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-w);
-  const week=S.training.map((d,i)=>{const di=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),ok=!d.rest&&S.trainLog[iso(di)];
-    return`<div class="wd ${d.rest?'r':'t'} ${ok?'done':''} ${i===w?'now':''} ${i===w&&JUST==='train'?'just':''}"><span>${DS[i]}</span><i>${ok?'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':''}</i></div>`}).join('');
+  const st0=S.startDate||ts,week=S.training.map((d,i)=>{const di=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),dsi=iso(di),tl=S.trainLog[dsi],ok=!d.rest&&tl,ex=d.rest&&tl,miss=!d.rest&&!tl&&dsi<ts&&dsi>=st0;
+    return`<div class="wd ${d.rest?'r':'t'} ${ok?'done':''} ${ex?'extra':''} ${miss?'miss':''} ${i===w?'now':''} ${i===w&&JUST==='train'?'just':''}"><span>${DS[i]}</span><i>${ok||ex?'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':miss?'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>':''}</i></div>`}).join('');
   const gK=goalOf('kcal'),eK=Math.round(eatenOf(ts,'kcal'));
   const stCol=empty.length?'var(--red)':low.length?'var(--orange)':'var(--tint2)';
   $('#home').innerHTML=`
@@ -1735,7 +1750,7 @@ function renderHome(){
     <div class="hh"><span class="k" style="color:var(--tint2)">${ico(t.rest?'moon':'dumbbell')}${t.rest?'Restday':'Training'}</span><span class="r">Statistik${CHEV}</span></div>
     <div class="wk-t">${esc(title)}</div>
     <div class="wk-s">${t.rest?'Kein Training geplant – Zeit zur Regeneration.':`${t.exercises.length} Übungen${t.exercises.length?' · '+t.exercises.slice(0,3).map(e=>esc(e.name)).join(', ')+(t.exercises.length>3?' …':''):''}`}</div>
-    ${t.rest?'':`<button class="btn ${trained?'ghost':'primary'} full" data-act="train-done">${trained?'Training abgeschlossen ✓':'Training abschliessen'}</button>`}
+    ${t.rest?`<button class="btn ghost full" data-act="train-done">${trained?'Nachgeholt ✓ · '+esc(trTitle(ts)):'Trotzdem trainiert? Eintragen'}</button>`:`<button class="btn ${trained?'ghost':'primary'} full" data-act="train-done">${trained?'Training abgeschlossen ✓':'Training abschliessen'}</button>`}
     <div class="week">${week}</div>
   </div>
   ${weighDue().due?`<button class="due-card" style="margin-top:10px" data-act="weight-edit">${ico('scale')}<div class="f1"><b>${weighDue().today?'Heute ist Wiegetag':'Wiegetag verpasst'}</b><span>Tippe hier, um dein Gewicht einzutragen.</span></div>${CHEV}</button>`:''}
@@ -2551,7 +2566,12 @@ const phBtn=(act,label,extra='')=>`<button class="ph-a" data-act="${act}" ${extr
 const A={
   close:closeSheet,
   go:b=>go(b.dataset.s),
-  'train-done':()=>{const ts=iso(new Date()),t=S.training[wd(new Date())];if(S.trainLog[ts])delete S.trainLog[ts];else{S.trainLog[ts]={t:t.rest?'Zusatztraining':(t.title||'Training')};JUST='train'}save()},
+  'train-done':()=>trainLogSheet(iso(new Date())),
+  'train-edit':b=>trainLogSheet(b.dataset.d),
+  'tl-chip':b=>{const i=$('#tl-t');if(i){i.value=b.dataset.v;$$('.tl-chips .chip2').forEach(x=>x.classList.toggle('on',x===b))}},
+  'train-save':b=>{const ds=b.dataset.d,t=($('#tl-t').value||'').trim(),note=($('#tl-n').value||'').trim();if(!t){alert('Schreib kurz auf, was du trainiert hast – z.B. Push oder Beine.');$('#tl-t').focus();return}
+    const rest=S.training[wd(parse(ds))].rest;S.trainLog[ds]={t,note,...(rest?{extra:true}:{})};if(ds===iso(new Date()))JUST='train';save();closeSheet();toast(rest?'Nachholtraining eingetragen':'Training eingetragen')},
+  'train-del':b=>{const ds=b.dataset.d;if(!confirm('Dieses Training wieder entfernen?'))return;delete S.trainLog[ds];save();closeSheet();toast('Training entfernt')},
   /* Ernährung neu */
   'meal-open':b=>mealSheet(b.dataset.meal||''),
   'meal-plan':()=>openSheet('Ernährungsplan',planHtml()),
@@ -2619,7 +2639,7 @@ const A={
   'tr-pdf':()=>{const d=trData(trMode),doc=PdfDoc('Trainings-Protokoll',modeLabel(trMode)+' · bis '+dmy(iso(new Date())));const pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0;
     doc.kpis([['Trainings',d.D.length],['vom Plan',pct+'%'],['pro Woche',fr(d.perWeek)],['Verpasst',d.missed]]);doc.bars(d.bk.map(b=>b.v),d.bk.map(b=>b.l),[.56,.77,1]);
     if(Object.keys(d.types).length){doc.h2('Nach Trainingsart');doc.table([[40,'Training'],[400,'Anzahl']],Object.entries(d.types).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v+'×']))}
-    doc.h2('Absolvierte Trainings');doc.table([[40,'Datum'],[180,'Training']],[...d.D].reverse().map(ds=>[DS[wd(parse(ds))]+', '+dmy(ds),trTitle(ds)]));
+    doc.h2('Absolvierte Trainings');doc.table([[40,'Datum'],[160,'Training'],[300,'Notiz']],[...d.D].reverse().map(ds=>[DS[wd(parse(ds))]+', '+dmy(ds),trTitle(ds)+(S.training[wd(parse(ds))].rest?' (nachgeholt)':''),String((S.trainLog[ds]||{}).note||'').slice(0,60)]));
     shareFile(doc.done(),`Trainings-Protokoll-${iso(new Date())}.pdf`,'application/pdf')},
   take:b=>{
     const ds=b.dataset.d,sid=b.dataset.id,s=S.schedule.find(x=>x.id===sid.split('@')[0]);if(!s)return;const it=stockById(s.stockId);
