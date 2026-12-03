@@ -2256,6 +2256,8 @@ async function offSearch(q){const u=`https://world.openfoodfacts.org/cgi/search.
 
 /* ---------- Kalender ---------- */
 let calMode='day',calMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calSel=iso(new Date());
+/* nächster Tag (ab morgen) mit geplanten Einnahmen – alle Einnahmen dieses Tages, nach Uhrzeit */
+function nextDay(){const now=new Date();for(let i=1;i<45;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i),doses=dosesFor(d).filter(s=>stockById(s.stockId)).slice().sort((a,b)=>toMin(a.time)-toMin(b.time));if(doses.length)return{d,i,doses}}return null}
 function upcoming(n){
   const out=[],now=new Date(),nm=now.getHours()*60+now.getMinutes();
   for(let i=0;i<45&&out.length<n;i++){
@@ -2282,9 +2284,9 @@ function renderCal(){
     <div class="sf">Tippe auf einen Eintrag, um Uhrzeit, Dosis oder Wiederholung zu ändern. Mit <b style="color:var(--red)">−</b> entfernst du ihn.</div>
     <div class="list" style="margin-top:12px"><div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><div class="f1"><div class="rt">Erinnerungen</div><div class="rs">Benachrichtigungen im iPhone-Kalender</div></div>${CHEV}</div></div></div>`;
   }else{
-    const up=upcoming(6);
-    h+=`<div class="sh"><span>Als Nächstes</span></div>${listOr(up.map(u=>{const it=stockById(u.s.stockId);return`<div class="row">${thumb(it,30)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div>
-      <div class="rs">${u.i===0?'Heute':u.i===1?'Morgen':DS[wd(u.d)]+', '+short(iso(u.d))} · ${u.s.time}${u.late?' · <span class="red">überfällig</span>':''}</div></div><span class="tv2">${doseTxt(it,u.s.dose,u.s.unit)}</span></div></div>`}).join(''),'Nichts geplant.')}`;
+    const nx=nextDay();
+    h+=nx?`<div class="sh"><span>${nx.i===1?'Morgen':DAYS[wd(nx.d)]} · ${dmy(iso(nx.d))}</span><span>${nx.doses.length} Einnahme${nx.doses.length===1?'':'n'}</span></div>${listOr(nx.doses.map(s=>{const it=stockById(s.stockId);return`<div class="row">${thumb(it,30)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div>
+      <div class="rs">${s.time}</div></div><span class="tv2">${doseTxt(it,s.dose,s.unit)}</span></div></div>`}).join(''),'')}`:`<div class="sh"><span>Als Nächstes</span></div>${listOr('','Nichts geplant.')}`;
     const y=calMonth.getFullYear(),m=calMonth.getMonth(),off=wd(new Date(y,m,1)),dim=new Date(y,m+1,0).getDate();
     let g=DS.map(d=>`<div class="hd">${d}</div>`).join('')+'<div></div>'.repeat(off);
     for(let day=1;day<=dim;day++){
