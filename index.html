@@ -453,7 +453,11 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 @keyframes spOut{to{opacity:0;transform:scale(1.08);filter:blur(6px)}}
 /* Lager */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.stat{background:var(--bg2);border-radius:12px;padding:12px}
+.stat{background:var(--bg2);border-radius:12px;padding:12px;position:relative}
+.stat.st-new{box-shadow:inset 0 0 0 1px rgba(255,159,10,.55);background:rgba(255,159,10,.1)}
+.st-x{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:12px;border:0;background:rgba(255,159,10,.22);color:#ff9f0a;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.st-x svg{width:13px;height:13px;stroke:currentColor;stroke-width:2.6;fill:none}
+.gift-t{color:var(--green);display:inline-flex;align-items:center;gap:4px}.gift-t svg{width:13px;height:13px;stroke:currentColor;stroke-width:2;fill:none}
 .stat .v{font-family:var(--rd);font-size:22px;font-weight:700;letter-spacing:0;line-height:1.1}
 .stat .v small{font-family:var(--sf);font-size:12px;color:var(--l2);font-weight:600;margin-right:3px}
 .stat .l{font-size:12px;color:var(--l2);margin-top:3px;line-height:1.25}
@@ -729,7 +733,7 @@ Object.values(S.log).forEach(day=>Object.keys(day).forEach(k=>{const sc=S.schedu
 migrate();
 function save(){
   if(S.plans&&S.training){const ap=S.plans.find(x=>x.id===S.activePlan);if(ap)ap.days=JSON.parse(JSON.stringify(S.training))}
-  S.stock.forEach(it=>{if(it.qty<=0){if(!it.emptiedAt)it.emptiedAt=iso(new Date())}else delete it.emptiedAt});
+  S.stock.forEach(it=>{if(it.qty<=0){if(!it.emptiedAt)it.emptiedAt=iso(new Date())}else{delete it.emptiedAt;delete it.usedSeen}});
   try{localStorage.setItem(KEY,JSON.stringify(S))}
   catch(e){alert('Der Speicher ist voll. Bitte Bilder entfernen oder kleinere Bilder verwenden.')}
   render();
@@ -776,6 +780,8 @@ const IC={
   fork:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 0-3.5 2.5-3.5 6.5S15 13 17 13"/>',
   box:'<path d="M12 3 20.5 7.5v9L12 21l-8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
   check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  gift:'<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/>',
   alert:'<path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/>',
   dumbbell:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
   heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
@@ -1701,7 +1707,7 @@ function noteQty(it,before,after){if(!it)return;S.emptied=S.emptied||[];const cb
 /* gekauft − vorhanden − kaputt = leer gewordene Dosen/Vials → stimmen mit «Verbraucht» überein */
 function syncEmptied(it){if(!it)return;S.emptied=S.emptied||[];const w=(S.waste||[]).filter(x=>x.stockId===it.id).reduce((a,x)=>a+Math.floor(x.amt+1e-6),0),
   target=Math.max(0,Math.round(+it.bought||0)-Math.ceil(Math.max(0,it.qty)-1e-6)-w),cur=S.emptied.filter(e=>e.stockId===it.id).length;
-  if(target>cur)for(let k=0;k<target-cur;k++)S.emptied.unshift({id:uid(),date:iso(new Date()),stockId:it.id,name:it.name,container:it.container,cost:unitPrice(it)});
+  if(target>cur)for(let k=0;k<target-cur;k++)S.emptied.unshift({id:uid(),date:iso(new Date()),stockId:it.id,name:it.name,container:it.container,cost:unitPrice(it),seen:true});
   else if(target<cur)for(let k=0;k<cur-target;k++){const i=S.emptied.findIndex(e=>e.stockId===it.id);if(i>=0)S.emptied.splice(i,1)}
   S.emptied.forEach(e=>{if(e.stockId===it.id){e.name=it.name;e.container=it.container}})}
 const openEmptied=()=>(S.emptied||[]).filter(e=>{const it=stockById(e.stockId);return it&&it.qty>0});
@@ -1712,17 +1718,20 @@ const unitPrice=it=>it.price>0?+it.price:(it.bought>0?(+it.cost||0)/it.bought:0)
 const spentAll=()=>S.stock.reduce((a,x)=>a+(+x.cost||0),0);
 const usedUp=()=>S.stock.filter(x=>x.qty<=0).sort((a,b)=>(b.emptiedAt||'').localeCompare(a.emptiedAt||''));
 const inStock=()=>S.stock.filter(x=>x.qty>0);
+function freshUsed(){const NEWD=addDays(iso(new Date()),-14);return{NEWD,E:openEmptied().filter(e=>e.date>=NEWD&&!e.seen),U:usedUp().filter(it=>!it.usedSeen&&(!it.emptiedAt||it.emptiedAt>=NEWD))}}
+const freshCount=()=>{const f=freshUsed();return new Set(f.E.map(e=>e.stockId)).size+f.U.length};
+function markUsedSeen(){const f=freshUsed(),ids=new Set(f.E.map(e=>e.id)),us=f.U.map(it=>it.id);(S.emptied||[]).forEach(e=>{if(ids.has(e.id))e.seen=true});f.U.forEach(it=>it.usedSeen=true);return{ids,us}}
 const sum=a=>a.reduce((t,x)=>t+(+x.cost||0),0);
 function kontoHtml(mode){
   const used=usedUp(),act=inStock(),total=spentAll(),val=it=>it.qty>0?Math.min(+it.cost||Infinity,it.qty*unitPrice(it)):0,
     lagerVal=act.reduce((a,it)=>a+val(it),0),usedVal=Math.max(0,total-lagerVal);
   const monthly=S.stock.reduce((s,x)=>{const up=unitPrice(x);return s+perWeek(x.id)*up*30.44/7},0);
-  const NEWD=addDays(iso(new Date()),-14),freshE=openEmptied().filter(e=>e.date>=NEWD&&!e.seen),freshU=used.filter(it=>!it.usedSeen&&(!it.emptiedAt||it.emptiedAt>=NEWD));
+  const FU=freshUsed(),freshE=FU.E,freshU=FU.U;
   const fg={};freshE.forEach(e=>{const k=e.stockId;fg[k]=fg[k]||{n:0,last:e.date,e};fg[k].n++;if(e.date>fg[k].last)fg[k].last=e.date});
   const freshRows=Object.values(fg).map(x=>{const it=stockById(x.e.stockId);return`<div class="row">${it?thumb(it,38):''}<div class="rc"><div class="f1"><div class="rt">${esc(x.e.name)}</div><div class="rs">${x.n} ${esc(cLabel(x.e.container,x.n))} leer · ${short(x.last)}${it?' · noch '+fmt(r2(it.qty))+' da':''}</div></div>
-      <button class="btn small fr-b" data-act="restock" data-id="${x.e.stockId}" data-back="${mode}">Nachfüllen</button><button class="ib fr-ok" data-act="konto-seen" data-id="${x.e.stockId}" data-back="${mode}" aria-label="gesehen">${ico('check')}</button></div></div>`}).join('')
+      <button class="btn small fr-b" data-act="restock" data-id="${x.e.stockId}" data-back="${mode}">Nachfüllen</button><button class="ib fr-ok" data-act="konto-seen" data-id="${x.e.stockId}" data-back="${mode}" aria-label="ausblenden">${ico('x')}</button></div></div>`}).join('')
     +freshU.map(it=>`<div class="row">${thumb(it,38)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">Alles leer${it.emptiedAt?' · '+short(it.emptiedAt):''}</div></div>
-      <button class="btn small fr-b" data-act="restock" data-id="${it.id}" data-back="${mode}">Nachfüllen</button><button class="ib fr-ok" data-act="konto-seen" data-id="${it.id}" data-back="${mode}" aria-label="gesehen">${ico('check')}</button></div></div>`).join('');
+      <button class="btn small fr-b" data-act="restock" data-id="${it.id}" data-back="${mode}">Nachfüllen</button><button class="ib fr-ok" data-act="konto-seen" data-id="${it.id}" data-back="${mode}" aria-label="ausblenden">${ico('x')}</button></div></div>`).join('');
   const g={};openEmptied().filter(e=>!freshE.includes(e)).forEach(e=>{const k=e.stockId;g[k]=g[k]||{n:0,cost:0,last:e.date,e};g[k].n++;g[k].cost+=+e.cost||0;if(e.date>g[k].last)g[k].last=e.date});
   const emptRows=Object.values(g).map(x=>{const it=stockById(x.e.stockId);return`<div class="row">${it?thumb(it,38):''}<div class="rc"><div class="f1"><div class="rt">${x.n} ${esc(cLabel(x.e.container,x.n))} ${esc(x.e.name)}</div><div class="rs">Leer · zuletzt am ${dmy(x.last)}</div></div><span class="tv2">${chf(x.cost)}</span></div></div>`}).join('');
   const usedRows=used.filter(it=>!freshU.includes(it)).map(it=>`<div class="row">${thumb(it,38)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div>
@@ -1736,7 +1745,7 @@ function kontoHtml(mode){
       <div class="kh-v"><small>CHF</small>${cnt('kv'+mode,Math.floor(shown))}<span class="kh-r">.${(shown%1).toFixed(2).slice(2)}</span></div>
       ${mode==='used'?'':`<div class="kh-split"><div><span class="dotl" style="background:var(--tint)"></span>Noch im Lager<b>${chf(lagerVal)}</b></div><div><span class="dotl" style="background:var(--indigo)"></span>Verbraucht<b>${chf(usedVal)}</b></div><div><span class="dotl" style="background:var(--l3)"></span>pro Monat ca.<b>${chf(monthly)}</b></div></div>
       <div class="kbar"><i style="width:${total?lagerVal/total*100:0}%;background:var(--tint)"></i><i style="width:${total?usedVal/total*100:0}%;background:var(--indigo)"></i></div>`}</div>
-    ${freshRows?`<div class="lbl fr-l">${ico('box')} Neu aufgebraucht – nachbestellen?</div><div class="list fresh">${freshRows}</div><div class="sf" style="margin:-10px 4px 18px">Bleibt 14 Tage hier oder bis du es mit ✓ abhakst.</div>`:''}
+    ${freshRows?`<div class="lbl fr-l">${ico('box')} Neu aufgebraucht – nachbestellen?</div><div class="list fresh">${freshRows}</div><div class="sf" style="margin:-10px 4px 18px">Mit ✕ ausblenden – es erscheint erst wieder, wenn die nächste leer ist.</div>`:''}
     ${mode==='used'?'':`<div class="lbl">Noch im Lager (${act.length})</div><div class="list">${actRows||'<div class="row"><div class="rc"><span class="mu">Nichts an Lager.</span></div></div>'}</div>`}
     <div class="lbl">${ico('folder')} Verbraucht</div>
     <div class="list">${emptRows+partRows+usedRows||`<div class="row"><div class="rc"><span class="mu">${freshRows?'Sonst noch nichts aufgebraucht.':'Noch nichts aufgebraucht. Leere Vials, Dosen und Packungen landen hier automatisch.'}</span></div></div>`}</div>
@@ -2291,7 +2300,7 @@ function stockHtml(){
   return`<div class="stats">
     <div class="stat tap" data-act="konto"><div class="v"><small>CHF</small>${total.toFixed(0)}</div><div class="l">Total ausgegeben ›</div></div>
     <div class="stat"><div class="v"><small>CHF</small>${monthly.toFixed(0)}</div><div class="l">Kosten pro Monat</div></div>
-    <div class="stat tap" data-act="used"><div class="v" style="color:${nEmpty?'var(--red)':'var(--tint2)'}">${nEmpty+openEmptied().length}</div><div class="l">verbraucht ›</div></div></div>
+    ${(()=>{const nNew=freshCount();return`<div class="stat tap${nNew?' st-new':''}" data-act="used">${nNew?`<button class="st-x" data-act="used-clear" aria-label="ausblenden">${ico('x')}</button>`:''}<div class="v" style="color:${nNew?'var(--orange)':'var(--tint2)'}">${nEmpty+openEmptied().length}</div><div class="l">${nNew?nNew+' neu leer ›':'verbraucht ›'}</div></div>`})()}</div>
   <div class="qsearch" style="margin-top:14px"><button class="qs-b" data-act="supp-scan" style="color:var(--tint)">${ico('barcode')}<span style="color:var(--l1)">Packung scannen – neu oder nachfüllen</span></button><button class="qs-s" data-act="supp-photo" aria-label="Packung fotografieren">${ico('camera')}</button></div>
   <div class="sh"><span>Bestand</span><button class="a" data-act="st-edit">Hinzufügen</button></div>
   ${(()=>{const card=it=>{const dl=daysLeft(it),up=unitPrice(it);
@@ -2302,7 +2311,7 @@ function stockHtml(){
       <div class="gauge">${barI('g'+it.id,Math.max(it.qty>0?3:0,lvl*100))}</div>
       <div class="sc-m"><span class="s">${it.qty<=0?'Leer – nachkaufen':rangeText(it,dl)+(isLow(it)?' · bestellen':'')}</span><span>${restTxt(it)}</span></div>
       ${openInfo(it)?`<div class="sc-open">${ico('drop')}${openInfo(it)}</div>`:''}
-      <div class="sc-m"><span>Total ${chf(it.cost)}</span><span>${up?chf(up)+' / '+it.container:''}</span></div>
+      <div class="sc-m">${it.gift&&!(+it.cost>0)?`<span class="gift-t">${ico('gift')}Geschenkt</span><span></span>`:`<span>Total ${chf(it.cost)}</span><span>${up?chf(up)+' / '+it.container:''}</span>`}</div>
       <div class="sc-a"><button class="btn small ghost" data-act="plus1" data-id="${it.id}">${ico('plus')}1 ${esc(it.container)}</button><button class="btn small gray" data-act="st-adj" data-id="${it.id}">Bestand</button><button class="btn small gray" data-act="st-edit" data-id="${it.id}">Bearbeiten</button></div></div>`};const main=inStock().filter(x=>x.kind!=='Zubehör'),acc=inStock().filter(x=>x.kind==='Zubehör');
     return (main.length?main.map(card).join(''):listOr('','Noch nichts an Lager.'))+`<div class="sh"><span>Zubehör</span><button class="a" data-act="st-edit" data-kind="Zubehör">Hinzufügen</button></div>`+(acc.length?ACC_GROUPS.map(([k,l])=>{const g=acc.filter(x=>accType(x)===k);return g.length?`<div class="acc-h">${l}</div>`+g.map(card).join(''):''}).join(''):listOr('','Spritzen, Kanülen, Tupfer usw. – wird pro Einnahme automatisch abgezogen.'))})()}
   <div class="list" style="margin-top:12px"><div class="row tap" data-act="used">${sq('folder','var(--indigo)')}<div class="rc"><div class="f1"><div class="rt">Verbraucht</div><div class="rs">${usedUp().length?usedUp().length+' leer · '+chf(sum(usedUp())):'Leere Artikel landen automatisch hier'}</div></div>${usedUp().length?`<span class="badge">${usedUp().length}</span>`:''}${CHEV}</div></div></div>`;
@@ -2529,7 +2538,7 @@ function openSheet(title,html){
   c.scrollTop=0;document.querySelector('main').style.transformOrigin='50% 50%';document.body.classList.add('open');
 }
 function closeSheet(){stopScan();document.body.classList.remove('open');pendingImg=undefined}
-function stTotal(){const p=num($('#f-price').value),b=num($('#f-bought').value)||Math.ceil(num($('#f-qty').value)-1e-9)||0;$('#f-total').textContent=p>0&&b>0?`Total bezahlt: ${chf(p*b)} (${fmt(b)} × ${chf(p)})`:''}
+function stTotal(){if($('#f-gift')&&$('#f-gift').checked){$('#f-total').innerHTML=`<span class="gift-t">${ico('gift')}Geschenkt – kostet dich nichts</span>`;return}const p=num($('#f-price').value),b=num($('#f-bought').value)||Math.ceil(num($('#f-qty').value)-1e-9)||0;$('#f-total').textContent=p>0&&b>0?`Total bezahlt: ${chf(p*b)} (${fmt(b)} × ${chf(p)})`:''}
 function rsCalc(src){const it=stockById($('#r-n').dataset.id),n=num($('#r-n').value);if(src==='r-n'&&!$('#r-p').dataset.touched&&unitPrice(it)>0)$('#r-p').value=n>0?r2(n*unitPrice(it)):'';if(src==='r-p')$('#r-p').dataset.touched=1}
 function toast(t,undo,lab,ms){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';document.body.appendChild(el)}if(undo){el.innerHTML=esc(t)+' <button class="t-undo">'+(lab||'Rückgängig')+'</button>';el.querySelector('.t-undo').onclick=()=>{undo();el.classList.remove('on')}}else el.textContent=t;el.classList.toggle('act',!!undo);el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),ms||(undo?4000:1800))}
 const exRow=e=>`<div class="ex-row"><input class="ex-name" placeholder="Übung" value="${esc(e&&e.name)}"><input class="ex-sets" inputmode="numeric" placeholder="Sätze" value="${esc(e&&e.sets)}"><input class="ex-reps" placeholder="Wdh." value="${esc(e&&e.reps)}"><button type="button" class="icon" data-act="row-del">✕</button></div>`;
@@ -2915,7 +2924,8 @@ const A={
     <label class="fx" data-f="other a-syringe a-barrel a-needle a-other" id="l-opcs">Stück pro Packung<input id="f-opcs" inputmode="decimal" value="${['other','a-syringe','a-barrel','a-needle','a-other'].includes(f)&&it.container!=='Stück'?per:''}" placeholder="z.B. 100"></label>
     <div class="lbl">Bestand</div>
     <label><span>${id?'Noch vorhanden':'Anzahl'} (<span class="cont-n">${cLabel(FORMS[f][1],2)}</span>)</span><input id="f-qty" inputmode="decimal" value="${id?fmt(it.qty):''}" placeholder="z.B. 2 oder 1.5"></label>
-    <label><span>Preis pro <span class="cont-1">${esc(FORMS[f][1])}</span></span><input id="f-price" inputmode="decimal" value="${unitPrice(it)?r2(unitPrice(it)):''}" placeholder="CHF, z.B. 40"></label>
+    <label id="l-price"${it.gift?' style="display:none"':''}><span>Preis pro <span class="cont-1">${esc(FORMS[f][1])}</span></span><input id="f-price" inputmode="decimal" value="${unitPrice(it)?r2(unitPrice(it)):''}" placeholder="CHF, z.B. 40"></label>
+    ${tog('f-gift','Geschenkt / gratis',it.gift)}
     <label><span>Insgesamt gekauft (<span class="cont-n">${cLabel(FORMS[f][1],2)}</span>)</span><input id="f-bought" inputmode="decimal" value="${id&&it.bought?fmt(it.bought):''}" placeholder="${id?'':'leer = wie Anzahl'}"></label>
     <div class="sf" id="f-total" style="margin:-10px 4px 16px"></div>
     <label>Reichweite anzeigen in<select id="f-range">${[['days','Tagen'],['inj','Injektionen'],['doses','Einnahmen']].map(([k,l])=>`<option value="${k}" ${k===(it.range||'days')?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -2935,19 +2945,20 @@ const A={
     if(!name&&f==='a-needle')name=['Nadel',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',n('f-nmm')?fmt(n('f-nmm'))+' mm':''].filter(Boolean).join(' · ').replace('Nadel · ','Nadel ');
     if(!name){alert('Bitte einen Namen eingeben.');return}
     if(!(per>0)){alert(f==='vial'?'Bitte angeben, wie viele ml ein Vial enthält.':'Bitte den Inhalt pro Packung angeben.');return}
-    const qty=n('f-qty'),data={name,kind,form:f,container:loose?'Stück':FORMS[f][1],warnPcs:kind==='Zubehör'?Math.max(0,Math.round(n('f-wpcs')))||0:0,contentUnit:FORMS[f][2],perUnit:per,range:$('#f-range').value,warn:Math.max(0,Math.round(num($('#f-warn').value)))||0,qty,price:n('f-price'),img:pendingImg||null,
+    const qty=n('f-qty'),data={name,kind,form:f,container:loose?'Stück':FORMS[f][1],warnPcs:kind==='Zubehör'?Math.max(0,Math.round(n('f-wpcs')))||0:0,contentUnit:FORMS[f][2],perUnit:per,range:$('#f-range').value,warn:Math.max(0,Math.round(num($('#f-warn').value)))||0,qty,price:$('#f-gift').checked?0:n('f-price'),gift:$('#f-gift').checked||undefined,img:pendingImg||null,
       conc:f==='vial'?n('f-conc'):0,loss:f==='vial'||f==='liquid'?n('f-loss'):0,strength:f==='tabs'||f==='caps'||f==='chew'?toMg(n('f-str'),$('#f-stru').value):0,strengthAmt:f==='tabs'||f==='caps'||f==='chew'?(n('f-str')||''):'',strengthUnit:f==='tabs'||f==='caps'||f==='chew'?$('#f-stru').value:'',syrMl:f==='a-syringe'||f==='a-barrel'?n('f-sml'):0,gauge:f==='a-syringe'||f==='a-needle'?$('#f-gauge').value.trim().replace(/g$/i,''):'',nmm:f==='a-syringe'||f==='a-needle'?n('f-nmm'):0};
     if($('#f-rec'))data.recDose=n('f-rec');const bt=n('f-bought')||Math.ceil(qty-1e-9)||0;data.bought=bt;data.cost=Math.round(data.price*bt*100)/100;if($('#f-code')&&$('#f-code').value){data.code=$('#f-code').value;S.suppLib=S.suppLib||{};S.suppLib[data.code]={name:data.name,kind:data.kind,form:data.form,perUnit:data.perUnit,strength:data.strength||'',strengthAmt:data.strengthAmt||'',strengthUnit:data.strengthUnit||'',conc:data.conc||'',price:data.price||'',recDose:data.recDose||''}}const it=stockById(b.dataset.id),nid=uid();if(it)Object.assign(it,data);else S.stock.push({id:nid,...data});syncEmptied(it||stockById(nid));closeSheet();save();if(b.dataset.then&&b.dataset.then.startsWith('sch:'))setTimeout(()=>A['sch-edit']({dataset:{id:b.dataset.then.slice(4)}}),350);else if(b.dataset.then==='plan')setTimeout(()=>A['sch-edit']({dataset:{stock:it?it.id:nid,fresh:1}}),350)},
   'st-del':b=>{const it=stockById(b.dataset.id);if(confirm(`«${it.name}» löschen? Geplante Einnahmen dafür werden ebenfalls entfernt.`)){S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);S.emptied=(S.emptied||[]).filter(e=>e.stockId!==it.id);S.waste=(S.waste||[]).filter(e=>e.stockId!==it.id);closeSheet();save()}},
   restock:b=>{const it=stockById(b.dataset.id);
     openSheet(esc(it.name)+' nachfüllen',`<p class="mu sm">Aktuell: ${fmt(it.qty)} ${cLabel(it.container,it.qty)}</p>
-    <div class="g2"><label>Neue ${cLabel(it.container,2)}<input id="r-n" data-id="${it.id}" inputmode="decimal" value="1"></label><label>Preis total (CHF)<input id="r-p" inputmode="decimal" value="${unitPrice(it)>0?r2(unitPrice(it)):''}" placeholder="z.B. 40"></label></div>
+    <div class="g2"><label>Neue ${cLabel(it.container,2)}<input id="r-n" data-id="${it.id}" inputmode="decimal" value="1"></label><label id="l-rp">Preis total (CHF)<input id="r-p" inputmode="decimal" value="${unitPrice(it)>0?r2(unitPrice(it)):''}" placeholder="z.B. 40"></label></div>
+    ${tog('r-gift','Geschenkt / gratis',false)}
     <div class="sf" style="margin:-10px 4px 16px">Der Preis wird automatisch aus deinem Preis pro ${esc(it.container)} berechnet${unitPrice(it)>0?' ('+chf(unitPrice(it))+')':''}.</div>
     <div class="sheet-actions"><button class="btn primary" data-act="restock-save" data-id="${it.id}" data-back="${b.dataset.back||''}">Hinzufügen</button></div>`)},
   plus1:b=>{if(document.body.classList.contains('open'))closeSheet();const it=stockById(b.dataset.id),p=unitPrice(it),before={qty:it.qty,bought:it.bought,cost:it.cost};
     it.qty=+(it.qty+1).toFixed(4);it.bought=(+it.bought||0)+1;it.cost=+((+it.cost||0)+p).toFixed(2);save();
     toast(`+1 ${it.container}${p?' · '+chf(p):''}`,()=>{Object.assign(it,before);save()})},
-  'restock-save':b=>{const it=stockById(b.dataset.id),n=num($('#r-n').value),p=num($('#r-p').value);if(n<=0){alert('Bitte eine Anzahl eingeben.');return}if(p>0)it.price=Math.round(p/n*100)/100;
+  'restock-save':b=>{const it=stockById(b.dataset.id),n=num($('#r-n').value),gift=$('#r-gift')&&$('#r-gift').checked,p=gift?0:num($('#r-p').value);if(n<=0){alert('Bitte eine Anzahl eingeben.');return}if(p>0){it.price=Math.round(p/n*100)/100;delete it.gift}else if(gift&&!(+it.cost>0))it.gift=true;
     it.qty=+(it.qty+n).toFixed(4);it.bought=(+it.bought||0)+n;it.cost=+((+it.cost||0)+p).toFixed(2);closeSheet();save();if(b.dataset.back)setTimeout(()=>A[b.dataset.back==='used'?'used':'konto'](),380)},
   /* Blutdruck */
   'bp-edit':b=>{const id=b.dataset.id,n=new Date(),m=S.bp.find(x=>x.id===id)||{ts:iso(n)+'T'+pad(n.getHours())+':'+pad(n.getMinutes()),sys:'',dia:'',pulse:'',arm:(S.bp.at(-1)||{}).arm||'',note:''};
@@ -3199,6 +3210,7 @@ const A={
   /* Konto */
   konto:()=>{openSheet('Konto',kontoHtml('all'));runAnims($('#sheet-c'))},
   used:()=>{openSheet('Verbraucht',kontoHtml('used'));runAnims($('#sheet-c'))},
+  'used-clear':()=>{const m=markUsedSeen();save();toast('Ausgeblendet',()=>{(S.emptied||[]).forEach(e=>{if(m.ids.has(e.id))e.seen=false});m.us.forEach(id=>{const it=stockById(id);if(it)delete it.usedSeen});save()})},
   'konto-seen':b=>{const id=b.dataset.id,it=stockById(id);(S.emptied||[]).forEach(e=>{if(e.stockId===id)e.seen=true});if(it&&it.qty<=0)it.usedSeen=true;save();
     const mode=b.dataset.back||'all';openSheet(mode==='used'?'Verbraucht':'Konto',kontoHtml(mode))},
   'used-del':b=>{const it=stockById(b.dataset.id);if(!it)return;
@@ -3276,6 +3288,8 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='f-stock'){const it=stockById(e.target.value);if(it)$('#f-dunit').value=defUnit(it);doseHint()}
   if(e.target.id==='f-dose')doseHint();
   if(['f-kind','f-form','f-atype','f-loose'].includes(e.target.id))syncStock();
+  if(e.target.id==='f-gift'){$('#l-price').style.display=e.target.checked?'none':'';stTotal()}
+  if(e.target.id==='r-gift'){$('#l-rp').style.display=e.target.checked?'none':''}
   if(e.target.id==='f-sml')$$('.vchips .vc').forEach(x=>x.classList.toggle('on',+x.dataset.v===num(e.target.value)));
   if(e.target.id==='f-dunit')doseHint();
   if(e.target.id==='f-img'&&e.target.files[0]){try{pendingImg=await readImg(e.target.files[0]);$('#img-prev').innerHTML=imgPrev(pendingImg,'')}catch(err){alert('Bild konnte nicht gelesen werden.')}}
