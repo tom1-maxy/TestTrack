@@ -161,6 +161,16 @@ h1{font-size:34px;font-weight:700;letter-spacing:.012em;line-height:41px;margin:
 .ok-dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--green);flex:none;background:rgba(48,209,88,.16)}.ok-dot svg{width:17px;height:17px}
 .addc.chk{margin-right:8px;background:rgba(48,209,88,.16);color:#30d158}.addc{width:30px;height:30px;border-radius:50%;background:var(--tint15);color:var(--tint);border:0;display:grid;place-items:center;flex:none;cursor:pointer;align-self:center}
 .addc svg{width:16px;height:16px;stroke-width:2.6}
+/* Zubehör-Typ & Volumen */
+.atype{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
+.atype .lbl{grid-column:1/-1;margin:6px 0 0 !important}
+.atype .at{background:var(--bg3);border:0;border-radius:12px;padding:12px;text-align:left;color:var(--l1);font:inherit;cursor:pointer;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .15s,background .15s}
+.atype .at b{display:block;font-size:15px;font-weight:600}.atype .at span{display:block;font-size:12px;color:var(--l2);margin-top:2px}
+.atype .at.on{background:var(--tint15);box-shadow:inset 0 0 0 1.5px var(--tint)}.atype .at.on b{color:var(--tint)}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 16px;padding:0 2px}
+.vchips .vc{background:var(--fill);border:0;border-radius:16px;padding:6px 12px;color:var(--l1);font:inherit;font-size:13px;cursor:pointer}
+.vchips .vc.on{background:var(--tint);color:var(--on-tint);font-weight:600}
+.acc-h{font-size:13px;color:var(--l2);font-weight:600;padding:0 16px;margin:14px 0 6px}
 /* Segmented Control */
 .seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin:12px 0 0;position:relative}
 .seg button{flex:1;border:0;background:none;color:var(--l1);padding:6px 8px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;letter-spacing:-.005em}
@@ -611,12 +621,15 @@ const r2=v=>Math.round(v*100)/100;
 function doseTxt(it,dose,unit){const c=doseInContent(it,dose,unit);return`${fmt(dose)} ${uLabel(unit,dose)}${it&&unit!==it.contentUnit&&c>0?` (${fmt(r2(c))} ${uLabel(it.contentUnit,c)})`:''}`}
 const defUnit=it=>it&&it.form==='vial'&&it.conc>0?'mg':(it||{}).contentUnit||'Stück';
 const FORMS={vial:['Vial (Injektion)','Vial','ml'],tabs:['Tabletten','Packung','Tablette'],caps:['Kapseln','Dose','Kapsel'],chew:['Toffees / Kaubonbons','Packung','Toffee'],powder:['Pulver','Dose','g'],liquid:['Flüssigkeit','Flasche','ml'],other:['Sonstiges','Packung','Stück'],
-  'a-syringe':['Spritze mit Nadel','Packung','Stück'],'a-barrel':['Spritze ohne Nadel (zum Aufziehen)','Packung','Stück'],'a-needle':['Nadel / Kanüle (zum Aufstecken)','Packung','Stück'],'a-other':['Sonstiges','Packung','Stück']};
+  'a-syringe':['Ganze Spritze (mit Nadel)','Packung','Stück'],'a-barrel':['Aufziehspritze (ohne Nadel)','Packung','Stück'],'a-needle':['Nadel / Kanüle (zum Aufstecken)','Packung','Stück'],'a-other':['Sonstiges','Packung','Stück']};
+const ATYPES=[['a-syringe','Ganze Spritze','mit Nadel'],['a-barrel','Aufziehspritze','ohne Nadel'],['a-needle','Nadel / Kanüle','zum Aufstecken'],['a-other','Sonstiges','Tupfer usw.']];
+const ACC_GROUPS=[['a-syringe','Ganze Spritzen'],['a-barrel','Aufziehspritzen'],['a-needle','Nadeln & Kanülen'],['a-other','Sonstiges']];
+const accType=x=>{const f=x.form||guessForm(x);return ACC_GROUPS.some(g=>g[0]===f)?f:'a-other'};
 const STRU=['mg','µg','g','IE'];
 const strU=it=>(it&&it.strengthUnit)||'mg',strAmt=it=>it&&it.strengthAmt!==undefined&&it.strengthAmt!==''&&it.strengthAmt!==null?+it.strengthAmt:(it&&+it.strength||0);
 const toMg=(a,u)=>u==='mg'?a:u==='µg'?a/1000:u==='g'?a*1000:0;
 const normStrU=u=>{u=String(u||'').toLowerCase().replace('μ','µ');return/^(µg|mcg|ug)$/.test(u)?'µg':/^(ie|iu|i\.e\.)$/.test(u)?'IE':u==='g'?'g':'mg'};
-function guessForm(it){if(it.kind==='Zubehör')return/spritze|syringe/i.test(it.name)&&/ohne nadel|aufzieh|disposable|luer/i.test(it.name)?'a-barrel':/spritze|syringe/i.test(it.name)?'a-syringe':/nadel|kanüle/i.test(it.name)?'a-needle':'a-other';
+function guessForm(it){if(it.kind==='Zubehör')return/spritze|syringe/i.test(it.name)&&/ohne nadel|aufzieh|disposable|luer/i.test(it.name)?'a-barrel':/spritze|syringe/i.test(it.name)?'a-syringe':/nadel|kanüle|needle|cannula/i.test(it.name)?'a-needle':'a-other';
   const u=it.contentUnit;return u==='ml'&&['Vial','Ampulle','Pen'].includes(it.container)?'vial':u==='Tablette'?'tabs':u==='Kapsel'?'caps':u==='Toffee'?'chew':u==='g'?'powder':u==='ml'?'liquid':'other'}
 function stockDesc(it){const f=it.form,pu=fmt(it.perUnit||0);
   if(f==='vial')return`${it.conc?fmt(it.conc)+' mg/ml · ':''}${pu} ml pro Vial`;
@@ -674,7 +687,7 @@ function defaults(){
       {id:mg,name:'Magnesium',kind:'Supplement',form:'caps',container:'Dose',perUnit:60,contentUnit:'Kapsel',qty:0,bought:1,cost:14.90,img:null},
       {id:wh,name:'Whey Protein',kind:'Supplement',form:'powder',container:'Dose',perUnit:1000,contentUnit:'g',qty:0.66,bought:1,cost:39.90,img:null},
       {id:trt,name:'TRT',kind:'Medizin',form:'vial',conc:250,range:'inj',container:'Vial',perUnit:10,contentUnit:'ml',qty:2,bought:2,cost:0,img:null},
-      {id:sp1,name:'Spritze 2 ml (Aufziehen)',kind:'Zubehör',form:'a-syringe',syrMl:2,gauge:'',nmm:'',range:'inj',container:'Packung',perUnit:100,contentUnit:'Stück',qty:1,bought:1,cost:14.90,img:null},
+      {id:sp1,name:'Aufziehspritze 2 ml',kind:'Zubehör',form:'a-barrel',syrMl:2,gauge:'',nmm:'',range:'inj',container:'Packung',perUnit:100,contentUnit:'Stück',qty:1,bought:1,cost:14.90,img:null},
       {id:sp2,name:'Spritze 1 ml · 28G · 30 mm',kind:'Zubehör',form:'a-syringe',syrMl:1,gauge:'28',nmm:30,range:'inj',container:'Packung',perUnit:100,contentUnit:'Stück',qty:0.3,bought:1,cost:16.90,img:null},
       {id:tup,name:'Desinfektionstücher',kind:'Zubehör',form:'a-other',range:'inj',container:'Packung',perUnit:200,contentUnit:'Stück',qty:1,bought:1,cost:7.90,img:null}],
     schedule:[
@@ -2291,7 +2304,7 @@ function stockHtml(){
       ${openInfo(it)?`<div class="sc-open">${ico('drop')}${openInfo(it)}</div>`:''}
       <div class="sc-m"><span>Total ${chf(it.cost)}</span><span>${up?chf(up)+' / '+it.container:''}</span></div>
       <div class="sc-a"><button class="btn small ghost" data-act="plus1" data-id="${it.id}">${ico('plus')}1 ${esc(it.container)}</button><button class="btn small gray" data-act="st-adj" data-id="${it.id}">Bestand</button><button class="btn small gray" data-act="st-edit" data-id="${it.id}">Bearbeiten</button></div></div>`};const main=inStock().filter(x=>x.kind!=='Zubehör'),acc=inStock().filter(x=>x.kind==='Zubehör');
-    return (main.length?main.map(card).join(''):listOr('','Noch nichts an Lager.'))+`<div class="sh"><span>Zubehör</span><button class="a" data-act="st-edit" data-kind="Zubehör">Hinzufügen</button></div>`+(acc.length?acc.map(card).join(''):listOr('','Spritzen, Kanülen, Tupfer usw. – wird pro Einnahme automatisch abgezogen.'))})()}
+    return (main.length?main.map(card).join(''):listOr('','Noch nichts an Lager.'))+`<div class="sh"><span>Zubehör</span><button class="a" data-act="st-edit" data-kind="Zubehör">Hinzufügen</button></div>`+(acc.length?ACC_GROUPS.map(([k,l])=>{const g=acc.filter(x=>accType(x)===k);return g.length?`<div class="acc-h">${l}</div>`+g.map(card).join(''):''}).join(''):listOr('','Spritzen, Kanülen, Tupfer usw. – wird pro Einnahme automatisch abgezogen.'))})()}
   <div class="list" style="margin-top:12px"><div class="row tap" data-act="used">${sq('folder','var(--indigo)')}<div class="rc"><div class="f1"><div class="rt">Verbraucht</div><div class="rs">${usedUp().length?usedUp().length+' leer · '+chf(sum(usedUp())):'Leere Artikel landen automatisch hier'}</div></div>${usedUp().length?`<span class="badge">${usedUp().length}</span>`:''}${CHEV}</div></div></div>`;
 }
 
@@ -2535,7 +2548,7 @@ function syncStock(){const k=$('#f-kind');if(!k)return;const kind=k.value,f=kind
   $$('.sheet .fx').forEach(el=>{const ok=el.dataset.k?el.dataset.k.split(' ').includes(kind):el.dataset.f.split(' ').includes(f);el.style.display=ok?'':'none'});
   const loose=kind==='Zubehör'&&$('#f-loose')&&$('#f-loose').value==='loose',CT=loose?'Stück':FORMS[f][1];if($('#l-opcs')&&loose)$('#l-opcs').style.display='none';
   $$('.cont-n').forEach(x=>x.textContent=loose?'Stück':cLabel(CT,2));$$('.cont-u').forEach(x=>x.textContent=FORMS[f][2]);$$('.cont-1').forEach(x=>x.textContent=CT);if($('#f-total'))stTotal();
-  $('#f-name').placeholder=f==='a-syringe'?'leer lassen = automatisch, z.B. Spritze 1 ml · 28G':f==='a-barrel'?'leer lassen = automatisch, z.B. Spritze 3 ml':f==='a-needle'?'leer lassen = automatisch':kind==='Zubehör'?'z.B. Desinfektionstücher':kind==='Medizin'?'z.B. Testosteron Enantat':'z.B. Vitamin D3';
+  $('#f-name').placeholder=f==='a-syringe'?'leer lassen = automatisch, z.B. Spritze 1 ml · 28G':f==='a-barrel'?'leer lassen = automatisch, z.B. Aufziehspritze 1 ml':f==='a-needle'?'leer lassen = automatisch':kind==='Zubehör'?'z.B. Desinfektionstücher':kind==='Medizin'?'z.B. Testosteron Enantat':'z.B. Vitamin D3';
   $('#f-tip').textContent=f==='vial'?'Beispiel: 250 mg/ml und 10 ml pro Vial. In der Einnahme kannst du die Dosis dann in mg angeben – TestTrack rechnet sie automatisch in ml um.':
     f==='a-barrel'?'Spritze ohne Nadel zum Aufziehen – die Nadel legst du separat als «Nadel / Kanüle» an. In der Einnahme wählst du dann beides aus.':f==='a-syringe'||f==='a-needle'?'Pro Einnahme wird automatisch je ein Stück abgezogen, wenn du das Zubehör in der Einnahme (z.B. TRT) auswählst.':'';
   if(kind==='Zubehör'&&$('#f-range').value==='days')$('#f-range').value='inj'}
@@ -2883,9 +2896,9 @@ const A={
     ${pre&&pre.recDose?`<input type="hidden" id="f-rec" value="${pre.recDose}">`:''}
     <div class="lbl">Was ist es?</div>
     <label>Art<select id="f-kind">${[['Supplement','Supplement'],['Medizin','Medikament'],['Zubehör','Zubehör']].map(([k,l])=>`<option value="${k}" ${k===it.kind?'selected':''}>${l}</option>`).join('')}</select></label>
+    <div class="fx atype" data-k="Zubehör"><select id="f-atype" style="display:none">${ATYPES.map(([k])=>`<option value="${k}" ${k===f?'selected':''}>${k}</option>`).join('')}</select><div class="lbl">Welches Zubehör?</div>${ATYPES.map(([k,t,s])=>`<button type="button" class="at ${k===f?'on':''}" data-act="atype" data-v="${k}"><b>${t}</b><span>${s}</span></button>`).join('')}</div>
     <label class="fx" data-k="Supplement Medizin">Form<select id="f-form">${['vial','tabs','caps','chew','powder','liquid','other'].map(k=>`<option value="${k}" ${k===f?'selected':''}>${FORMS[k][0]}</option>`).join('')}</select></label>
     <label class="fx" data-k="Zubehör">Wie hast du es?<select id="f-loose"><option value="pack" ${it.container!=='Stück'?'selected':''}>In Packungen</option><option value="loose" ${it.container==='Stück'?'selected':''}>Einzelne Stück</option></select></label>
-    <label class="fx" data-k="Zubehör">Typ<select id="f-atype">${['a-syringe','a-barrel','a-needle','a-other'].map(k=>`<option value="${k}" ${k===f?'selected':''}>${FORMS[k][0]}</option>`).join('')}</select></label>
     <label>Name<input id="f-name" value="${esc(it.name)}" placeholder="z.B. Vitamin D3"></label>
     <div class="lbl">Inhalt</div>
     ${fx('vial','Konzentration','f-conc',v('conc'),'mg/ml, z.B. 250')}
@@ -2895,7 +2908,8 @@ const A={
     <label class="fx" data-f="tabs caps chew"><span>Pro <span class="cont-u">${esc((FORMS[f]||FORMS.caps)[2])}</span></span><input id="f-str" inputmode="decimal" value="${strAmt(it)?fmt(strAmt(it)):''}" placeholder="z.B. 10"><select id="f-stru" class="u-sel">${STRU.map(u=>`<option value="${u}" ${u===strU(it)?'selected':''}>${u}</option>`).join('')}</select></label>
     ${fx('powder','Inhalt pro Dose','f-pg',f==='powder'?per:'','g, z.B. 500')}
     ${fx('liquid','Inhalt pro Flasche','f-lml',f==='liquid'?per:'','ml, z.B. 100')}
-    ${fx('a-syringe a-barrel','Volumen','f-sml',v('syrMl'),'ml, z.B. 1')}
+    ${fx('a-syringe a-barrel','Volumen','f-sml',v('syrMl'),'ml (= cc), z.B. 1')}
+    <div class="fx vchips" data-f="a-syringe a-barrel">${[0.5,1,2,3,5,10].map(x=>`<button type="button" class="vc ${+it.syrMl===x?'on':''}" data-act="sml" data-v="${x}">${fmt(x)} ml</button>`).join('')}</div>
     ${fx('a-syringe a-needle','Nadelstärke','f-gauge',v('gauge'),'G, z.B. 28')}
     ${fx('a-syringe a-needle','Nadellänge','f-nmm',v('nmm'),'mm, z.B. 30')}
     <label class="fx" data-f="other a-syringe a-barrel a-needle a-other" id="l-opcs">Stück pro Packung<input id="f-opcs" inputmode="decimal" value="${['other','a-syringe','a-barrel','a-needle','a-other'].includes(f)&&it.container!=='Stück'?per:''}" placeholder="z.B. 100"></label>
@@ -2910,12 +2924,14 @@ const A={
     <p id="f-tip"></p>
     <div class="sheet-actions">${id?`<button class="btn danger" data-act="st-del" data-id="${id}">Löschen</button>`:''}${b.dataset.then==='plan'&&!id?`<button class="btn ghost" data-act="st-save" data-id="" data-then="">Nur ins Lager legen (nicht einnehmen)</button>`:''}<button class="btn primary" data-act="st-save" data-id="${id||''}" data-then="${b.dataset.then||''}">${b.dataset.then?'Weiter zur Einnahme':'Speichern'}</button></div>`);
     syncStock()},
+  'atype':b=>{$('#f-atype').value=b.dataset.v;$$('.atype .at').forEach(x=>x.classList.toggle('on',x===b));syncStock()},
+  'sml':b=>{$('#f-sml').value=b.dataset.v;$$('.vchips .vc').forEach(x=>x.classList.toggle('on',x===b))},
   'img-rm':()=>{pendingImg=null;$('#img-prev').innerHTML=imgPrev(null,$('#f-name').value)},
   'st-save':b=>{const kind=$('#f-kind').value,f=kind==='Zubehör'?$('#f-atype').value:$('#f-form').value,n=k=>num(($('#'+k)||{}).value||'');
     const loose=kind==='Zubehör'&&$('#f-loose')&&$('#f-loose').value==='loose',per=loose?1:({vial:n('f-vml'),tabs:n('f-pcs'),caps:n('f-pcs'),chew:n('f-pcs'),powder:n('f-pg'),liquid:n('f-lml')}[f]??n('f-opcs'));
     let name=$('#f-name').value.trim();
     if(!name&&f==='a-syringe')name=['Spritze',n('f-sml')?fmt(n('f-sml'))+' ml':'',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',n('f-nmm')?fmt(n('f-nmm'))+' mm':''].filter(Boolean).join(' · ').replace('Spritze · ','Spritze ');
-    if(!name&&f==='a-barrel')name='Spritze'+(n('f-sml')?' '+fmt(n('f-sml'))+' ml':'')+' (ohne Nadel)';
+    if(!name&&f==='a-barrel')name='Aufziehspritze'+(n('f-sml')?' '+fmt(n('f-sml'))+' ml':'');
     if(!name&&f==='a-needle')name=['Nadel',$('#f-gauge').value.trim()?$('#f-gauge').value.trim().replace(/g$/i,'')+'G':'',n('f-nmm')?fmt(n('f-nmm'))+' mm':''].filter(Boolean).join(' · ').replace('Nadel · ','Nadel ');
     if(!name){alert('Bitte einen Namen eingeben.');return}
     if(!(per>0)){alert(f==='vial'?'Bitte angeben, wie viele ml ein Vial enthält.':'Bitte den Inhalt pro Packung angeben.');return}
@@ -3260,6 +3276,7 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='f-stock'){const it=stockById(e.target.value);if(it)$('#f-dunit').value=defUnit(it);doseHint()}
   if(e.target.id==='f-dose')doseHint();
   if(['f-kind','f-form','f-atype','f-loose'].includes(e.target.id))syncStock();
+  if(e.target.id==='f-sml')$$('.vchips .vc').forEach(x=>x.classList.toggle('on',+x.dataset.v===num(e.target.value)));
   if(e.target.id==='f-dunit')doseHint();
   if(e.target.id==='f-img'&&e.target.files[0]){try{pendingImg=await readImg(e.target.files[0]);$('#img-prev').innerHTML=imgPrev(pendingImg,'')}catch(err){alert('Bild konnte nicht gelesen werden.')}}
   if(e.target.id==='f-import'&&e.target.files[0]){try{const d=JSON.parse(await e.target.files[0].text());if(d.v!==1||!Array.isArray(d.stock))throw 0;if(confirm('Sicherung laden? Die aktuellen Daten auf diesem Gerät werden ersetzt.')){S=d;migrate();S.profile.onboarded=true;save();const o=$('#onb');if(o){o.classList.add('out');document.body.classList.remove('onb-open');setTimeout(()=>o.remove(),600);$$('.page').forEach(p=>p.classList.remove('pre'))}go('home');toast('Sicherung geladen ✓')}}catch(err){alert('Das ist keine gültige TestTrack-Backup-Datei.')}e.target.value=''}
