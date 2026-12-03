@@ -867,15 +867,16 @@ function nuStatsHtml(){const d=nuData(nuMode,nuOff),L=d.logged.length,pc=(a,b)=>
 let trMode='month';
 const trTitle=ds=>{const v=S.trainLog[ds];if(v&&typeof v==='object'&&v.t)return v.t;const p=S.training[wd(parse(ds))];return p.title||(p.rest?'Zusatztraining':'Training')};
 function trData(mode){const t=sod(new Date()),ts=iso(t),start=[S.startDate||ts,...Object.keys(S.trainLog).filter(k=>S.trainLog[k])].sort()[0],n=mode==='week'?7:mode==='month'?30:365,days=[];
-  for(let i=n-1;i>=0;i--)days.push(iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i)));
+  if(mode==='week'){const mo=new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7);for(let i=0;i<7;i++)days.push(iso(new Date(mo.getFullYear(),mo.getMonth(),mo.getDate()+i)))}
+  else for(let i=n-1;i>=0;i--)days.push(iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i)));
   const planned=ds=>ds>=start&&!S.training[wd(parse(ds))].rest&&(ds<ts||S.trainLog[ds]),done=ds=>!!S.trainLog[ds];
   let bk;if(mode==='year'){bk=[];for(let i=11;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1),ym=d.getFullYear()+'-'+pad(d.getMonth()+1),dd=days.filter(x=>x.startsWith(ym));
       bk.push({l:MONTHS[d.getMonth()].slice(0,3),v:dd.filter(done).length,p:Math.max(dd.filter(planned).length,dd.filter(done).length)})}}
-  else bk=days.map(ds=>{const d=parse(ds);return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:done(ds)?1:0,p:planned(ds)||done(ds)?1:0}});
+  else bk=days.map(ds=>{const d=parse(ds);return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:done(ds)?1:0,p:planned(ds)||done(ds)||(ds>ts&&ds>=start&&!S.training[wd(d)].rest)?1:0}});
   const D=days.filter(done),P=days.filter(planned).length,types={};D.forEach(ds=>{const k=trTitle(ds);types[k]=(types[k]||0)+1});
-  const wk=n/7,all=Object.keys(S.trainLog).filter(k=>S.trainLog[k]).sort();
+  const wk=mode==='week'?1:n/7,all=Object.keys(S.trainLog).filter(k=>S.trainLog[k]).sort();
   return{days,bk,D,P,types,perWeek:D.length/wk,all,missed:Math.max(0,P-days.filter(ds=>planned(ds)&&done(ds)).length)}}
-function trainStatsHtml(){const d=trData(trMode),pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0,lab={week:'7 Tage',month:'30 Tage',year:'12 Monate'}[trMode],w=wd(new Date());
+function trainStatsHtml(){const d=trData(trMode),pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0,lab={week:'Mo–So diese Woche',month:'30 Tage',year:'12 Monate'}[trMode],w=wd(new Date());
   const plannedW=S.training.filter(x=>!x.rest).length,tmax=Math.max(1,...Object.values(d.types));
   return`<div class="seg" style="margin:0 0 12px">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${trMode===v?'on':''}" data-act="tr-mode" data-v="${v}">${t}</button>`).join('')}</div>
     <div class="bpst" style="margin-top:0"><div><b>${d.D.length}</b><span>Trainings</span></div><div><b>${pct}%</b><span>vom Plan</span></div><div><b>${fr(d.perWeek)}</b><span>pro Woche</span></div><div><b>${streak()}</b><span>Tage Serie</span></div></div>
