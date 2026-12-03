@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v73**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v74**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -52,6 +52,7 @@
   - Zahlenfelder: Cursor springt beim Antippen ans Ende.
   - Zoom und Textauswahl sind deaktiviert.
   - Kamera: Der Live-Scanner hält den Stream 60 s offen, damit iOS nicht jedes Mal neu fragt.
+  - **Kein Aufblitzen beim Start:** `<div id="boot">` (schwarz, z-index 200) direkt nach `<body>` deckt ab dem ersten Bild ab; `splash()` entfernt es (`unboot()`), Sicherheits-Timeout 5 s.
 
 ## Funktionen (Stand 03.12.2026)
 - **Übersicht:**

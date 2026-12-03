@@ -440,7 +440,8 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 #onb .fgroup>label+label::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
 #onb .fgroup input{flex:1;min-width:0;background:transparent;border:0;margin:0;padding:12px 0;text-align:right;color:var(--l1);font:inherit;font-size:17px;outline:none;-webkit-appearance:none;appearance:none}
 #onb .fgroup input[type=date]{flex:none;background:var(--fill);border-radius:8px;padding:6px 10px;text-align:center}
-/* Startbildschirm */
+/* Startbildschirm – #boot deckt ab dem ersten Bild alles ab, bis der Splash übernimmt */
+#boot{position:fixed;inset:0;z-index:200;background:#000}
 #splash{position:fixed;inset:0;z-index:100;background:#000;overflow:hidden;cursor:pointer}
 
 @keyframes spImg{0%{opacity:0;transform:scale(1.18) translateY(8px);filter:brightness(.3) blur(8px)}35%{opacity:1;filter:brightness(.85) blur(0)}100%{opacity:1;transform:scale(1.03);filter:brightness(1)}}
@@ -545,6 +546,8 @@ input::placeholder,textarea::placeholder{color:var(--l3)}
 </style>
 </head>
 <body>
+<div id="boot"></div>
+<script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},5000)</script>
 <header class="top"><div class="logo">Test<b>Track</b></div><div class="cur" id="cur">Übersicht</div></header>
 <main>
   <section class="page" id="home" data-name="Übersicht"></section>
@@ -1174,12 +1177,13 @@ function burst(x,y,t0,main){let o='';const R=Math.random,
     for(let n=0;n<3;n++){if(R()<.35)continue;const q=b.pts[4+Math.floor(R()*(b.pts.length-8))],ba=a+(R()<.5?-1:1)*(.4+R()*.6),bl=l*(.15+R()*.25);
       add(boltD(q[0],q[1],q[0]+Math.cos(ba)*bl,q[1]+Math.sin(ba)*bl,bl*.4,4).d,'thin',d+.02)}}
   return o}
+const unboot=()=>{const b=document.getElementById('boot');if(b)b.remove()};
 function splash(done){
-  if(S.splash===false||RM||/demo/.test(location.search)){done();return}
+  if(S.splash===false||RM||/demo/.test(location.search)){unboot();done();return}
   const sp=document.createElement('div');sp.id='splash';
   sp.innerHTML=`<div class="sp-imgw"><img src="splash.jpg" alt=""></div><div class="sp-vig"></div><div class="sp-white" style="animation-delay:1s"></div><div class="sp-white w2" style="animation-delay:1.42s"></div><div class="sp-b"></div>
     <div class="sp-logo"><span>Test</span><b>Track</b></div>`;
-  document.body.appendChild(sp);
+  document.body.appendChild(sp);unboot();
   const img=sp.querySelector('img'),place=()=>{const nw=img.naturalWidth||900,nh=img.naturalHeight||1600,vw=innerWidth,vh=innerHeight,s=Math.max(vw/nw,vh/nh);
     const x=(vw-nw*s)/2+0.598*nw*s,y=(vh-nh*s)/2+0.487*nh*s;sp.style.setProperty('--x',x+'px');sp.style.setProperty('--y',y+'px');
     sp.querySelector('.sp-b').innerHTML=`<svg class="sp-bolts" viewBox="0 0 ${vw} ${vh}">${burst(x,y,1.0,2)}${burst(x,y,1.42,1)}${burst(x,y,1.9,1)}</svg>`};
