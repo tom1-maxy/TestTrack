@@ -258,6 +258,7 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .st-search{margin:14px 0 0;background:var(--bg2)}
 .st-search input{flex:1;min-width:0;background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;color:var(--l1);font:inherit;font-size:16px;padding:12px 0!important;-webkit-appearance:none;appearance:none}.st-search input[type=search]::-webkit-search-cancel-button{display:none}
 .st-qx{border:0;background:var(--fill);color:var(--l2);width:22px;height:22px;border-radius:11px;display:grid;place-items:center;padding:0;flex:none;cursor:pointer}.st-qx svg{width:12px;height:12px;stroke-width:2.6}
+.fr-chips{align-items:center;margin-top:-8px}.fr-l2{font-size:13px;color:var(--l2);margin-right:2px}
 .st-none{text-align:center;color:var(--l2);font-size:15px;padding:24px 0}
 .search{display:flex;align-items:center;gap:8px;background:var(--bg3);border-radius:12px;padding:0 12px;margin-bottom:12px}.search svg{width:18px;height:18px;color:var(--l2);flex:none}
 .search input{flex:1;background:transparent!important;border:0!important;padding:12px 0!important;font-size:17px!important;color:var(--l1)}
@@ -1913,7 +1914,7 @@ function mealSheet(id){const ts=iso(new Date()),m=id?S.meals.find(x=>x.id===id):
       <div class="chips" style="margin-top:8px">${[['protein','Protein'],['carbs','KH'],['fat','Fett'],['fiber','BS']].map(([k,l])=>`<span class="chip"><i style="background:${MCOL[k]}"></i>${l} ${fr(t[k],0)} g</span>`).join('')}</div></div>
     ${m&&m.desc?`<p style="margin:10px 4px 0">Plan: ${esc(m.desc)}</p>`:''}
     ${m?`<div class="add-a col">${!el.length&&hasPlan(m)?`<button class="btn primary" data-act="meal-done" data-meal="${m.id}">${ico('check')}Wie geplant gegessen</button>`:''}<button class="btn ghost" data-act="eat-add" data-meal="${m.id}">${ico('fork')}${el.length?'Kalorien dazu':hasPlan(m)?'Anders gegessen':'Kalorien eintragen'}</button></div>`:''}
-    <div class="add-a"><button class="btn ${m?'ghost':'primary'}" data-act="add-food" data-meal="${id||''}">${ico('plus')}Lebensmittel</button><button class="btn ghost" data-act="scan">${ico('barcode')}Scannen</button></div>
+    <div class="add-a"><button class="btn ${m?'ghost':'primary'}" data-act="add-food" data-meal="${id||''}">${ico('plus')}Lebensmittel</button><button class="btn ghost" data-act="scan">${ico('barcode')}Scannen</button></div>${stockUsable().length?`<div class="add-a" style="margin-top:0"><button class="btn ghost" data-act="stock-use">${ico('box')}Aus dem Lager – z.B. Kreatin</button></div>`:''}
     <div class="lbl">Gegessen (${el.length})</div>
     <div class="list">${el.map(e=>`<div class="row tap" data-act="eat-edit" data-id="${e.id}"><div class="rc"><div class="f1"><div class="rt">${esc(e.name||'Eintrag')}${amtTxt(e)?` <span class="mu">· ${amtTxt(e)}</span>`:''}</div><div class="rs">${macroTxt({kcal:Math.round(+e.kcal||0)||'',protein:fr(+e.protein||0,1)!=='0'?fr(+e.protein,1):'',fat:fr(+e.fat||0,1)!=='0'?fr(+e.fat,1):'',carbs:fr(+e.carbs||0,1)!=='0'?fr(+e.carbs,1):'',fiber:''})||'–'}</div></div>
       <button class="icon xs" data-act="eat-del" data-id="${e.id}" aria-label="entfernen">✕</button></div></div>`).join('')||'<div class="row"><div class="rc"><span class="mu">Noch nichts eingetragen.</span></div></div>'}</div>
@@ -2203,6 +2204,7 @@ function shakeBuilder(o){const sh=window.__sh={mode:'new',name:'',items:[],when:
     <div class="lbl" id="sh-cnt">Zutaten</div><div class="list" id="sh-items"></div>
     <div class="search sh-q" style="margin-top:12px">${ico('search')}<input id="sh-q" type="search" placeholder="Zutat suchen, z.B. Milch" autocomplete="off" enterkeyhint="search"><button class="sh-scan" data-act="sh-scan" aria-label="Barcode scannen">${ico('barcode')}</button></div>
     <div class="list" id="sh-res" style="display:none"></div>
+    ${stockUsable().filter(x=>['g','ml'].includes(x.contentUnit)).length?`<div class="lbl" style="margin-top:14px">Aus dem Lager</div><div class="vchips st-chips">${stockUsable().filter(x=>['g','ml'].includes(x.contentUnit)).map(x=>`<button type="button" class="vc" data-act="ing-stock" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>`:''}
     ${showWhen?`<div class="lbl" style="margin-top:22px">Wann?</div>
       <div class="seg" id="sh-when" style="margin:0 0 10px">${[['once','Nur heute'],['all','Täglich'],['range','Zeitraum']].map(([v,l])=>`<button class="${sh.when===v?'on':''}" data-act="sh-when" data-v="${v}">${l}</button>`).join('')}</div>
       <div id="sh-whx"></div>`:''}
@@ -2228,13 +2230,19 @@ function shDrawItems(){const sh=window.__sh;if(!sh||!$('#sh-items'))return;
   $('#sh-items').innerHTML=sh.items.map((i,n)=>`<div class="row ing"><div class="rc"><div class="f1"><div class="rt">${esc(i.name)}</div><div class="rs" id="ing-s${n}">${ingSub(i)}</div></div>
     <input class="ing-a" data-n="${n}" inputmode="decimal" value="${fmt(num(i.amt))}"><select class="ing-u" data-n="${n}"><option value="">${i.unit}</option>${(i.por||[]).map(p=>`<option value="${esc(p.l)}" ${i.pu===p.l?'selected':''}>${esc(p.l)}</option>`).join('')}</select>
     <button class="icon xs" data-act="ing-rm" data-n="${n}" aria-label="entfernen">✕</button></div></div>`).join('')||'<div class="row"><div class="rc"><span class="mu">Noch leer. Such unten nach Zutaten – z.B. Banane, Haferflocken, Milch, Whey.</span></div></div>'}
-const ingSub=i=>{const p=i.pu&&(i.por||[]).find(x=>x.l===i.pu);return`${p?Math.round(ingG(i))+' '+i.unit+' · ':''}${Math.round(ingK(i,'kcal'))} kcal`};
+const ingSub=i=>{const p=i.pu&&(i.por||[]).find(x=>x.l===i.pu);return`${p?Math.round(ingG(i))+' '+i.unit+' · ':''}${Math.round(ingK(i,'kcal'))} kcal${i.stockId?' · <span style="color:var(--tint)">aus Lager</span>':''}`};
 function shRes(q){const r=$('#sh-res');if(!r)return;q=(q||'').trim();if(!q){r.style.display='none';r.innerHTML='';return}
   const mine=libSearch(q).slice(0,12),base=baseSearch(q,mine);r.style.display='';
   r.innerHTML=mine.map(f=>`<div class="row tap" data-act="ing-add" data-src="lib" data-id="${f.id}">${f.img?`<img class="fimg" src="${esc(f.img)}" alt="">`:sq(f.code?'barcode':'fork','var(--c-k)')}<div class="rc"><div class="f1"><div class="rt">${esc(f.name)}</div><div class="rs">${f.brand?esc(f.brand)+' · ':''}${hasV(f.per.kcal)?Math.round(f.per.kcal)+' kcal / '+baseLbl(f):'Nährwerte fehlen'}</div></div><span class="addc">${ico('plus')}</span></div></div>`).join('')
     +base.map(b=>baseRow(b,'ing-add" data-src="base')).join('')
     +`<div class="row tap" data-act="ing-new">${sq('plus','var(--gray)')}<div class="rc"><div class="f1"><div class="rt">«${esc(q)}» selbst eintragen</div><div class="rs">Werte von der Verpackung, pro 100 g/ml</div></div>${CHEV}</div></div>`
     +(navigator.onLine?`<div class="row tap" data-act="ing-online">${sq('search','var(--gray)')}<div class="rc"><div class="f1"><div class="rt">Online nach Produkten suchen</div><div class="rs">Open Food Facts – z.B. bestimmte Marken</div></div>${CHEV}</div></div>`:'')}
+/* Lager ↔ Ernährung: Pulver/Flüssiges aus dem Lager als Zutat bzw. Eintrag; Menge wird abgezogen */
+const stockFood=it=>(S.foods||[]).find(f=>it.code&&f.code===it.code)||(S.foods||[]).find(f=>norm(f.name)===norm(it.name));
+const stockUsable=()=>S.stock.filter(x=>x.kind!=='Zubehör'&&x.form!=='vial'&&x.qty>0&&x.perUnit>0);
+function eatStock(e,sign){if(!e)return;const L=e.kind==='stock'?[{id:e.stockId,c:+e.amt||0}]:(e.items||[]).filter(i=>i.stockId).map(i=>({id:i.stockId,c:ingG(i)}));
+  L.forEach(({id,c})=>{const it=stockById(id);if(!it||!(it.perUnit>0)||!(c>0))return;const before=+it.qty;it.qty=+Math.max(0,before-sign*c/it.perUnit).toFixed(4);noteQty(it,before,it.qty)})}
+const stockDef=it=>perUse(it)>0?r2(perUse(it)):/prote|whey|gainer|casein|isolat/i.test(it.name)?30:5;
 function shAdd(f){const sh=window.__sh;if(!sh)return;const por=(f.por||[]).length?f.por:(f.serving&&f.base!=='portion'?[{l:'Portion',g:f.serving}]:[]);
   const it={name:f.name,unit:f.base==='portion'?'Portion':f.unit,per:{...f.per},por:por.map(x=>({...x})),amt:por.length?1:(f.base==='portion'?1:100),pu:por.length?por[0].l:''};if(f.id&&!f.generic)it.fid=f.id;
   sh.items.push(it);const q=$('#sh-q');if(q){q.value='';q.blur()}shRes('');shDraw();toast('+ '+f.name)}
@@ -2318,7 +2326,6 @@ function stockHtml(){
     <div class="stat tap" data-act="konto"><div class="v"><small>CHF</small>${total.toFixed(0)}</div><div class="l">Total ausgegeben ›</div></div>
     <div class="stat"><div class="v"><small>CHF</small>${monthly.toFixed(0)}</div><div class="l">Kosten pro Monat</div></div>
     ${(()=>{const nNew=freshCount();return`<div class="stat tap${nNew?' st-new':''}" data-act="used">${nNew?`<button class="st-x" data-act="used-clear" aria-label="ausblenden">${ico('x')}</button>`:''}<div class="v" style="color:${nNew?'var(--orange)':'var(--tint2)'}">${nEmpty+openEmptied().length}</div><div class="l">${nNew?nNew+' neu leer ›':'verbraucht ›'}</div></div>`})()}</div>
-  <div class="qsearch" style="margin-top:14px"><button class="qs-b" data-act="supp-scan" style="color:var(--tint)">${ico('barcode')}<span style="color:var(--l1)">Packung scannen – neu oder nachfüllen</span></button><button class="qs-s" data-act="supp-photo" aria-label="Packung fotografieren">${ico('camera')}</button></div>
   ${S.stock.length>2?`<div class="search st-search">${ico('search')}<input id="st-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Im Lager suchen" value="${esc(window.__stq||'')}"><button type="button" class="st-qx" data-act="st-q-clear" aria-label="Suche löschen" style="${window.__stq?'':'display:none'}">${ico('x')}</button></div>`:''}
   <div class="sh"><span>Bestand</span><button class="a" data-act="st-edit">Hinzufügen</button></div>
   ${(()=>{const card=it=>{const dl=daysLeft(it),up=unitPrice(it);
@@ -2583,7 +2590,7 @@ function doseHint(){syncDoseUI();
   :`<span class="orc">Kein Lagerabzug: Im Lager ist der Inhalt in ${uLabel(it.contentUnit,2)} angegeben${u==='mg'?' – trag dort die Konzentration (mg/ml) bzw. mg pro Stück ein':''}.</span>`}
 function syncStock(){const k=$('#f-kind');if(!k)return;const kind=k.value,f=kind==='Zubehör'?$('#f-atype').value:$('#f-form').value;
   $$('.sheet .fx').forEach(el=>{const ok=el.dataset.k?el.dataset.k.split(' ').includes(kind):el.dataset.f.split(' ').includes(f);el.style.display=ok?'':'none'});
-  const loose=kind==='Zubehör'&&$('#f-loose')&&$('#f-loose').value==='loose',CT=loose?'Stück':FORMS[f][1];if($('#l-opcs')&&loose)$('#l-opcs').style.display='none';
+  const loose=kind==='Zubehör'&&$('#f-loose')&&$('#f-loose').value==='loose',CT=loose?'Stück':FORMS[f][1];if($('#l-opcs')&&loose)$('#l-opcs').style.display='none';if(loose)$$('.fr-chips').forEach(x=>x.style.display='none');
   $$('.cont-n').forEach(x=>x.textContent=loose?'Stück':cLabel(CT,2));usedOpts();$$('.cont-u').forEach(x=>x.textContent=FORMS[f][2]);$$('.cont-1').forEach(x=>x.textContent=CT);if($('#f-total'))stTotal();
   $('#f-name').placeholder=f==='a-syringe'?'leer lassen = automatisch, z.B. Spritze 1 ml · 28G':f==='a-barrel'?'leer lassen = automatisch, z.B. Aufziehspritze 1 ml':f==='a-needle'?'leer lassen = automatisch':kind==='Zubehör'?'z.B. Desinfektionstücher':kind==='Medizin'?'z.B. Testosteron Enantat':'z.B. Vitamin D3';
   $('#f-tip').textContent=f==='vial'?'Beispiel: 250 mg/ml und 10 ml pro Vial. In der Einnahme kannst du die Dosis dann in mg angeben – TestTrack rechnet sie automatisch in ml um.':
@@ -2666,6 +2673,19 @@ const A={
     openSheet('Eintrag bearbeiten',`<label>Was?<input id="f-ename" value="${esc(e.name||'')}"></label>${macroFields(e)}<label>Mahlzeit<select id="p-meal">${mealOpts(e.mealId||'')}</select></label>
       <div class="sheet-actions"><button class="btn danger" data-act="eat-del" data-id="${e.id}">Entfernen</button><button class="btn primary" data-act="eat-upd" data-id="${e.id}">Sichern</button></div>`)},
   'eat-upd':b=>{const ts=iso(new Date()),e=eatList(ts).find(x=>x.id===b.dataset.id);Object.assign(e,readMacros(),{name:$('#f-ename').value.trim(),mealId:$('#p-meal').value||null});closeSheet();save()},
+  'stock-use':()=>{const L=stockUsable().slice().sort((a,b)=>(['g','ml'].includes(b.contentUnit)?1:0)-(['g','ml'].includes(a.contentUnit)?1:0));
+    openSheet('Aus dem Lager',`<p class="mu sm">Was hast du genommen? Die Menge wird vom Lager abgezogen.</p><div class="list">${L.map(it=>`<div class="row tap" data-act="stock-use2" data-id="${it.id}">${thumb(it,34)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">Noch ${fmt(r2(pcsOf(it)))} ${uLabel(it.contentUnit,2)}</div></div>${CHEV}</div></div>`).join('')}</div>
+    <div class="sh-act"><button class="btn ghost" data-act="stock-back">Zurück</button></div>`)},
+  'stock-back':()=>mealSheet(mealCtx||''),
+  'stock-use2':b=>{const it=stockById(b.dataset.id);if(!it)return;const f=stockFood(it),cu=it.contentUnit;
+    openSheet(esc(it.name),`<div class="prod-h">${thumb(it,48)}<div class="f1"><div class="rt" style="font-weight:600">${esc(it.name)}</div><div class="rs mu">Noch ${fmt(r2(pcsOf(it)))} ${uLabel(cu,2)} an Lager</div></div></div>
+    <label><span>Menge</span><input id="su-a" inputmode="decimal" value="${fmt(stockDef(it))}"><span class="mu" style="margin-left:6px">${uLabel(cu,2)}</span></label>
+    <div class="sf" style="margin:-10px 4px 16px">${f&&['g','ml'].includes(cu)?'Nährwerte aus «Meine Lebensmittel» werden mitgezählt.':'Ohne Nährwerte – nur Lagerabzug.'}</div>
+    <div class="sh-act"><button class="btn ghost" data-act="stock-use">Zurück</button><button class="btn primary" data-act="stock-use-go" data-id="${it.id}">${ico('check')}Eintragen</button></div>`)},
+  'stock-use-go':b=>{const it=stockById(b.dataset.id),a=num($('#su-a').value);if(!it||!(a>0)){alert('Bitte eine Menge eingeben.');return}const ts=iso(new Date()),cu=it.contentUnit,f=stockFood(it);
+    const e={id:uid(),kind:'stock',stockId:it.id,name:it.name,amt:a,unit:uLabel(cu,a),mealId:mealCtx||null};
+    if(f&&['g','ml'].includes(cu))FKEYS.forEach(k=>{const v=(f.per||{})[k];if(hasV(v))e[k]=Math.round(+v*a/100*10)/10});
+    (S.eat[ts]=S.eat[ts]||[]).push(e);eatStock(e,1);save();mealSheet(mealCtx||'');toast(`${it.name} · ${fmt(a)} ${uLabel(cu,a)} eingetragen`)},
   'water-pick':()=>openSheet('Wasser trinken',`<div class="wp-g">${WATER_OPTS.map(([v,l])=>`<button class="wp" data-act="water-add" data-v="${v}"><b>${wfmt(v)}</b><span>${l}</span></button>`).join('')}</div>
     <div class="lbl">Andere Menge</div><div class="code-in"><input id="wp-v" inputmode="decimal" placeholder="Menge in ${wu()}"><button class="btn primary small" data-act="water-add">Hinzufügen</button></div>
     <p>Heute: ${wfmt(dayAgg('water',iso(new Date()))||0)} von ${wfmt(S.health.waterGoal)}. Die Einheit änderst du unter Gesundheit → Wasser → Tagesziel.</p>`),
@@ -2765,8 +2785,10 @@ const A={
   'shake-plan':b=>{const p=SHP().find(x=>x.id===b.dataset.plan),s=p&&SHK().find(x=>x.id===p.shakeId);if(!s)return;
     shakeBuilder({mode:'plan',planId:p.id,shakeId:s.id,name:s.name,items:cloneItems(s.items),when:p.on==='once'?'once':p.to?'range':'all',on:p.on==='once'?'all':p.on,from:p.from||iso(new Date()),to:p.to||''})},
   'shake-drink':b=>{const p=SHP().find(x=>x.id===b.dataset.plan),s=p&&SHK().find(x=>x.id===p.shakeId);if(!s)return;const ts=iso(new Date());
-    const e=shEntry({name:s.name,items:s.items,shakeId:s.id},p.id);(S.eat[ts]=S.eat[ts]||[]).push(e);save();if($('#shk-home'))shakesSheet();
-    toast(s.name+' eingetragen',()=>{S.eat[ts]=eatList(ts).filter(x=>x!==e);save();if($('#shk-home'))shakesSheet()})},
+    const e=shEntry({name:s.name,items:s.items,shakeId:s.id},p.id);(S.eat[ts]=S.eat[ts]||[]).push(e);eatStock(e,1);save();if($('#shk-home'))shakesSheet();
+    toast(s.name+' eingetragen',()=>{S.eat[ts]=eatList(ts).filter(x=>x!==e);eatStock(e,-1);save();if($('#shk-home'))shakesSheet()})},
+  'ing-stock':b=>{const it=stockById(b.dataset.id),sh=window.__sh;if(!it||!sh)return;const f=stockFood(it);
+    shAdd(f||{name:it.name,base:it.contentUnit,unit:it.contentUnit,per:{kcal:null,protein:null,fat:null,carbs:null,fiber:null}});const i=sh.items[sh.items.length-1];i.stockId=it.id;if(!(i.por||[]).length){i.amt=stockDef(it);i.pu=''}shDraw()},
   'sh-when':b=>{shRead();window.__sh.when=b.dataset.v;$$('#sh-when button').forEach(x=>x.classList.toggle('on',x===b));shWhenDraw()},
   'sh-on':b=>{shRead();window.__sh.on=b.dataset.v;shWhenDraw()},
   'ing-rm':b=>{window.__sh.items.splice(+b.dataset.n,1);shDraw()},
@@ -2802,7 +2824,7 @@ const A={
     if(sh.mode==='new'){if(sh.save||sh.when!=='once'){const s=shStore(sh,sh.save);if(sh.when!=='once'){const p=shMakePlan(sh,s);if(!p)return;pid=p.id}}}
     else if(sh.mode==='recipe'){if(upd)shStore(sh,true);if(sh.when!=='once'){const r=SHK().find(x=>x.id===sh.shakeId),s=!upd&&r&&JSON.stringify(r.items)!==JSON.stringify(sh.items)?shStore({...sh,shakeId:null},false):r;const p=shMakePlan(sh,s);if(!p)return;pid=p.id}}
     else if(sh.mode==='today'&&upd)shStore(sh,(SHK().find(x=>x.id===sh.shakeId)||{}).saved);
-    const e=shEntry(sh,pid);(S.eat[ts]=S.eat[ts]||[]).push(e);save();closeSheet();toast((sh.name||'Shake')+' eingetragen · '+Math.round(e.kcal)+' kcal')},
+    const e=shEntry(sh,pid);(S.eat[ts]=S.eat[ts]||[]).push(e);eatStock(e,1);save();closeSheet();toast((sh.name||'Shake')+' eingetragen · '+Math.round(e.kcal)+' kcal')},
   'sh-plan':()=>{const sh=shRead();if(!sh.items.length){alert('Füge zuerst Zutaten hinzu.');return}if(sh.mode==='new'&&sh.save&&!sh.name){alert('Gib dem Shake einen Namen, damit du ihn wiederfindest.');return}
     const upd=$('#sh-upd')&&$('#sh-upd').checked;let s;
     if(sh.mode==='recipe'){const r=SHK().find(x=>x.id===sh.shakeId);s=upd?shStore(sh,true):(r&&JSON.stringify(r.items)!==JSON.stringify(sh.items)?shStore({...sh,shakeId:null},false):r)}else s=shStore(sh,sh.save);
@@ -2817,7 +2839,7 @@ const A={
     if(p.on!=='once'&&!confirm(`«${sh.name}» ab heute nicht mehr einplanen? Was du schon getrunken hast, bleibt in der Statistik.`))return;
     if(p.on!=='once'&&p.from&&p.from<ts)p.to=addDays(ts,-1);else S.shakePlan=SHP().filter(x=>x!==p);shCleanup();save();backToShakes()},
   'sh-entry-save':()=>{const sh=shRead(),ts=iso(new Date()),e=eatList(ts).find(x=>x.id===sh.entryId);if(!e)return;if(!sh.items.length){alert('Der Shake braucht mindestens eine Zutat.');return}
-    const n=shEntry(sh,e.planId);delete n.id;Object.assign(e,n);save();backToShakes()},
+    const n=shEntry(sh,e.planId);delete n.id;eatStock(e,-1);Object.assign(e,n);eatStock(e,1);save();backToShakes()},
   'sh-del':()=>{const sh=window.__sh,s=SHK().find(x=>x.id===sh.shakeId);if(!s||!confirm(`«${s.name}» löschen? Auch die Einplanungen ab heute werden entfernt. Getrunkenes bleibt in der Statistik.`))return;const ts=iso(new Date());
     s.saved=false;S.shakePlan=SHP().filter(p=>{if(p.shakeId!==s.id)return true;if(p.on==='once')return p.date<ts;if(p.from&&p.from<ts){p.to=addDays(ts,-1);return true}return false});shCleanup();save();backToShakes()},
   'eat-add':b=>{const m=S.meals.find(x=>x.id===b.dataset.meal),done=m&&eatList(iso(new Date())).some(e=>e.mealId===m.id);
@@ -2828,7 +2850,7 @@ const A={
     <div class="sheet-actions"><button class="btn primary" data-act="eat-save" data-meal="${m?m.id:''}">Eintragen</button></div>`)},
   'eat-save':b=>{const d=readMacros();if(!d.kcal&&!d.protein&&!d.fat&&!d.carbs&&!d.fiber){alert('Bitte mindestens einen Wert eingeben.');return}
     const ts=iso(new Date());(S.eat[ts]=S.eat[ts]||[]).push({id:uid(),mealId:b.dataset.meal||null,name:$('#f-ename')?$('#f-ename').value.trim():(S.meals.find(x=>x.id===b.dataset.meal)||{}).name||'',...d});closeSheet();save();toast('Eingetragen')},
-  'eat-del':b=>{const ts=iso(new Date());if(eatList(ts).some(x=>x.id===b.dataset.id&&x.kind==='shake')){if(!confirm('Diesen Shake-Eintrag entfernen?'))return;S.eat[ts]=eatList(ts).filter(e=>e.id!==b.dataset.id);save();if($('#sh-items'))backToShakes();else if($('#shk-home'))shakesSheet();return}const inMeal=!!$('.meal-sum');S.eat[ts]=eatList(ts).filter(e=>e.id!==b.dataset.id);save();if(inMeal)mealSheet(mealCtx||'');else if(document.body.classList.contains('open')){closeSheet();setTimeout(()=>mealSheet(mealCtx||''),360)}},
+  'eat-del':b=>{const ts=iso(new Date()),de=eatList(ts).find(x=>x.id===b.dataset.id);if(de&&de.kind==='shake'&&!confirm('Diesen Shake-Eintrag entfernen?'))return;eatStock(de,-1);if(eatList(ts).some(x=>x.id===b.dataset.id&&x.kind==='shake')){S.eat[ts]=eatList(ts).filter(e=>e.id!==b.dataset.id);save();if($('#sh-items'))backToShakes();else if($('#shk-home'))shakesSheet();return}const inMeal=!!$('.meal-sum');S.eat[ts]=eatList(ts).filter(e=>e.id!==b.dataset.id);save();if(inMeal)mealSheet(mealCtx||'');else if(document.body.classList.contains('open')){closeSheet();setTimeout(()=>mealSheet(mealCtx||''),360)}},
   'meal-del':b=>{const id=b.dataset.id,m=S.meals.find(x=>x.id===id),ts=iso(new Date());if(!confirm(m&&m.on!=='once'?'Mahlzeit ab heute entfernen? Frühere Einträge bleiben in der Statistik.':'Mahlzeit löschen?'))return;
     const past=Object.keys(S.eat).some(ds=>ds<ts&&S.eat[ds].some(e=>e.mealId===id));if(m&&m.on!=='once'&&past)m.to=addDays(ts,-1);else S.meals=S.meals.filter(x=>x.id!==id);closeSheet();save()},
   'st-adj':b=>{const it=stockById(b.dataset.id),sp=schedUse(it),pu=perUse(it),U=adjUnits(it,pu),full=Math.floor(it.qty+1e-9),restC=r2((it.qty-full)*it.perUnit),u0=pu>0?U[0]:U.find(x=>x[0]==='c'),W=useWord(it);
@@ -2953,6 +2975,7 @@ const A={
     <div class="lbl">Bestand</div>
     <label><span>${id?'Noch vorhanden':'Anzahl'} (<span class="cont-n">${cLabel(FORMS[f][1],2)}</span>)</span><input id="f-qty" inputmode="decimal" value="${id?fmt(it.qty):''}" placeholder="z.B. 2 oder 1.5"></label>
     <label><span>Verbraucht</span><input id="f-used" inputmode="decimal" placeholder="z.B. 2" style="min-width:64px"><select id="f-usedu" class="u-sel" data-pu="${id?r2(perUse(it)):''}"></select></label>
+    <div class="fx vchips fr-chips" data-f="vial tabs caps chew powder liquid other a-syringe a-barrel a-needle a-other"><span class="fr-l2">Noch da:</span>${[[1,'voll'],[0.75,'¾'],[0.5,'½'],[0.3333,'⅓'],[0.25,'¼']].map(([v,l])=>`<button type="button" class="vc" data-act="st-frac" data-v="${v}">${l}</button>`).join('')}</div>
     <label id="l-price"${it.gift?' style="display:none"':''}><span>Preis pro <span class="cont-1">${esc(FORMS[f][1])}</span></span><input id="f-price" inputmode="decimal" value="${unitPrice(it)?r2(unitPrice(it)):''}" placeholder="CHF, z.B. 40"></label>
     ${tog('f-gift','Geschenkt / gratis',it.gift)}
     <label><span>Insgesamt gekauft (<span class="cont-n">${cLabel(FORMS[f][1],2)}</span>)</span><input id="f-bought" inputmode="decimal" value="${id&&it.bought&&!it.noBought?fmt(it.bought):''}" placeholder="leer lassen, falls unbekannt"></label>
@@ -3242,6 +3265,8 @@ const A={
   /* Konto */
   konto:()=>{openSheet('Konto',kontoHtml('all'));runAnims($('#sheet-c'))},
   used:()=>{openSheet('Verbraucht',kontoHtml('used'));runAnims($('#sheet-c'))},
+  'st-frac':b=>{const v=+b.dataset.v;$$('.fr-chips .vc').forEach(x=>x.classList.toggle('on',x===b&&v<1));if(!(num($('#f-qty').value)>0))$('#f-qty').value='1';
+    if(v>=1){$('#f-used').value=''}else{$('#f-usedu').value='cont';$('#f-used').value=String(+(1-v).toFixed(4))}stTotal()},
   'st-q-clear':()=>{const i=$('#st-q');if(i){i.value='';stSearch()}},
   'used-clear':()=>{const m=markUsedSeen();save();toast('Ausgeblendet',()=>{(S.emptied||[]).forEach(e=>{if(m.ids.has(e.id))e.seen=false});m.us.forEach(id=>{const it=stockById(id);if(it)delete it.usedSeen});save()})},
   'konto-seen':b=>{const id=b.dataset.id,it=stockById(id);(S.emptied||[]).forEach(e=>{if(e.stockId===id)e.seen=true});if(it&&it.qty<=0)it.usedSeen=true;save();
