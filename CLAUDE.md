@@ -1,0 +1,101 @@
+# TestTrack – Übergabe für Claude
+
+## Wer & was
+- **Julian Peetz**, Lernender in der Schweiz. Schulprojekt «Projektauftrag: Meine eigene KI-App».
+  **Präsentation mit Live-Demo am 19.01.2027.**
+- **TestTrack** ist eine iPhone-Web-App (PWA) für Training, Ernährung, Supplements/TRT, Gesundheit und Blutwerte.
+- Live: **https://tom1-maxy.github.io/TestTrack/**. Repo: **tom1-maxy/TestTrack**, Branch `main`. GitHub Pages baut automatisch aus `main`.
+
+## Wie mit Julian arbeiten
+- Immer **Deutsch mit Schweizer Schreibweise** («ss», nie «ß»). Kurz, einfach, Schritt für Schritt. Er nutzt fast nur das iPhone.
+- **Design:** sehr clean, Apple-Stil, **babyblau (`--tint` #8ec5ff) auf Schwarz**. Keine überladenen Screens, wenig Text.
+- **Er lädt nichts selbst hoch.** Claude pusht direkt auf `main`. Alte manuelle Uploads haben schon einmal neuere Versionen überschrieben.
+- Nach jedem Release sagen: «App ganz schliessen und neu öffnen (wenn nötig zweimal).»
+- Bei reinen Fragen («nur eine Frage, nichts ändern») nur antworten, nichts bauen.
+- Ehrlich sagen, was nur simuliert getestet wurde (z.B. KI-Antworten, iPhone-Eigenheiten).
+
+## Release-Ablauf
+1. `index.html` ändern (eine Datei, CSS und JS inline).
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v55**.
+3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
+4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
+   Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
+
+## Dateien
+- `index.html`: die ganze App (~330 KB).
+- `sw.js`: network-first.
+  - Fremde Adressen gehen direkt ins Netz (Ausnahme: Bilder).
+  - Der Cache `testtrack-pdf` bleibt bei Updates erhalten.
+- `manifest.webmanifest`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` (Julians «TREN»-Hand-Icon, Links mit `?v=2`), `splash.jpg`.
+- `pdfjs.js` + `pdfjs-worker.js`: pdf.js (legacy). Fallback: jsDelivr, im Cache `testtrack-pdf` für offline.
+- `tools/smoke.py`: schneller Browser-Test (siehe unten).
+
+## Architektur (index.html)
+- **Daten:** `localStorage['testtrack-v1']` → Objekt `S`, mit `migrate()` und `save()`.
+  - **Bestehende Daten nie kaputt machen.** Neue Felder optional oder lazy anlegen, z.B. `S.shakes||(S.shakes=[])`.
+  - KI-Schlüssel separat in `localStorage['testtrack-ai-key']`, nicht im Backup.
+  - Blutbild-Originale in IndexedDB `testtrack-files`.
+- **Aktionen:** Objekt `A` mit `data-act` (delegiert). Formularwerte über `#id`.
+- **Seiten:** `go('home'|'training'|'meals'|'supps'|'health'|'settings')`.
+  - Inhalt scrollt in `main` (fixed, `SCR()`). Kopf `.top` ist fixed, Tab-Leiste `.nav` fixed.
+- **Sheets:** `openSheet(titel, html)` und `closeSheet()`.
+  - Direkte `<label>`-Kinder werden automatisch zu `.fgroup` gruppiert.
+  - Der Primär-Button in `.sheet-actions` wandert in die Navigationsleiste. Bei mehr als 11 Zeichen heisst er dort «Weiter».
+  - Eigene Knöpfe im Inhalt kommen in `.sh-act`.
+- **Hilfsfunktionen:**
+  - `toast(text, fn, label, ms)` zeigt einen Toast mit optionalem Aktionsknopf.
+  - Weitere: `esc`, `fmt`, `fr`, `num`, `nm`, `iso`, `parse`, `addDays`, `short`, `dmy`, `DS/DAYS/MONTHS`, `ico(name)`, `sq(icon,color)`, `CHEV`, `tog()`, `barsSvg(bk,'v','p',col)` (pro Balken `c`/`pc` als Farbe).
+- **iPhone-Eigenheiten (nicht kaputt machen):**
+  - `html{height:calc(100% + env(safe-area-inset-top))}`: Korrektur für Homescreen-Apps, sonst erscheint ein schwarzer Balken unten.
+  - `.nav::after`: verlängert die Leiste nach unten.
+  - Scroll-Balken ausgeblendet (`scrollbar-width:none`, `main` ist der Scroll-Container).
+  - Zahlenfelder: Cursor springt beim Antippen ans Ende.
+  - Zoom und Textauswahl sind deaktiviert.
+  - Kamera: Der Live-Scanner hält den Stream 60 s offen, damit iOS nicht jedes Mal neu fragt.
+
+## Funktionen (Stand 03.12.2026)
+- **Übersicht:**
+  - Trainingskarte mit Wochenleiste Mo–So: hellblau = trainiert, **rot = verpasst**, **dunkelblau (#2f5bd3) = nachgeholt am Restday**.
+  - Ringe für Supplements, Wasser und Kalorien.
+  - Warnkarte «Bitte nachbestellen», Backup-Erinnerung, Konto-Knopf.
+- **Training:**
+  - Mehrere Pläne, ein aktiver Plan.
+  - «Training abschliessen» öffnet `trainLogSheet(ds)`: Titel, Chips und Notizen. Gespeichert in `S.trainLog[ds]={t,note,extra?}`.
+  - Statistik Woche (Kalenderwoche Mo–So) / Monat / Jahr, plus PDF.
+- **Ernährung:**
+  - Frühstück, Mittagessen, Abendessen und eingefügte Mahlzeiten (`S.meals`: on all/train/rest/once, date/from/to). Ziele für Trainingstag und Restday.
+  - Mit ✓ «wie geplant gegessen» abhaken.
+  - Wasser in ml/cl/dl/l.
+  - Lebensmittel-Bibliothek `S.foods` plus **Offline-Grunddatenbank** `BASE_DB` mit ~220 Richtwerten. Open Food Facts für Barcodes.
+  - **Shakes:** `S.shakes`, `S.shakePlan`; Baukasten `shakeBuilder`; nur heute, täglich oder Zeitraum; speichern, auslassen, aus dem Plan nehmen.
+  - Statistik nach KW Mo–So mit PDF.
+- **Supplements / Lager:**
+  - Formen vial/tabs/caps/chew (Toffees)/powder/liquid/other.
+  - Zubehör: `a-syringe` (mit Nadel), `a-barrel` (ohne Nadel, zum Aufziehen), `a-needle`, `a-other`. Auch als **einzelne Stück** (`container:'Stück'`, `perUnit:1`).
+  - Eigene Warngrenze `warnPcs`. Nach dem Abhaken Zubehör anpassen (`accAdjSheet`).
+  - Menge pro Stück mit Einheit (`strengthAmt`/`strengthUnit`: mg/µg/g/IE; `strength` intern in mg).
+  - Preise, +1, Konto (neu aufgebraucht in Orange → Lager → Verbraucht), Verbraucht/Verlust.
+  - **Barcode:** Open Food Facts, Open Products Facts, Open Beauty Facts und UPCitemdb parallel; Cache in `S.suppLib`. Ohne Treffer geht es direkt zur Foto-Erkennung.
+  - **Foto-Erkennung:** KI (siehe unten), sonst Tesseract.js mit zwei Durchgängen (`parseLabel`).
+- **Gesundheit:**
+  - Wasser, Koffein, Schlaf (Bett- und Aufstehzeit, Dauer wird berechnet, Qualität), Gewicht, Stimmung, Gewohnheiten.
+  - **Blutwerte:** PDF oder Foto. Die KI liest Datum, Labor und alle Werte (`BLOOD_PROMPT`, `bloodFromAI`), sonst pdf.js-Textparser (`parseLab`). Vergleich mit dem Vorbefund, Protokoll-PDF, Verlauf pro Wert.
+- **KI-Erkennung:** Einstellungen → KI-Erkennung. Der Schlüssel bleibt auf dem Gerät.
+  - Google Gemini: gratis, Schlüssel beginnt mit `AQ.` oder `AIza`, wird im Header `x-goog-api-key` gesendet.
+  - Claude: `sk-ant-`, mit Header `anthropic-dangerous-direct-browser-access`.
+  - `aiCall(key, media, prompt, maxTok)` versucht bei 5xx oder Überlastung automatisch weitere Modelle. Julian nutzt **Gemini** (Gratis-Zugang, ab und zu überlastet).
+
+## Testen (in der Cloud-Sandbox)
+- Server starten: `cd <repo> && python3 -m http.server 8771`. App öffnen mit `http://localhost:8771/index.html?demo` (lädt Demo-Daten).
+- **Playwright (Python)** mit `executable_path='/usr/bin/google-chrome'`, Kontext mit `service_workers='block'`, Viewport 390×844.
+- Fremde Hosts sind gesperrt. KI- und Datenbank-Antworten mit `page.route(...)` simulieren.
+- Syntax prüfen:
+  `node -e "const h=require('fs').readFileSync('index.html','utf8');[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(x=>new Function(x[1]));console.log('ok')"`
+- Schnelltest: `python3 tools/smoke.py` (öffnet alle Tabs und meldet JS-Fehler).
+
+## Geplant / Ideen
+- **Login + Online-Sync mit Firebase** (gratis), damit iPhone und PC dieselben Daten haben.
+  Später enge Freunde **nur per Einladung** mit eigenem Login, nicht öffentlich.
+- Desktop-Layout (Seitenleiste ab 900 px) als ältere, unveröffentlichte Skizze.
+- Echte App im App Store: braucht einen Mac und 99 USD pro Jahr. Darum bleibt es vorerst eine PWA.
+- Push-Benachrichtigungen bei geschlossener App gehen ohne Server nicht. Warnungen erscheinen in der App.
