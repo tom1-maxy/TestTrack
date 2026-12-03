@@ -255,6 +255,10 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .qs-s{border:0;width:46px;border-radius:12px;background:rgba(142,197,255,.16);color:var(--tint);display:grid;place-items:center;cursor:pointer}.qs-s svg{width:22px;height:22px}
 .ml-sum{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:2px}.ml-sum b{font-size:15px;color:var(--c-k)}.ml-sum span{font-size:13px;color:var(--l2)}
 .tm svg{width:18px;height:18px;color:var(--l2)}
+.st-search{margin:14px 0 0;background:var(--bg2)}
+.st-search input{flex:1;min-width:0;background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;color:var(--l1);font:inherit;font-size:16px;padding:12px 0!important;-webkit-appearance:none;appearance:none}.st-search input[type=search]::-webkit-search-cancel-button{display:none}
+.st-qx{border:0;background:var(--fill);color:var(--l2);width:22px;height:22px;border-radius:11px;display:grid;place-items:center;padding:0;flex:none;cursor:pointer}.st-qx svg{width:12px;height:12px;stroke-width:2.6}
+.st-none{text-align:center;color:var(--l2);font-size:15px;padding:24px 0}
 .search{display:flex;align-items:center;gap:8px;background:var(--bg3);border-radius:12px;padding:0 12px;margin-bottom:12px}.search svg{width:18px;height:18px;color:var(--l2);flex:none}
 .search input{flex:1;background:transparent!important;border:0!important;padding:12px 0!important;font-size:17px!important;color:var(--l1)}
 .add-a{display:flex;gap:8px;margin:12px 0 4px}.add-a.col{flex-direction:column;margin-bottom:0}.add-a .btn{flex:1;justify-content:center;white-space:nowrap}.add-a svg{width:16px;height:16px}
@@ -2263,7 +2267,7 @@ function upcoming(n){
 function renderCal(){
   const now=new Date(),ts=iso(now);
   let h=`${pageHead('Supplements',calMode==='stock'?phBtn('st-edit','Hinzufügen'):phBtn('supp-add','Supplement hinzufügen'))}<div class="seg">${[['day','Heute'],['month','Kalender'],['stock','Lager']].map(([v,l])=>`<button class="${calMode===v?'on':''}" data-act="cal-mode" data-m="${v}">${l}</button>`).join('')}</div>`;
-  if(calMode==='stock'){$('#cal').innerHTML=h+stockHtml();return}
+  if(calMode==='stock'){$('#cal').innerHTML=h+stockHtml();stSearch();return}
   if(calMode==='day'){
     const doses=dosesFor(now),plan=[...S.schedule].filter(s=>stockById(s.stockId)).sort((a,b)=>a.times[0].localeCompare(b.times[0]));
     h+=`<div class="sh"><span>${DAYS[wd(now)]}, ${dmy(ts)}</span><span>${doses.filter(d=>isTaken(ts,d.id)).length} von ${doses.filter(d=>!isSkipped(ts,d.id)).length}</span></div>${checklist(ts,doses,'edit')}
@@ -2298,6 +2302,12 @@ function renderCal(){
 
 /* ---------- Lager ---------- */
 function renderStock(){}
+const normQ=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function stSearch(){const inp=$('#st-q');if(!inp)return;const q=normQ(inp.value.trim());window.__stq=inp.value;const root=$('#cal');let hits=0;
+  $$('.st-qx').forEach(x=>x.style.display=q?'':'none');
+  root.querySelectorAll('.stg').forEach(g=>{let vis=0;g.querySelectorAll('[data-q]').forEach(c=>{const ok=!q||q.split(/\s+/).every(w=>c.dataset.q.includes(w));c.style.display=ok?'':'none';if(ok)vis++});
+    const show=g.classList.contains('st-used')?!!q&&vis>0:!q||vis>0;g.style.display=show?'':'none';if(q)hits+=vis});
+  const n=root.querySelector('.st-none');if(n)n.style.display=q&&!hits?'':'none'}
 function stockHtml(){
   const total=S.stock.reduce((s,x)=>s+(+x.cost||0),0);
   const monthly=S.stock.reduce((s,x)=>{const up=unitPrice(x);return s+perWeek(x.id)*up*30.44/7},0);
@@ -2307,10 +2317,11 @@ function stockHtml(){
     <div class="stat"><div class="v"><small>CHF</small>${monthly.toFixed(0)}</div><div class="l">Kosten pro Monat</div></div>
     ${(()=>{const nNew=freshCount();return`<div class="stat tap${nNew?' st-new':''}" data-act="used">${nNew?`<button class="st-x" data-act="used-clear" aria-label="ausblenden">${ico('x')}</button>`:''}<div class="v" style="color:${nNew?'var(--orange)':'var(--tint2)'}">${nEmpty+openEmptied().length}</div><div class="l">${nNew?nNew+' neu leer ›':'verbraucht ›'}</div></div>`})()}</div>
   <div class="qsearch" style="margin-top:14px"><button class="qs-b" data-act="supp-scan" style="color:var(--tint)">${ico('barcode')}<span style="color:var(--l1)">Packung scannen – neu oder nachfüllen</span></button><button class="qs-s" data-act="supp-photo" aria-label="Packung fotografieren">${ico('camera')}</button></div>
+  ${S.stock.length>2?`<div class="search st-search">${ico('search')}<input id="st-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Im Lager suchen" value="${esc(window.__stq||'')}"><button type="button" class="st-qx" data-act="st-q-clear" aria-label="Suche löschen" style="${window.__stq?'':'display:none'}">${ico('x')}</button></div>`:''}
   <div class="sh"><span>Bestand</span><button class="a" data-act="st-edit">Hinzufügen</button></div>
   ${(()=>{const card=it=>{const dl=daysLeft(it),up=unitPrice(it);
     const cls=it.qty<=0?'empty':(isLow(it)?'low':''),lvl=stockLevel(it);
-    return`<div class="sc ${cls}"><div class="sc-r">${thumb(it,44)}
+    return`<div class="sc ${cls}" data-q="${esc(normQ([it.name,it.kind,stockDesc(it),FORMS[it.form]?FORMS[it.form][0]:''].join(' ')))}"><div class="sc-r">${thumb(it,44)}
       <div class="f1"><div class="nm">${esc(it.name)}</div><div class="sub">${stockDesc(it)}</div></div>
       <div class="sc-q"><b>${fmt(it.qty)}</b><span>${cLabel(it.container,it.qty)}</span></div></div>
       <div class="gauge">${barI('g'+it.id,Math.max(it.qty>0?3:0,lvl*100))}</div>
@@ -2318,7 +2329,9 @@ function stockHtml(){
       ${openInfo(it)?`<div class="sc-open">${ico('drop')}${openInfo(it)}</div>`:''}
       <div class="sc-m">${it.gift&&!(+it.cost>0)?`<span class="gift-t">${ico('gift')}Geschenkt</span><span></span>`:`<span>Total ${chf(it.cost)}</span><span>${up?chf(up)+' / '+it.container:''}</span>`}</div>
       <div class="sc-a"><button class="btn small ghost" data-act="plus1" data-id="${it.id}">${ico('plus')}1 ${esc(it.container)}</button><button class="btn small gray" data-act="st-adj" data-id="${it.id}">Bestand</button><button class="btn small gray" data-act="st-edit" data-id="${it.id}">Bearbeiten</button></div></div>`};const main=inStock().filter(x=>x.kind!=='Zubehör'),acc=inStock().filter(x=>x.kind==='Zubehör');
-    return (main.length?main.map(card).join(''):listOr('','Noch nichts an Lager.'))+`<div class="sh"><span>Zubehör</span><button class="a" data-act="st-edit" data-kind="Zubehör">Hinzufügen</button></div>`+(acc.length?ACC_GROUPS.map(([k,l])=>{const g=acc.filter(x=>accType(x)===k);return g.length?`<div class="acc-h">${l}</div>`+g.map(card).join(''):''}).join(''):listOr('','Spritzen, Kanülen, Tupfer usw. – wird pro Einnahme automatisch abgezogen.'))})()}
+    return `<div class="stg">${main.length?main.map(card).join(''):listOr('','Noch nichts an Lager.')}</div>`+`<div class="sh"><span>Zubehör</span><button class="a" data-act="st-edit" data-kind="Zubehör">Hinzufügen</button></div>`+(acc.length?ACC_GROUPS.map(([k,l])=>{const g=acc.filter(x=>accType(x)===k);return g.length?`<div class="stg"><div class="acc-h">${l}</div>`+g.map(card).join('')+'</div>':''}).join(''):listOr('','Spritzen, Kanülen, Tupfer usw. – wird pro Einnahme automatisch abgezogen.'))
+      +(usedUp().length?`<div class="stg st-used" style="display:none"><div class="acc-h">Verbraucht</div><div class="list">${usedUp().map(it=>`<div class="row tap" data-act="st-edit" data-id="${it.id}" data-q="${esc(normQ(it.name+' '+it.kind+' '+stockDesc(it)))}">${thumb(it,38)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">Leer · antippen zum Bearbeiten</div></div>${CHEV}</div></div>`).join('')}</div></div>`:'')
+      +`<div class="st-none" style="display:none">Nichts gefunden.</div>`})()}
   <div class="list" style="margin-top:12px"><div class="row tap" data-act="used">${sq('folder','var(--indigo)')}<div class="rc"><div class="f1"><div class="rt">Verbraucht</div><div class="rs">${usedUp().length?usedUp().length+' leer · '+chf(sum(usedUp())):'Leere Artikel landen automatisch hier'}</div></div>${usedUp().length?`<span class="badge">${usedUp().length}</span>`:''}${CHEV}</div></div></div>`;
 }
 
@@ -3217,6 +3230,7 @@ const A={
   /* Konto */
   konto:()=>{openSheet('Konto',kontoHtml('all'));runAnims($('#sheet-c'))},
   used:()=>{openSheet('Verbraucht',kontoHtml('used'));runAnims($('#sheet-c'))},
+  'st-q-clear':()=>{const i=$('#st-q');if(i){i.value='';stSearch()}},
   'used-clear':()=>{const m=markUsedSeen();save();toast('Ausgeblendet',()=>{(S.emptied||[]).forEach(e=>{if(m.ids.has(e.id))e.seen=false});m.us.forEach(id=>{const it=stockById(id);if(it)delete it.usedSeen});save()})},
   'konto-seen':b=>{const id=b.dataset.id,it=stockById(id);(S.emptied||[]).forEach(e=>{if(e.stockId===id)e.seen=true});if(it&&it.qty<=0)it.usedSeen=true;save();
     const mode=b.dataset.back||'all';openSheet(mode==='used'?'Verbraucht':'Konto',kontoHtml(mode))},
@@ -3267,7 +3281,7 @@ const isNumIn=t=>t&&t.tagName==='INPUT'&&(t.inputMode==='decimal'||t.inputMode==
 const caretEnd=t=>{const go=()=>{try{const n=t.value.length;t.setSelectionRange(n,n)}catch(x){}};go();requestAnimationFrame(go);setTimeout(go,60)};
 document.addEventListener('focusin',e=>{if(isNumIn(e.target)){e.target.__fAt=Date.now();caretEnd(e.target)}});
 ['touchend','mouseup','click'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(isNumIn(t)&&Date.now()-(t.__fAt||0)<700)caretEnd(t)},true));
-document.addEventListener('input',e=>{if(e.target.id==='h-bed'||e.target.id==='h-wake')sleepCalc();if(e.target.id==='f-dose'&&$('#dose-hint'))doseHint();if(e.target.id==='p-amt'||e.target.classList.contains('pn'))prodCalc();if(e.target.id==='lib-q')$('#lib-list').innerHTML=libHtml(e.target.value);if(e.target.id==='sh-q')shRes(e.target.value);if(e.target.classList.contains('ing-a')&&window.__sh){const i=window.__sh.items[+e.target.dataset.n];if(i){i.amt=num(e.target.value);const x=$('#ing-s'+e.target.dataset.n);if(x)x.innerHTML=ingSub(i);shDrawTot()}}if(e.target.id==='adj-full'||e.target.id==='adj-rest'||e.target.id==='adj-per')adjPreview();if(['f-price','f-bought','f-qty'].includes(e.target.id)&&$('#f-total'))stTotal();if(e.target.id==='r-n'||e.target.id==='r-p')rsCalc(e.target.id)});
+document.addEventListener('input',e=>{if(e.target.id==='st-q')stSearch();if(e.target.id==='h-bed'||e.target.id==='h-wake')sleepCalc();if(e.target.id==='f-dose'&&$('#dose-hint'))doseHint();if(e.target.id==='p-amt'||e.target.classList.contains('pn'))prodCalc();if(e.target.id==='lib-q')$('#lib-list').innerHTML=libHtml(e.target.value);if(e.target.id==='sh-q')shRes(e.target.value);if(e.target.classList.contains('ing-a')&&window.__sh){const i=window.__sh.items[+e.target.dataset.n];if(i){i.amt=num(e.target.value);const x=$('#ing-s'+e.target.dataset.n);if(x)x.innerHTML=ingSub(i);shDrawTot()}}if(e.target.id==='adj-full'||e.target.id==='adj-rest'||e.target.id==='adj-per')adjPreview();if(['f-price','f-bought','f-qty'].includes(e.target.id)&&$('#f-total'))stTotal();if(e.target.id==='r-n'||e.target.id==='r-p')rsCalc(e.target.id)});
 document.addEventListener('change',async e=>{
   if(e.target.id==='h-bed'||e.target.id==='h-wake'){sleepCalc();return}
   if((e.target.id==='ph-cam'||e.target.id==='ph-lib')&&window.__ph){const fs=[...e.target.files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif)$/i.test(f.name));fs.slice(0,8-window.__ph.imgs.length).forEach(f=>window.__ph.imgs.push({file:f,url:URL.createObjectURL(f)}));photoSheet();return}
