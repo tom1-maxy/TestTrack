@@ -458,6 +458,9 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .in-ch{display:flex;flex-wrap:wrap;gap:8px}.in-ch span{background:var(--fill);color:var(--l1);border-radius:16px;padding:7px 13px;font-size:14px;font-weight:600}
 .in-ft{padding:0 24px;max-width:460px;width:100%;margin:0 auto;box-sizing:border-box}.in-dots{display:flex;gap:8px;justify-content:center;margin:0 0 20px}
 .in-dots i{width:8px;height:8px;border-radius:4px;background:rgba(235,235,245,.25);transition:all .3s}.in-dots i.on{width:22px;background:var(--tint)}
+.ai-big{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:13px 14px;border-radius:14px;cursor:pointer;background:linear-gradient(135deg,rgba(142,197,255,.18),rgba(165,157,255,.16));border:.5px solid rgba(142,197,255,.35)}
+.ai-big>svg:first-child{width:24px;height:24px;stroke:var(--tint);flex:none}.ai-big b{display:block;color:var(--l1);font-size:16px}.ai-big span{display:block;color:var(--l2);font-size:13px;margin-top:1px}
+.ai-ta{width:100%;box-sizing:border-box;background:var(--fill);border:0;border-radius:12px;color:var(--l1);font:inherit;font-size:17px;padding:12px 14px;resize:none;outline:none}
 .cr-card{background:var(--bg2);border-radius:16px;padding:14px 16px 12px;margin-bottom:12px}.cr-t{font-size:13px;color:var(--l2);font-weight:600}.cr-w{font-size:18px;font-weight:700;margin:3px 0 6px}
 .cr-f{font-size:12px;color:var(--l3);margin-top:2px}.cr-bars>div{display:grid;grid-template-columns:96px 1fr 64px;align-items:center;gap:10px;margin:8px 0;font-size:13px;color:var(--l2)}.cr-bars b{text-align:right;color:var(--l1);font-size:14px}
 .rv-card{margin-top:14px;background:var(--bg2);border-radius:16px;padding:16px 18px}.rv-h{display:flex;align-items:center;gap:6px;color:var(--tint);font-size:13px;font-weight:600}.rv-h svg{width:16px;height:16px}
@@ -2050,12 +2053,32 @@ async function mealPhoto(file){const key=aiKey();if(!aiProv(key)){alert('Für di
   let j=null,err=null,thumb='';try{thumb='data:image/jpeg;base64,'+await imgB64(file,360);j=await aiCall(key,[{mime:'image/jpeg',data:await imgB64(file,1200)}],MEAL_PROMPT,900)}catch(e){err=e}
   if(!document.body.classList.contains('open'))return;
   if(err||!j||j.food===false||!(+j.kcal>0)){closeSheet();alert(err?(err instanceof AIError?aiErrTxt(err):'Das Foto konnte nicht gelesen werden.'):'Auf dem Foto wurde kein Essen erkannt. Versuch es mit einem helleren Foto von oben.');return}
-  A['food-new']();const set=(id,v)=>{const el=$('#'+id);if(el&&v!==undefined&&v!==null&&!isNaN(+v))el.value=fmt(Math.round(+v*(id==='fn-kcal'?1:10))/(id==='fn-kcal'?1:10))};
+  aiFoodForm(j,thumb)}
+/* KI-Schätzung ins Formular «Neu eintragen» (editierbar) + Knopf «So eintragen» */
+function aiFoodForm(j,thumb,desc){A['food-new']();const set=(id,v)=>{const el=$('#'+id);if(el&&v!==undefined&&v!==null&&v!==''&&!isNaN(+v))el.value=fmt(Math.round(+v*(id==='fn-kcal'?1:10))/(id==='fn-kcal'?1:10))};
   $('#fn-n').value=String(j.name||'Mahlzeit').replace(/ß/g,'ss').slice(0,60);$('#fn-b').value='portion';['kcal','protein','fat','satfat','carbs','sugar','fiber'].forEach(k=>set('fn-'+k,j[k]));
   const t=$('#fn-save');if(t&&t.checked)t.checked=false;
-  const items=(j.items||[]).filter(x=>x&&x.name).slice(0,8);
-  (()=>{const g=$('#sheet-c .fgroup')||$('#fn-n').closest('label');return g})().insertAdjacentHTML('beforebegin',`<div class="ai-meal"><img src="${thumb}" alt=""><div class="f1"><div class="rv-h">${ico('spark')}<span>Von der KI geschätzt${j.confidence?' · Sicherheit '+esc(j.confidence):''}</span></div>
-    <div class="rs">${items.map(x=>esc(String(x.name))+(x.g?' ~'+Math.round(x.g)+' g':'')).join(' · ')||'Prüfe die Werte und pass sie bei Bedarf an.'}</div></div></div>`)}
+  const items=(j.items||[]).filter(x=>x&&x.name).slice(0,10);
+  (()=>{const g=$('#sheet-c .fgroup')||$('#fn-n').closest('label');return g})().insertAdjacentHTML('beforebegin',`<div class="ai-meal">${thumb?`<img src="${thumb}" alt="">`:`<div class="sq" style="background:var(--purple);width:48px;height:48px;border-radius:12px"><svg viewBox="0 0 24 24">${IC.spark}</svg></div>`}<div class="f1"><div class="rv-h">${ico('spark')}<span>Von der KI geschätzt${j.confidence?' · Sicherheit '+esc(j.confidence):''}</span></div>
+    <div class="rs">${items.map(x=>esc(String(x.name).replace(/ß/g,'ss'))+(x.g?' ~'+Math.round(x.g)+' g':'')+(x.kcal?' ('+Math.round(x.kcal)+' kcal)':'')).join(' · ')||'Prüfe die Werte und pass sie bei Bedarf an.'}</div>
+    ${j.note?`<div class="rs" style="margin-top:4px;color:var(--l3)">${esc(String(j.note).replace(/ß/g,'ss'))}</div>`:''}</div></div>
+    <div class="sh-act" style="margin:0 0 14px">${desc?`<button class="btn ghost" data-act="ai-food-again">Neu beschreiben</button>`:''}<button class="btn primary" data-act="ai-food-direct">${ico('check')}So eintragen</button></div>`);window.__aiDesc=desc||''}
+const MEAL_TEXT_PROMPT=d=>`Jemand beschreibt, was er gegessen oder getrunken hat: «${String(d).replace(/[«»"]/g,"'")}»
+Schätze die Nährwerte für GENAU diese Menge (alles zusammen, eine Portion). Sind Mengen angegeben (g, ml, Stück, Scheiben), verwende sie. Fehlen sie, nimm eine übliche Portion in der Schweiz an und sag das in note.
+Antworte NUR mit JSON:
+{"food":boolean,"name":string,"items":[{"name":string,"g":number,"kcal":number}],"kcal":number,"protein":number,"fat":number,"satfat":number,"carbs":number,"sugar":number,"fiber":number,"confidence":"hoch"|"mittel"|"tief","note":string}
+Regeln: name kurz auf Deutsch (Schweizer Schreibweise, «ss» statt «ß»). items = Bestandteile mit Gramm und kcal. Werte als Zahlen, Gramm auf 1 Dezimale. note: max. 15 Wörter zu Annahmen, sonst "". Ist es kein Essen/Getränk: {"food":false}.`;
+function aiTextSheet(pre){const key=aiKey();if(!aiProv(key)){alert('Dafür braucht es einen KI-Schlüssel.\n\nEinstellungen → KI-Erkennung (Google Gemini ist gratis).');return}
+  openSheet('Mit KI eintragen',`<p style="margin:0 4px 12px">Beschreib einfach, was du gegessen hast – mit Menge, wenn du sie weisst. Du kannst auch das Mikrofon der Tastatur zum Diktieren nutzen.</p>
+    <textarea id="ai-desc" rows="4" class="ai-ta" placeholder="z.B. 250 g Pizza Margherita mit Salami und extra Käse, dazu 0.5 l Cola Zero">${esc(pre||'')}</textarea>
+    <div class="tl-chips" style="margin:10px 0 0">${['2 Eier, 2 Scheiben Vollkornbrot mit Butter','Teller Spaghetti Bolognese','Döner Kebab','Proteinriegel'].map(x=>`<button type="button" class="chip2" data-act="ai-ex" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <div class="sheet-actions"><button class="btn primary" data-act="ai-food-go">Schätzen</button></div>`);setTimeout(()=>{const t=$('#ai-desc');if(t&&!pre)t.focus()},350)}
+async function aiFoodText(desc){const key=aiKey();if(!desc.trim()){alert('Bitte beschreib kurz, was du gegessen hast.');return}
+  openSheet('Mit KI eintragen',`<div style="text-align:center;padding:40px 0"><div class="spin"></div><div class="mu" style="margin-top:14px">Die KI rechnet die Nährwerte aus …</div><div class="mu sm" style="margin-top:6px">${esc(desc.slice(0,80))}</div></div>`);
+  let j=null,err=null;try{j=await aiCall(key,[],MEAL_TEXT_PROMPT(desc),900)}catch(e){err=e}
+  if(!document.body.classList.contains('open'))return;
+  if(err||!j||j.food===false||!(+j.kcal>0)){alert(err?(err instanceof AIError?aiErrTxt(err):'Das hat nicht geklappt. Versuch es nochmals.'):'Das klingt nicht nach Essen oder Trinken. Beschreib es bitte etwas genauer.');aiTextSheet(desc);return}
+  aiFoodForm(j,'',desc)}
 const REVIEW_PROMPT=(f,p)=>`Du bist ein freundlicher, motivierender Fitness- und Gesundheits-Coach. Hier sind die Daten einer Woche (${f.ws} bis ${f.we}) aus einer Tracking-App, dazu die Vorwoche zum Vergleich:
 WOCHE: ${JSON.stringify(f)}
 VORWOCHE: ${JSON.stringify(p)}
@@ -2335,7 +2358,7 @@ const norm=t=>(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 function libSearch(q){const L=S.foods||[],n=norm(q).trim(),w=n.split(/\s+/).filter(Boolean);
   return(w.length?L.filter(f=>w.every(x=>norm(f.name+' '+(f.brand||'')).includes(x))):L).slice().sort((a,b)=>(b.last||'').localeCompare(a.last||'')||(b.uses||0)-(a.uses||0)).slice(0,50)}
 const foodRow=f=>`<div class="row tap" data-act="food" data-id="${f.id}">${f.img?`<img class="fimg" src="${esc(f.img)}" alt="">`:sq(f.code?'barcode':'fork','var(--c-k)')}<div class="rc"><div class="f1"><div class="rt">${esc(f.name)}</div><div class="rs">${f.brand?esc(f.brand)+' · ':''}${hasV(f.per.kcal)?Math.round(f.per.kcal)+' kcal / '+baseLbl(f):'Nährwerte fehlen'}</div></div>${CHEV}</div></div>`;
-function libHtml(q){const r=libSearch(q),bs=(q||'').trim()?baseSearch(q,r):[];if(r.length||bs.length)return r.map(foodRow).join('')+(bs.length?`<div class="row"><div class="rc"><span class="mu sm">Grundnahrungsmittel · Richtwerte</span></div></div>`+bs.map(b=>baseRow(b)).join(''):'');
+function libHtml(q){const r=libSearch(q),bs=(q||'').trim()?baseSearch(q,r):[],aiR=(q||'').trim().length>2?`<div class="row tap" data-act="ai-food-q">${sq('spark','var(--purple)')}<div class="rc"><div class="f1"><div class="rt">Mit KI schätzen</div><div class="rs">«${esc(q.trim().slice(0,60))}»</div></div>${CHEV}</div></div>`:'';if(r.length||bs.length)return r.map(foodRow).join('')+(bs.length?`<div class="row"><div class="rc"><span class="mu sm">Grundnahrungsmittel · Richtwerte</span></div></div>`+bs.map(b=>baseRow(b)).join(''):'')+aiR;if(aiR)return aiR;
   return`<div class="row"><div class="rc"><span class="mu">${(S.foods||[]).length?'Nichts gefunden. Scanne den Barcode oder trag es neu ein.':'Noch keine Lebensmittel gespeichert. Alles, was du scannst oder neu einträgst, landet automatisch hier.'}</span></div></div>`}
 const mealOpts=sel=>mealsFor().map(m=>`<option value="${m.id}" ${m.id===sel?'selected':''}>${m.time} · ${esc(m.name)}</option>`).join('')+`<option value="" ${!sel?'selected':''}>Snacks & Sonstiges</option>`;
 function openFood(f,e){window.__food=f;window.__entry=e||null;const por=f.base==='portion',am=e&&e.amt?e.amt:(por?1:(f.serving||100)),
@@ -2367,6 +2390,7 @@ function mealSheet(id){const ts=iso(new Date()),m=id?S.meals.find(x=>x.id===id):
     ${m?`<div class="row-btns" style="margin-top:14px"><button class="btn ghost" style="flex:1" data-act="meal-edit" data-id="${m.id}">Mahlzeit bearbeiten</button></div>`:''}`)}
 function addFoodSheet(){const m=mealCtx?S.meals.find(x=>x.id===mealCtx):null;
   openSheet(m?esc(m.name)+' – hinzufügen':mealCtx===''?'Snack hinzufügen':'Essen hinzufügen',`<div class="search">${ico('search')}<input id="lib-q" type="search" placeholder="Suchen, z.B. Vollmilch" autocomplete="off" enterkeyhint="search"></div>
+    <button class="ai-big" data-act="ai-food">${ico('spark')}<div class="f1"><b>Mit KI eintragen</b><span>Beschreib dein Essen – die KI schätzt Kalorien & Nährwerte</span></div>${CHEV}</button>
     <div class="add-a"><button class="btn ghost" data-act="scan">${ico('barcode')}Scannen</button><label class="btn ghost">${ico('camera')}Foto<input type="file" accept="image/*" capture="environment" id="meal-photo" class="vh"></label><button class="btn ghost" data-act="food-new">${ico('plus')}Neu</button></div>
     <div class="lbl">Meine Lebensmittel${(S.foods||[]).length?' ('+S.foods.length+')':''}</div><div class="list" id="lib-list">${libHtml('')}</div>
     <p>Alles, was du scannst oder neu einträgst, wird hier automatisch gespeichert – auch offline durchsuchbar.</p>`)}
@@ -3692,6 +3716,12 @@ const A={
   'sync-now':async()=>{const s=$('#sy-stat');if(s)s.textContent='Synchronisiere …';try{await syncPull();await syncPush()}catch(e){const st=syncSt();st.err=fbErr(e);syncSave(st)}syncLbl()},
   'sync-out':()=>syncOut(),
   review:()=>reviewSheet(lastWs()),
+  'ai-food':()=>{const q=$('#lib-q');aiTextSheet(q&&q.value.trim().length>2&&!$$('#lib-list [data-act]').length?q.value.trim():'')},
+  'ai-food-q':()=>{const q=$('#lib-q');aiTextSheet(q?q.value.trim():'')},
+  'ai-ex':b=>{const t=$('#ai-desc');if(t){t.value=b.dataset.v;t.focus()}},
+  'ai-food-go':()=>aiFoodText(($('#ai-desc')||{}).value||''),
+  'ai-food-again':()=>aiTextSheet(window.__aiDesc||''),
+  'ai-food-direct':()=>{A['food-new-go']();if($('#p-amt'))A['food-save']()},
   'intro-next':()=>{const tr=$('#in-track');if(!tr)return;const i=Math.round(tr.scrollLeft/tr.clientWidth);if(i>=INTRO.length-1)closeIntro();else tr.scrollTo({left:(i+1)*tr.clientWidth,behavior:'smooth'})},
   'intro-close':()=>closeIntro(),
   intro:()=>showIntro(),
