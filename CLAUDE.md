@@ -16,9 +16,9 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v83**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v84**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
-4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
+4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
 
 ## Dateien
@@ -29,6 +29,7 @@
 - `manifest.webmanifest`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` (Julians «TREN»-Hand-Icon, Links mit `?v=2`), `splash.jpg` (Handy, Kontaktpunkt 0.598/0.487), `splash-pc.jpg` (1672×941, ab 900 px und Querformat, Kontaktpunkt 0.533/0.516; Wahl über `PCV` in `splash()`).
 - `pdfjs.js` + `pdfjs-worker.js`: pdf.js (legacy). Fallback: jsDelivr, im Cache `testtrack-pdf` für offline.
 - `tools/smoke.py`: schneller Browser-Test (siehe unten).
+- `tools/push/` (`send.mjs`, `logic.mjs`, `test_logic.mjs`, `package.json`) + `.github/workflows/push.yml`: Push-Sender, läuft alle 5 Min. (GitHub-Cron, oft verspätet). Secrets (Julian setzt sie im GitHub-Web, Claude hat keinen Zugriff auf Actions-Secrets): `FIREBASE_SA` (Service-Account-JSON), `VAPID_PRIVATE`. Ohne Secrets beendet sich der Lauf ohne Fehler. Lokal testen: `node tools/push/test_logic.mjs`.
 
 ## Architektur (index.html)
 - **Daten:** `localStorage['testtrack-v1']` → Objekt `S`, mit `migrate()` und `save()`.
@@ -63,6 +64,7 @@
 - **Wochenrückblick** (v83): `weekFacts(ws)`, `localReview()` (ohne KI), `REVIEW_PROMPT` → `aiCall(key,[],…)`, gespeichert in `S.reviews[ws]={title,points,tip,t}`. Sheet `reviewSheet(ws)` mit KW-Navigation (`rv-nav`), Knopf `rv-ai`. Karte in der Übersicht, solange `S.reviewSeen!==lastWs()`. Zeile in Gesundheit.
 - **Zusammenhänge** (v83): `corrSheet()` (letzte 60 Tage): Schlaf→Energie, Koffein(Vortag)→Schlaf, Schlaf→Stress (Streudiagramm `scatterSvg` + `pearson`), Training→Energie/Schlaf am Folgetag (Balken). Ab 5 Tagen. Demo-Daten sind dafür korreliert (`sampleHistory`).
 - **Mahlzeit per Foto** (v83): «Foto» in «Essen hinzufügen» (`#meal-photo`) → `mealPhoto(file)` → `MEAL_PROMPT` → füllt das «Neu eintragen»-Formular (pro Portion, editierbar) mit Hinweis `.ai-meal` (Bild, Bestandteile, Sicherheit). Ohne KI-Schlüssel Hinweis.
+- **Push-Mitteilungen** (v84): Einstellungen → «Mitteilungen» (Sheet `A.notif`, oben Push, unten optional Kalender-Datei). `pushEnable()` (nur mit Konto; iPhone nur als Home-Bildschirm-App, iOS ≥16.4) abonniert mit `PUSH_PUB` (VAPID, öffentlich) und speichert `users/{uid}/push/sub_{dev}`; Gerätezustand in `localStorage['testtrack-push']` (`on`, `dev`). `buildPushPlan()` berechnet die nächsten 14 Tage (Einnahmen gruppiert pro Uhrzeit ohne bereits abgehakte, Vorabend Injektionen, Training, Morgen-Übersicht `n.morning`/`n.morningTime` inkl. Lager-Warnungen, Wiegetag, Blutdruck, Montag Wochenrückblick) → `users/{uid}/push/plan` (`pushUpload`, nach `save()` per `pushDirty`, beim Start und Zurückkehren). «Test senden» schreibt `push/test`. `sw.js`: `push` → `showNotification` + Nachricht an offene App (Toast), `notificationclick` öffnet die App. Abmelden meldet auch Push ab. Die Action merkt sich Gesendetes in `push/state`. Plan läuft 14 Tage – App mindestens alle 2 Wochen öffnen.
 - **Übersicht:**
   - Trainingskarte mit Wochenleiste Mo–So: hellblau = trainiert, **rot = verpasst**, **dunkelblau (#2f5bd3) = nachgeholt am Restday**.
   - Ringe für Supplements, Wasser und Kalorien.

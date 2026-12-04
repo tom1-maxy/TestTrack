@@ -443,6 +443,7 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .prof-g div{text-align:center}.prof-g b{display:block;font-family:var(--rd);font-size:20px;font-weight:700;letter-spacing:0}.prof-g span{font-size:11px;color:var(--l2);line-height:1.2;display:block}
 .due-card.rv-due{background:rgba(142,197,255,.13);border-color:rgba(142,197,255,.4);color:var(--tint)}
 .ai-meal{display:flex;gap:12px;align-items:center;background:var(--bg2);border-radius:14px;padding:10px;margin-bottom:14px}.ai-meal img{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none}.ai-meal .rs{margin-top:3px}
+.push-card{display:flex;gap:12px;align-items:center;background:var(--bg2);border-radius:14px;padding:14px;margin-bottom:10px}.push-card b{display:block;font-size:16px}.push-card span{display:block;font-size:13px;color:var(--l2);margin-top:2px;line-height:1.35}.push-card.on b{color:var(--green)}
 .cr-card{background:var(--bg2);border-radius:16px;padding:14px 16px 12px;margin-bottom:12px}.cr-t{font-size:13px;color:var(--l2);font-weight:600}.cr-w{font-size:18px;font-weight:700;margin:3px 0 6px}
 .cr-f{font-size:12px;color:var(--l3);margin-top:2px}.cr-bars>div{display:grid;grid-template-columns:96px 1fr 64px;align-items:center;gap:10px;margin:8px 0;font-size:13px;color:var(--l2)}.cr-bars b{text-align:right;color:var(--l1);font-size:14px}
 .rv-card{margin-top:14px;background:var(--bg2);border-radius:16px;padding:16px 18px}.rv-h{display:flex;align-items:center;gap:6px;color:var(--tint);font-size:13px;font-weight:600}.rv-h svg{width:16px;height:16px}
@@ -835,7 +836,7 @@ function save(){
   S.stock.forEach(it=>{if(it.qty<=0){if(!it.emptiedAt)it.emptiedAt=iso(new Date())}else{delete it.emptiedAt;delete it.usedSeen}});
   try{localStorage.setItem(KEY,JSON.stringify(S))}
   catch(e){alert('Der Speicher ist voll. Bitte Bilder entfernen oder kleinere Bilder verwenden.')}
-  if(!syncSkip)syncDirty();
+  if(!syncSkip){syncDirty();pushDirty()}
   render();
 }
 /* ================= Konto & Online-Sync (Firebase, Projekt high-test-apps) =================
@@ -867,6 +868,7 @@ async function syncOut(){
   try{await syncPush()}catch(e){}
   const err=syncSt().err;
   if(err&&!confirm('Die letzten Änderungen konnten nicht online gesichert werden ('+err+').\n\nTrotzdem abmelden und alles löschen? Diese Änderungen gehen dann verloren.'))return;
+  try{if(pushSt().on)await pushDisable()}catch(e){}
   window.__wipe=true;clearTimeout(syncT);
   try{await fbLoad();await FB.au.signOut(FB.auth)}catch(e){}
   try{Object.keys(localStorage).filter(k=>/^testtrack/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
@@ -898,7 +900,7 @@ async function syncPull(force,replace){const st=syncSt();if(DEMO||!st.uid)return
   if(replace)S=base;st.last=Date.now();delete st.err;syncSave(st);
   if(n){migrate();syncSkip=true;try{save()}finally{syncSkip=false}syncDirty()}return n}
 async function syncStart(){if(DEMO||!syncSt().uid)return;try{await fbLoad();const u=await fbUser();if(!u){const st=syncSt();st.err='Abgemeldet – bitte neu anmelden';syncSave(st);syncLbl();return}
-  const c=await syncPull();if(c)toast('Daten aus dem Konto aktualisiert');await syncPush()}catch(e){const st=syncSt();st.err=fbErr(e);syncSave(st);syncLbl()}}
+  const c=await syncPull();if(c)toast('Daten aus dem Konto aktualisiert');await syncPush();pushUpload()}catch(e){const st=syncSt();st.err=fbErr(e);syncSave(st);syncLbl()}}
 const localHas=()=>!!(S.stock.length||S.schedule.length||Object.keys(S.eat||{}).length||Object.keys(S.log||{}).length||Object.keys(S.trainLog||{}).length);
 /* nach Login/Registrierung: Gerät mit dem Konto verbinden */
 async function syncLink(user,choice){const old=syncSt(),st={uid:user.uid,email:user.email,dev:old.dev||uid(),h:{},t:{},n:{}};
@@ -2654,7 +2656,7 @@ function renderCal(){
       <button class="rm-b" data-act="supp-rm" data-id="${it.id}" aria-label="${esc(it.name)} entfernen">−</button></div></div>`).join('')}
       ${addRow('Supplement hinzufügen','supp-add')}</div>
     <div class="sf">Tippe auf einen Eintrag, um Uhrzeit, Dosis oder Wiederholung zu ändern. Mit <b style="color:var(--red)">−</b> entfernst du ihn.</div>
-    <div class="list" style="margin-top:12px"><div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><div class="f1"><div class="rt">Erinnerungen</div><div class="rs">Benachrichtigungen im iPhone-Kalender</div></div>${CHEV}</div></div></div>`;
+    <div class="list" style="margin-top:12px"><div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><div class="f1"><div class="rt">Erinnerungen</div><div class="rs">${pushOnHere()?'Mitteilungen an':'Mitteilungen aufs iPhone'}</div></div>${CHEV}</div></div></div>`;
   }else{
     const nx=nextDay();
     h+=nx?`<div class="sh"><span>${nx.i===1?'Morgen':DAYS[wd(nx.d)]} · ${dmy(iso(nx.d))}</span><span>${nx.doses.length} Einnahme${nx.doses.length===1?'':'n'}</span></div>${listOr(nx.doses.map(s=>{const it=stockById(s.stockId);return`<div class="row">${thumb(it,30)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div>
@@ -2852,8 +2854,62 @@ async function shareFile(bytes,name,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
 }
 
+/* ---------- Push-Mitteilungen (Web-Push über GitHub Action, siehe tools/push) ----------
+   Die App berechnet die Mitteilungen der nächsten 14 Tage und legt sie in users/{uid}/push/plan ab.
+   Jedes Gerät meldet sich mit users/{uid}/push/sub_{dev} an. Die Action schickt fällige Einträge. */
+const PUSH_PUB='BH7MeZXOvr3CKw3OT_fonOh_5E35hzzrwhz8r_xL1OmVTjFFh2hY5GiNhOHKIv2_gHInXlnf0F53ez76bZTS-Hw',PUSH_KEY='testtrack-push';
+const pushSt=()=>{try{return JSON.parse(localStorage.getItem(PUSH_KEY)||'{}')}catch(e){return{}}},pushSave=o=>{try{localStorage.setItem(PUSH_KEY,JSON.stringify(o))}catch(e){}};
+const pushCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isStandalone=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const pushOnHere=()=>!!pushSt().on&&typeof Notification!=='undefined'&&Notification.permission==='granted';
+const b64uBytes=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const pushRef=(u,id)=>FB.fs.doc(FB.db,'users',u,'push',id);
+const atMs=(ds,t)=>{const d=parse(ds);d.setHours(+t.slice(0,2),+t.slice(3,5),0,0);return+d};
+function buildPushPlan(){const n=N(),now=Date.now(),ts=iso(new Date()),out=[],add=(id,at,title,body,tag)=>{if(at>now-60000)out.push({id,at,title,body:String(body||'').slice(0,240),tag:tag||id})};
+  const doseTxt=o=>{const it=stockById(o.stockId),s=schOf(o.sid),a=s?accOf(s):[];return`${it.name} ${fmt(o.dose)} ${uLabel(o.unit,o.dose)}${a.length?' (+ '+a.map(x=>x.n+'× '+stockById(x.id).name).join(', ')+')':''}`};
+  const low=S.stock.filter(it=>{if(it.kind==='Zubehör'&&!inUse(it))return false;if(it.qty<=0)return inUse(it);const l=leftOf(it);return l&&l.n<=warnAt(it,l)}).map(it=>it.qty<=0?it.name+' ist leer':it.name+' wird knapp');
+  for(let i=0;i<14;i++){const ds=addDays(ts,i),d=parse(ds),day=S.training[wd(d)],doses=dosesFor(d).filter(o=>!n.off[o.sid]&&!isTaken(ds,o.id)&&!isSkipped(ds,o.id));
+    if(n.intake){const g={};doses.forEach(o=>(g[o.time]=g[o.time]||[]).push(o));Object.entries(g).forEach(([t,L])=>{const med=L.some(o=>(stockById(o.stockId)||{}).kind==='Medizin');
+      add('d:'+ds+'@'+t,atMs(ds,t)-(+n.lead||0)*60000,`${med?'💉':'💊'} ${t} · ${L.length>1?L.length+' Einnahmen':med?'Injektion':'Einnahme'}`,L.map(doseTxt).join(' · '))})}
+    if(n.eve){const tm=dosesFor(parse(addDays(ds,1))).filter(o=>!n.off[o.sid]&&(stockById(o.stockId)||{}).kind==='Medizin');if(tm.length)add('e:'+ds,atMs(ds,n.eveTime),'🗓 Morgen: '+[...new Set(tm.map(o=>stockById(o.stockId).name))].join(', '),tm.map(o=>o.time+' '+doseTxt(o)).join(' · ')+' – Material bereitlegen.')}
+    const trainToday=!day.rest&&ds>=(S.startDate||ds)&&!S.trainLog[ds];
+    if(n.train&&trainToday)add('t:'+ds,atMs(ds,n.trainTime),'🏋️ Training heute: '+(day.title||'Training'),(day.exercises||[]).map(e=>e.name).join(' · ')||'Viel Erfolg!');
+    if(n.morning!==false){const parts=[];if(!day.rest)parts.push('Training '+(day.title||''));if(doses.length)parts.push(doses.length+(doses.length===1?' Einnahme':' Einnahmen')+' (erste '+doses[0].time+')');
+      if(S.mcheck!==false&&S.mcDay!==ds)parts.push('Morgen-Check');if(low.length)parts.push('⚠︎ '+low.slice(0,2).join(', '));
+      if(parts.length)add('m:'+ds,atMs(ds,n.morningTime||'07:00'),'☀️ Guten Morgen – dein Tag',parts.join(' · '))}
+    else if(n.stock&&low.length)add('s:'+ds,atMs(ds,n.stockTime),'⚠️ Bitte nachbestellen',low.join(' · '));
+    if(n.weight&&wd(d)===5&&!S.weights.some(w=>w.date===ds))add('w:'+ds,atMs(ds,n.weightTime),'⚖️ Wiegetag','Trag dein Gewicht in TestTrack ein.');
+    if(n.bp)add('b:'+ds,atMs(ds,n.bpTime),'❤️ Blutdruck messen','Messung in TestTrack eintragen.');
+    if(n.morning!==false&&wd(d)===0&&i>0)add('r:'+ds,atMs(ds,'09:00'),'📊 Dein Wochenrückblick ist da','Training, Supplements, Schlaf und Ernährung der letzten Woche – jetzt ansehen.')}
+  return out.sort((a,b)=>a.at-b.at).slice(0,400)}
+let pushT=null,pushH='';
+function pushDirty(){if(DEMO||!syncSt().uid||!(S.notif&&S.notif.push))return;clearTimeout(pushT);pushT=setTimeout(pushUpload,3000)}
+async function pushUpload(force){const st=syncSt();if(DEMO||!st.uid||!(S.notif&&S.notif.push))return;try{const items=buildPushPlan(),hh=hashStr(JSON.stringify(items));
+  if(!force&&hh===pushH)return;await fbLoad();const u=FB.auth.currentUser||await fbUser();if(!u||u.uid!==st.uid)return;
+  const b=FB.fs.writeBatch(FB.db);b.set(pushRef(st.uid,'plan'),{items,u:Date.now(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone||''});await b.commit();pushH=hh}catch(e){}}
+async function pushEnable(){const st=syncSt();
+  if(!st.uid){alert('Für Mitteilungen brauchst du ein Konto.\n\nEinstellungen → Konto & Sync → anmelden.');return}
+  if(isIOS()&&!isStandalone()){alert('Auf dem iPhone gehen Mitteilungen nur in der App vom Home-Bildschirm.\n\nIn Safari: Teilen → «Zum Home-Bildschirm», dann TestTrack dort öffnen.');return}
+  if(!pushCan()){alert('Dieser Browser unterstützt keine Mitteilungen.'+(isIOS()?' Bitte iOS auf 16.4 oder neuer aktualisieren.':''));return}
+  let perm=Notification.permission;if(perm!=='granted')perm=await Notification.requestPermission();
+  if(perm!=='granted'){alert('Mitteilungen sind nicht erlaubt.\n\niPhone: Einstellungen → Mitteilungen → TestTrack → «Mitteilungen erlauben».');return}
+  try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(PUSH_PUB)});
+    await fbLoad();const u=FB.auth.currentUser||await fbUser();if(!u)throw new Error('login');const ps=pushSt(),dev=ps.dev||uid();
+    const b=FB.fs.writeBatch(FB.db);b.set(pushRef(u.uid,'sub_'+dev),{sub:JSON.parse(JSON.stringify(sub)),ua:navigator.userAgent.slice(0,120),t:Date.now()});await b.commit();
+    pushSave({on:true,dev});S.notif=Object.assign(N(),{push:true},S.notif&&S.notif.pushInit?{}:{train:true,pushInit:1});save();await pushUpload(true);
+    try{reg.showNotification('TestTrack',{body:'Mitteilungen sind eingeschaltet ✓',icon:'icon-192.png',tag:'tt-test'})}catch(e){}
+    toast('Mitteilungen eingeschaltet');A.notif()}
+  catch(e){alert('Das Einschalten hat nicht geklappt'+(e&&e.message==='login'?' – bitte neu anmelden.':'. Prüfe die Internetverbindung und versuch es nochmals.'))}}
+async function pushDisable(){const ps=pushSt();try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  try{const st=syncSt();if(st.uid&&ps.dev){await fbLoad();const b=FB.fs.writeBatch(FB.db);b.delete(pushRef(st.uid,'sub_'+ps.dev));await b.commit()}}catch(e){}
+  pushSave({dev:ps.dev});toast('Mitteilungen auf diesem Gerät aus');A.notif()}
+async function pushTest(){const st=syncSt();if(!st.uid)return;try{await fbLoad();const b=FB.fs.writeBatch(FB.db),now=Date.now();
+  b.set(pushRef(st.uid,'test'),{items:[{id:'x:'+now,at:now,title:'🔔 Test von TestTrack',body:'Wenn du das liest, kommen deine Mitteilungen an.',tag:'tt-test'}],u:now});await b.commit();
+  alert('Test ist unterwegs. Er kommt in etwa 5–15 Minuten – auch wenn die App geschlossen ist.')}catch(e){alert('Keine Verbindung – versuch es nochmals.')}}
+
 /* ---------- Erinnerungen (iPhone-Kalender, .ics) ---------- */
-const NDEF={backup:true,backupTime:'19:00',weight:true,weightTime:'08:00',intake:true,lead:0,off:{},eve:true,eveTime:'20:00',stock:true,stockDays:7,warnUses:10,stockTime:'09:00',bp:false,bpTime:'07:30',train:false,trainTime:'17:00'};
+const NDEF={backup:true,backupTime:'19:00',weight:true,weightTime:'08:00',intake:true,lead:0,off:{},eve:true,eveTime:'20:00',stock:true,stockDays:7,warnUses:10,stockTime:'09:00',bp:false,bpTime:'07:30',train:false,trainTime:'17:00',morning:true,morningTime:'07:00'};
 const N=()=>Object.assign({},NDEF,S.notif||{});
 const BYD=['MO','TU','WE','TH','FR','SA','SU'];
 const icsDT=(d,t)=>iso(d).replace(/-/g,'')+'T'+t.replace(':','')+'00';
@@ -2916,6 +2972,7 @@ function readNotif(){const n=N();
   n.intake=$('#n-intake').checked;n.lead=+$('#n-lead').value;n.eve=$('#n-eve').checked;n.eveTime=$('#n-evet').value||'20:00';
   n.stock=$('#n-stock').checked;n.stockDays=Math.max(0,Math.round(num($('#n-sdays').value)));n.warnUses=Math.max(0,Math.round(num($('#n-wuses').value)));n.stockTime=$('#n-stime').value||'09:00';
   n.backup=$('#n-bk').checked;n.backupTime=$('#n-bkt').value||'19:00';n.weight=$('#n-wt').checked;n.weightTime=$('#n-wtt').value||'08:00';n.bp=$('#n-bp').checked;n.bpTime=$('#n-bpt').value||'07:30';n.train=$('#n-train').checked;n.trainTime=$('#n-trt').value||'17:00';
+  n.morning=$('#n-morning')?$('#n-morning').checked:n.morning;n.morningTime=($('#n-mt')&&$('#n-mt').value)||n.morningTime||'07:00';
   n.off={};$$('.n-sch').forEach(x=>{if(!x.checked)n.off[x.dataset.id]=true});S.notif=n}
 const tog=(id,txt,on,cls='',data='')=>`<label class="row-toggle"><span>${txt}</span><input type="checkbox" id="${id}" class="${cls}" ${data} ${on?'checked':''}></label>`;
 
@@ -2933,7 +2990,7 @@ function renderSettings(){
     <div class="row tap" data-act="splash-toggle">${sq('pill','var(--gray)')}<div class="rc"><span class="rt f1">Startbildschirm-Animation</span><span class="tv2">${S.splash===false?'Aus':'An'}</span></div></div>
     <div class="row tap" data-act="mc-toggle">${sq('sun','var(--orange)')}<div class="rc"><span class="rt f1">Morgen-Check ab 5 Uhr</span><span class="tv2">${S.mcheck===false?'Aus':'An'}</span></div></div>
     <div class="row tap" data-act="edit-start">${sq('calendar','var(--tint)')}<div class="rc"><span class="rt f1">Trainingsstart</span><span class="tv2">${dmy(S.startDate)}</span>${CHEV}</div></div>
-    <div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><span class="rt f1">Erinnerungen</span>${CHEV}</div></div>
+    <div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><span class="rt f1">Mitteilungen</span><span class="tv2">${pushOnHere()?'An':'Aus'}</span>${CHEV}</div></div>
     <div class="row tap" data-act="ai-open">${sq('camera','var(--purple)')}<div class="rc"><span class="rt f1">KI-Erkennung</span><span class="tv2">${aiProv(aiKey())?'Aktiv':'Aus'}</span>${CHEV}</div></div>
     ${PRES?'':`<div class="row tap" data-act="pres-on">${sq('play','var(--orange)')}<div class="rc"><div class="f1"><div class="rt">Präsentations-Modus</div><div class="rs">Beispieldaten zeigen – deine Daten bleiben geschützt</div></div>${CHEV}</div></div>`}
   </div>
@@ -3740,7 +3797,12 @@ const A={
     if(confirm(`«${it.name}» endgültig löschen? Die Kosten (${chf(it.cost)}) werden auch aus dem Konto entfernt.`)){S.stock=S.stock.filter(x=>x.id!==it.id);S.schedule=S.schedule.filter(s=>s.stockId!==it.id);S.emptied=(S.emptied||[]).filter(e=>e.stockId!==it.id);S.waste=(S.waste||[]).filter(e=>e.stockId!==it.id);save();A[b.dataset.back==='used'?'used':'konto']()}},
   /* Erinnerungen */
   notif:()=>{const n=N(),plan=S.schedule.filter(x=>stockById(x.stockId));
-    openSheet('Erinnerungen',`<p>TestTrack erstellt eine Kalender-Datei mit allen Erinnerungen. Einmal in den iPhone-Kalender übernommen, meldet sich dein iPhone pünktlich – auch offline und wenn die App geschlossen ist.</p>
+    const pon=pushOnHere();
+    openSheet('Mitteilungen',`<div class="push-card ${pon?'on':''}">${sq('bell',pon?'var(--green)':'var(--red)')}<div class="f1"><b>Mitteilungen ${pon?'eingeschaltet':'aus'}</b><span>${pon?'Dieses Gerät bekommt Mitteilungen – auch wenn die App geschlossen ist. Sie können ein paar Minuten später kommen.':'Bekomme Erinnerungen als Mitteilung aufs iPhone – auch wenn TestTrack geschlossen ist.'}</span></div></div>
+    <div class="sh-act">${pon?`<button class="btn ghost" data-act="push-test">Test senden</button><button class="btn ghost danger-t" data-act="push-off">Ausschalten</button>`:`<button class="btn primary full" data-act="push-on">${ico('bell')}Mitteilungen einschalten</button>`}</div>
+    <div class="lbl">Morgen-Übersicht</div>
+    ${tog('n-morning','Jeden Morgen: Training, Einnahmen, Warnungen',n.morning!==false)}
+    <label>Um<input type="time" id="n-mt" value="${n.morningTime||'07:00'}"></label>
     <div class="lbl">Einnahmen & Injektionen</div>
     ${tog('n-intake','Zur Einnahmezeit erinnern',n.intake)}
     <label>Erinnern<select id="n-lead">${[[0,'zur Einnahmezeit'],[5,'5 Min. vorher'],[10,'10 Min. vorher'],[15,'15 Min. vorher'],[30,'30 Min. vorher'],[60,'1 Std. vorher']].map(([v,l])=>`<option value="${v}" ${+n.lead===v?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -3765,10 +3827,15 @@ const A={
     <div class="lbl">Training</div>
     ${tog('n-train','An Trainingstagen erinnern',n.train)}
     <label>Um<input type="time" id="n-trt" value="${n.trainTime}"></label>
-    <button class="btn primary full" data-act="ics">${ico('calendar')}Kalender-Datei erstellen</button>
+    <div class="lbl">Zusätzlich: iPhone-Kalender</div>
+    <p style="margin-top:0">Optional: Die gleichen Erinnerungen als Kalender-Datei – auf die Minute genau, aber ohne Häkchen-Abgleich.</p>
+    <button class="btn ghost full" data-act="ics">${ico('calendar')}Kalender-Datei erstellen</button>
     <p><b>So kommt es aufs iPhone:</b><br>1. «Kalender-Datei erstellen» tippen und im Teilen-Menü «In Dateien sichern» wählen.<br>2. In der Dateien-App die Datei «TestTrack-Erinnerungen.ics» antippen und «Alle hinzufügen» wählen – am besten in einen eigenen Kalender «TestTrack».<br>3. Nach Änderungen an Plänen oder im Lager die Datei neu erstellen. Damit nichts doppelt erscheint, vorher den Kalender «TestTrack» in der Kalender-App löschen und neu anlegen.</p>
     <div class="sheet-actions"><button class="btn primary" data-act="notif-save">Sichern</button></div>`)},
-  'notif-save':()=>{readNotif();closeSheet();save()},
+  'notif-save':()=>{readNotif();closeSheet();save();pushUpload()},
+  'push-on':()=>{readNotif();pushEnable()},
+  'push-off':()=>{readNotif();save();pushDisable()},
+  'push-test':()=>pushTest(),
   ics:()=>{readNotif();save();const r=buildIcs();if(!r.count){alert('Es sind keine Erinnerungen eingeschaltet.');return}
     shareFile(new TextEncoder().encode(r.text),'TestTrack-Erinnerungen.ics','text/calendar')},
   /* Backup */
@@ -3830,8 +3897,9 @@ SCR().addEventListener('scroll',onScroll,{passive:true});onScroll();
 setTimeout(syncStart,1200);
 let lastDay=iso(new Date());
 setInterval(()=>{if(document.body.classList.contains('open'))return;if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}renderHome();renderMeals();runAnims()},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render();mcMaybe();if(syncSt().uid&&Date.now()-syncPulledAt>15000)syncPull().then(n=>{if(n)toast('Daten aus dem Konto aktualisiert')}).then(syncPush).catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render();mcMaybe();if(syncSt().uid&&Date.now()-syncPulledAt>15000)syncPull().then(n=>{if(n)toast('Daten aus dem Konto aktualisiert')}).then(syncPush).then(()=>pushUpload()).catch(()=>{})}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='push'&&!document.hidden){toast((d.title||'')+(d.body?' – '+d.body:''),null,null,6000);if(d.title&&/Einnahme|Injektion|Training|Morgen/.test(d.title))render()}});
 </script>
 </body>
 </html>
