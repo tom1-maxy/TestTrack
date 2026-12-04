@@ -219,6 +219,33 @@ h1{font-size:34px;font-weight:700;letter-spacing:.012em;line-height:41px;margin:
 main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .open main{transform:scale(.94);filter:brightness(.55)}
 .done .rt{transition:color .3s}
+/* ===== PC / grosser Bildschirm: Seitenleiste, Inhalt mittig, Fenster als Dialog ===== */
+.nav .nav-logo,.nav .nav-set{display:none}
+@media (min-width:900px){
+  body{background:#000}
+  .nav{top:0;bottom:0;right:auto;width:236px;flex-direction:column;justify-content:flex-start;gap:2px;padding:26px 12px 18px;background:rgba(18,18,20,.92);border-top:0;border-right:.5px solid rgba(255,255,255,.1)}
+  .nav::after{display:none}
+  body .nav .nav-logo{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em;padding:4px 12px 22px;color:var(--l1)}body .nav .nav-logo b{color:var(--tint);font-weight:700}
+  .top .logo{display:none}
+  body .nav button,body .nav .nav-set{display:flex;flex:none;flex-direction:row;align-items:center;gap:13px;font-size:15px;font-weight:500;letter-spacing:-.01em;color:var(--l2);padding:10px 12px;border-radius:10px;transition:background .15s,color .15s}
+  body .nav button svg{width:22px;height:22px;flex:none}
+  body .nav button:hover{background:rgba(255,255,255,.06);color:var(--l1)}
+  body .nav button.on{background:rgba(142,197,255,.14);color:var(--tint)}
+  .nav .nav-set{margin-top:auto}
+  main{left:236px;padding:36px max(36px,calc((100vw - 236px - 720px)/2)) 56px}
+  .top{left:236px}
+  #toast{bottom:32px;left:calc(50% + 118px)}
+  .sheet-bg{background:rgba(0,0,0,.6)}
+  .sheet{left:50%;right:auto;top:50%;bottom:auto;width:min(600px,calc(100vw - 300px));max-height:min(860px,88vh);margin:0;border-radius:16px;padding-bottom:28px;
+    transform:translate(-50%,-47%) scale(.97);opacity:0;visibility:hidden;transition:transform .28s cubic-bezier(.2,.9,.25,1),opacity .22s,visibility 0s .28s;box-shadow:0 30px 80px rgba(0,0,0,.6);margin-left:118px}
+  .open .sheet{transform:translate(-50%,-50%);opacity:1;visibility:visible;transition:transform .28s cubic-bezier(.2,.9,.25,1),opacity .22s,visibility 0s}
+  .sheet .grab{display:none}.snav{border-radius:16px 16px 0 0}
+  .open main{transform:none;filter:brightness(.6)}
+  .row.tap,.sc,.btn,.at,.vc,.chipsel button,.scale button{cursor:pointer}
+  .row.tap:hover{background:rgba(255,255,255,.04)}
+  .btn:hover{filter:brightness(1.08)}
+  #mc,#onb{left:236px}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Konto */
 .lt{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
@@ -575,11 +602,13 @@ input::placeholder,textarea::placeholder{color:var(--l3)}
   <section class="page" id="settings" data-name="Einstellungen"></section>
 </main>
 <nav class="nav">
+  <div class="nav-logo">Test<b>Track</b></div>
   <button data-act="go" data-s="home" class="on"><svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/></svg>Übersicht</button>
   <button data-act="go" data-s="training"><svg viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Training</button>
   <button data-act="go" data-s="meals"><svg viewBox="0 0 24 24"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 0-3.5 2.5-3.5 6.5S15 13 17 13"/></svg>Ernährung</button>
   <button data-act="go" data-s="cal"><svg viewBox="0 0 24 24"><path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/><path d="m8.5 8.5 7 7"/></svg>Supplements</button>
   <button data-act="go" data-s="health"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>Gesundheit</button>
+  <button data-act="go" data-s="settings" class="nav-set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Einstellungen</button>
 </nav>
 <div class="sheet-bg" data-act="close"></div>
 <div class="sheet" id="sheet-c"></div>
@@ -2730,7 +2759,7 @@ function backupDue(){const t=iso(new Date());if(S.backupSnooze&&S.backupSnooze>t
   const ref=S.lastBackup||S.created||t;return(sod(new Date())-parse(ref))/864e5>=(S.lastBackup?28:3)}
 function renderSettings(){
   $('#settings').innerHTML=`${pageHead('Einstellungen','',true)}
-  <div class="list"><div class="row tap" data-act="sync-open">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Konto & Sync</div><div class="rs" id="sync-rs">${syncLabel()}</div></div>${CHEV}</div></div></div>
+  <div class="list" style="margin-bottom:16px"><div class="row tap" data-act="sync-open">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Konto & Sync</div><div class="rs" id="sync-rs">${syncLabel()}</div></div>${CHEV}</div></div></div>
   <div class="list">
     <div class="row tap" data-act="progress">${sq('user','var(--indigo)')}<div class="rc"><div class="f1"><div class="rt">Profil & Fortschritt</div><div class="rs">${ageOf(S.profile.birth)??'–'} Jahre · ${S.profile.height||'–'} cm · ${lastW()?kg(lastW().kg)+' kg':'–'}</div></div>${CHEV}</div></div>
     <div class="row tap" data-act="stats">${sq('chart','var(--teal)')}<div class="rc"><span class="rt f1">Statistik</span>${CHEV}</div></div>
@@ -2835,7 +2864,7 @@ let curPage='home';
 function go(id){if(id==='stock'){calMode='stock';renderCal();id='cal'}const sec=document.getElementById(id);if(!sec||!sec.classList.contains('page'))return;const same=id===curPage;curPage=id;
   if(!same)SCR().scrollTo({top:0,behavior:'instant'});
   $$('.page').forEach(p=>p.classList.toggle('on',p.id===id));
-  $$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id||(id==='bp'&&b.dataset.s==='health')||(id==='settings'&&b.dataset.s==='home')));
+  $$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id||(id==='bp'&&b.dataset.s==='health')||(id==='settings'&&b.dataset.s==='home'&&!($('.nav-set')||{}).offsetParent)));
   $('#cur').textContent=sec.dataset.name;SCR().scrollTo({top:0,behavior:same?'smooth':'instant'});if(same)return;
   if(!RM){sec.classList.remove('reveal');void sec.offsetWidth;sec.classList.add('reveal');setTimeout(()=>sec.classList.remove('reveal'),900)}replay(sec);onScroll()}
 const pageHead=(t,act='',back=false)=>`${back?`<button class="backb" data-act="go" data-s="${back===true?'home':back}"><svg viewBox="0 0 11 18"><path d="M9 2 2 9l7 7"/></svg>${back==='health'?'Gesundheit':'Übersicht'}</button>`:''}<div class="ph"><h1>${t}</h1>${act}</div>`;

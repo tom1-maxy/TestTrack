@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v76**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v77**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -52,6 +52,7 @@
   - Zahlenfelder: Cursor springt beim Antippen ans Ende.
   - Zoom und Textauswahl sind deaktiviert.
   - Kamera: Der Live-Scanner hält den Stream 60 s offen, damit iOS nicht jedes Mal neu fragt.
+  - **PC-Ansicht ab 900 px** (CSS-Block «PC / grosser Bildschirm», nur `@media (min-width:900px)`): `.nav` wird Seitenleiste links (236 px) mit `.nav-logo` und `.nav-set` (Einstellungen; am Handy ausgeblendet, Selektoren `body .nav …` wegen Spezifität), `main`/`.top` rechts daneben, Inhalt max. 720 px mittig, Sheets als zentrierter Dialog (opacity/visibility statt translateY), Hover-Effekte. Am iPhone ändert sich nichts.
   - **Kein Aufblitzen beim Start:** `<div id="boot">` (schwarz, z-index 200) direkt nach `<body>` deckt ab dem ersten Bild ab; `splash()` entfernt es (`unboot()`), Sicherheits-Timeout 5 s.
 
 ## Funktionen (Stand 03.12.2026)
@@ -126,6 +127,5 @@
     - **Web-Config (öffentlich, kein Geheimnis):**
       `apiKey:"AIzaSyD_tfqvT5zW3mX_zHocMwYqHiOCWlHX3CQ", authDomain:"high-test-apps.firebaseapp.com", projectId:"high-test-apps", storageBucket:"high-test-apps.firebasestorage.app", messagingSenderId:"870487910359", appId:"1:870487910359:web:2bfc5a5ba1198377f48d92"`
     - **Von Anfang an für mehrere Apps planen:** gleicher Login + gleiches Firebase-Projekt für eine «Kette» eigener Apps. Erste Idee: **Finanz-App**, die Ausgaben aus TestTrack (z.B. Nachfüllen/Kauf im Lager) automatisch übernimmt. Datenmodell daher app-übergreifend denken (z.B. `users/{uid}/testtrack/...`, `users/{uid}/finance/...`, gemeinsame Ereignisse wie Ausgaben).
-- Desktop-Layout (Seitenleiste ab 900 px) als ältere, unveröffentlichte Skizze.
 - Echte App im App Store: braucht einen Mac und 99 USD pro Jahr. Darum bleibt es vorerst eine PWA.
 - Push-Benachrichtigungen bei geschlossener App gehen ohne Server nicht. Warnungen erscheinen in der App.
