@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v87**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v88**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -120,7 +120,7 @@
 - **KI-Erkennung:** Einstellungen → KI-Erkennung. Der Schlüssel bleibt auf dem Gerät.
   - Google Gemini: gratis, Schlüssel beginnt mit `AQ.` oder `AIza`, wird im Header `x-goog-api-key` gesendet.
   - Claude: `sk-ant-`, mit Header `anthropic-dangerous-direct-browser-access`.
-  - `aiCall(key, media, prompt, maxTok)` versucht bei 5xx oder Überlastung automatisch weitere Modelle. Julian nutzt **Gemini** (Gratis-Zugang, ab und zu überlastet).
+  - `aiCall(key, media, prompt, maxTok)` versucht bei 5xx oder Überlastung automatisch weitere Modelle. **Gemini-Modelle dynamisch** (v88): `gemModels(key)` fragt `GET /v1beta/models` ab (24 h gemerkt in `localStorage['testtrack-ai-models']`), nimmt Flash-Modelle (ohne image/tts/live …; erst stabil, dann lite, neueste Version zuerst), danach Fallback `GEM_FALLBACK` (3.x). Grund: Neue Schlüssel (Dez. 2026) dürfen Gemini 2.5 nicht mehr nutzen, 2.0 ist abgeschaltet. 403/400 mit «model/not available» und 429 mit «limit: 0» → nächstes Modell. Julian nutzt **Gemini** (Gratis-Zugang, ab und zu überlastet). Der KI-Schlüssel ist pro Gerät (am PC separat eingetragen).
 
 ## Testen (in der Cloud-Sandbox)
 - Server starten: `cd <repo> && python3 -m http.server 8771`. App öffnen mit `http://localhost:8771/index.html?demo` (lädt Demo-Daten).
