@@ -16,7 +16,8 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v88**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v89**.
+   **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v1**) – nur hochzählen, wenn `finanz/` geändert wurde.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -29,6 +30,7 @@
 - `manifest.webmanifest`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` (Julians «TREN»-Hand-Icon, Links mit `?v=2`), `splash.jpg` (Handy, Kontaktpunkt 0.598/0.487), `splash-pc.jpg` (1672×941, ab 900 px und Querformat, Kontaktpunkt 0.533/0.516; Wahl über `PCV` in `splash()`).
 - `pdfjs.js` + `pdfjs-worker.js`: pdf.js (legacy). Fallback: jsDelivr, im Cache `testtrack-pdf` für offline.
 - `tools/smoke.py`: schneller Browser-Test (siehe unten).
+- `finanz/`: die Finanz-App **CashTrack** (siehe eigener Abschnitt). `tools/fin_sync_test.py` = Sync-Test dafür.
 - `tools/push/` (`send.mjs`, `logic.mjs`, `test_logic.mjs`, `package.json`) + `.github/workflows/push.yml`: Push-Sender, läuft alle 5 Min. (GitHub-Cron, oft verspätet). Secret (Julian setzt es im GitHub-Web, Claude hat keinen Zugriff auf Actions-Secrets): nur `FIREBASE_SA` (Service-Account-JSON). VAPID-Schlüssel erzeugt der Sender selbst in `server/vapid` (für Apps per Regeln nicht lesbar) und legt den öffentlichen Teil in `users/{uid}/push/vapid` für jedes Konto ab. Ohne Secret beendet sich der Lauf ohne Fehler. Lokal testen: `node tools/push/test_logic.mjs`.
 
 ## Architektur (index.html)
@@ -122,6 +124,18 @@
   - Claude: `sk-ant-`, mit Header `anthropic-dangerous-direct-browser-access`.
   - `aiCall(key, media, prompt, maxTok)` versucht bei 5xx oder Überlastung automatisch weitere Modelle. **Gemini-Modelle dynamisch** (v88): `gemModels(key)` fragt `GET /v1beta/models` ab (24 h gemerkt in `localStorage['testtrack-ai-models']`), nimmt Flash-Modelle (ohne image/tts/live …; erst stabil, dann lite, neueste Version zuerst), danach Fallback `GEM_FALLBACK` (3.x). Grund: Neue Schlüssel (Dez. 2026) dürfen Gemini 2.5 nicht mehr nutzen, 2.0 ist abgeschaltet. 403/400 mit «model/not available» und 429 mit «limit: 0» → nächstes Modell. Julian nutzt **Gemini** (Gratis-Zugang, ab und zu überlastet). Der KI-Schlüssel ist pro Gerät (am PC separat eingetragen).
 
+## CashTrack – Finanz-App (seit 04.12.2026, `finanz/`)
+- Live: **https://tom1-maxy.github.io/TestTrack/finanz/**. Eigene PWA (eigenes `manifest`, `sw.js` mit Scope `finanz/`, Icons «CHF»-Münze). Gleicher Stil: der **ganze TestTrack-CSS-Block wurde 1:1 kopiert**, danach eigener Block «CashTrack». Wird TestTrack-CSS geändert, ändert sich CashTrack nicht automatisch.
+- Aufbau wie TestTrack: eine Datei `finanz/index.html`, Daten `localStorage['finanz-v1']` → Objekt `F` (`migrate`, `save` → `render`), Aktionen `A` mit `data-act`, `openSheet`/`closeSheet`, `toast`, `go('home'|'tx'|'budget'|'subs'|'settings')`.
+- `F = {tx:[{id,ds,amt,type:'out'|'in',cat,note,src?:'tt'|'sub',ref?,edited?,t?}], subs:[{id,name,amt,type,cat,every:'m'|'y'|'w',start,end?,upto}], budget:{total?,cats:{cat:CHF}}, tt:{on,from,map,last}, ttNew, welcomed, lastBackup}`. Beträge immer positiv, Richtung über `type`. Kategorien fest in `CATS` (`OUT`/`IN`).
+- **Fixkosten:** `subsRun()` (bei jedem `render`) trägt fällige Zahlungen als Buchung ein (`id='s_'+subId+'_'+ds`), `upto` = bis wann erledigt. Neue Fixkosten zahlen erst ab dem 1. des laufenden Monats nach. `dueRest(m)` = noch fällig im Monat.
+- **Budget:** pro Kategorie + optional Gesamtbudget (`budTotal()`: sonst Summe der Kategorien). Farben wie TestTrack (orange ab 85 %, rot darüber). Karte «Budget überschritten» in der Übersicht.
+- **TestTrack → CashTrack:** TestTrack führt seit v89 `S.buys=[{id,ds,t,stockId,name,amt,n}]` (`buysSync()` in `save()`, Ausgangsstand `it.bc`/`it.bn` pro Artikel, in `migrate()` gesetzt; neue Artikel `bc:0`). Kosten-Erhöhung = Kauf, Senkung (Rückgängig) = letzte Käufe kürzen. CashTrack holt die Käufe mit `ttFetch()` aus `users/{uid}/tt/k_buys_*` (angemeldet) bzw. aus `localStorage['testtrack-v1']` (gleicher Browser) → `ttImport()`: Ausgabe «Gesundheit», `id='t_'+buyId`, ab `F.tt.from`; selbst gelöscht → `map[id]='x'` (kommt nicht wieder); selbst geändert → `edited`. Läuft beim Start, beim Zurückkehren (max. alle 15 s) und mit «Jetzt abgleichen».
+- **Konto & Sync:** gleicher Code wie TestTrack, aber `users/{uid}/fin/…` und `localStorage['finanz-sync']`. Im gleichen Browser (PC) verbindet CashTrack sich beim ersten Start automatisch mit dem TestTrack-Login (`F.autoTried`). **iPhone:** Home-Bildschirm-Apps haben je eigenen Speicher → in CashTrack einmal selbst anmelden. Abmelden löscht nur `finanz*`-Schlüssel (meldet Firebase aber auch für TestTrack im gleichen Browser ab).
+- **Demo/Präsentation:** `?demo` oder Einstellungen → Präsentations-Modus (`localStorage['finanz-pres']`) → `KEY='finanz-demo'`, Beispieldaten `sampleState()` (6 Monate, Lehrlingslohn, Abos, Budget, TestTrack-Käufe).
+- Test: `python3 tools/fin_sync_test.py` (Mock-Firebase, 3 Geräte). Für Screenshots `http://localhost:8771/finanz/index.html?demo`.
+- TestTrack hat in den Einstellungen die Zeile «CashTrack (Finanzen)» (Link `finanz/`). `sw.js` von TestTrack löscht beim Update nur noch `testtrack*`-Caches.
+
 ## Testen (in der Cloud-Sandbox)
 - Server starten: `cd <repo> && python3 -m http.server 8771`. App öffnen mit `http://localhost:8771/index.html?demo` (lädt Demo-Daten).
 - **Playwright (Python)** mit `executable_path='/usr/bin/google-chrome'`, Kontext mit `service_workers='block'`, Viewport 390×844.
@@ -134,7 +148,7 @@
 
 ## Offen (Stand 04.12.2026, 17 Uhr)
 - **Push-Cron prüfen:** Bis 16:50 lief `push.yml` nur per `workflow_dispatch`, noch nie per `schedule`. Julian hat die Cron-Zeile um 16:30 selbst auf `'1-59/5 * * * *'` geändert (Commit «Update push.yml»), damit GitHub den Zeitplan seinem Konto zuordnet. Prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/workflows/push.yml/runs?per_page=5"`. Läuft weiterhin nichts per schedule: Alternative suchen (z.B. externer Cron, der `workflow_dispatch` auslöst). Manuell auslösen geht: `gh api -X POST repos/tom1-maxy/TestTrack/actions/workflows/push.yml/dispatches -f ref=main`.
-- **Nächstes Projekt: Finanz-App** (eigene PWA, gleiches Firebase-Projekt/Login, übernimmt Ausgaben aus TestTrack). Julian will damit als Nächstes starten.
+- **CashTrack** v1 live (04.12.2026). Ideen für danach: KI-Kassenzettel-Scan (Foto → Betrag/Kategorie, wie Mahlzeit-Foto), eigene Kategorien, Sparziele, Monats-PDF, Push «Budget fast aufgebraucht».
 
 ## Geplant / Ideen
 - **Login + Online-Sync mit Firebase** (gratis), damit iPhone und PC dieselben Daten haben.
