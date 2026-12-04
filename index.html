@@ -1308,12 +1308,12 @@ function burst(x,y,t0,main){let o='';const R=Math.random,
 const unboot=()=>{const b=document.getElementById('boot');if(b)b.remove()};
 function splash(done){
   if(S.splash===false||RM||/demo/.test(location.search)){unboot();done();return}
-  const sp=document.createElement('div');sp.id='splash';
-  sp.innerHTML=`<div class="sp-imgw"><img src="splash.jpg" alt=""></div><div class="sp-vig"></div><div class="sp-white" style="animation-delay:1s"></div><div class="sp-white w2" style="animation-delay:1.42s"></div><div class="sp-b"></div>
+  const PCV=innerWidth>=900&&innerWidth>innerHeight;const sp=document.createElement('div');sp.id='splash';
+  sp.innerHTML=`<div class="sp-imgw"><img src="${PCV?'splash-pc.jpg':'splash.jpg'}" alt=""></div><div class="sp-vig"></div><div class="sp-white" style="animation-delay:1s"></div><div class="sp-white w2" style="animation-delay:1.42s"></div><div class="sp-b"></div>
     <div class="sp-logo"><span>Test</span><b>Track</b></div>`;
   document.body.appendChild(sp);unboot();
-  const img=sp.querySelector('img'),place=()=>{const nw=img.naturalWidth||900,nh=img.naturalHeight||1600,vw=innerWidth,vh=innerHeight,s=Math.max(vw/nw,vh/nh);
-    const x=(vw-nw*s)/2+0.598*nw*s,y=(vh-nh*s)/2+0.487*nh*s;sp.style.setProperty('--x',x+'px');sp.style.setProperty('--y',y+'px');
+  const img=sp.querySelector('img'),place=()=>{const nw=img.naturalWidth||(PCV?1672:900),nh=img.naturalHeight||(PCV?941:1600),vw=innerWidth,vh=innerHeight,s=Math.max(vw/nw,vh/nh),px=PCV?.533:.598,py=PCV?.516:.487;
+    const x=(vw-nw*s)/2+px*nw*s,y=(vh-nh*s)/2+py*nh*s;sp.style.setProperty('--x',x+'px');sp.style.setProperty('--y',y+'px');
     sp.querySelector('.sp-b').innerHTML=`<svg class="sp-bolts" viewBox="0 0 ${vw} ${vh}">${burst(x,y,1.0,2)}${burst(x,y,1.42,1)}${burst(x,y,1.9,1)}</svg>`};
   img.complete?place():img.onload=place;
   let fin=false;const end=()=>{if(fin)return;fin=true;sp.classList.add('out');setTimeout(()=>{sp.remove()},700);done()};

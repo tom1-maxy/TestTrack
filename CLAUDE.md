@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v77**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v78**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -26,7 +26,7 @@
 - `sw.js`: network-first.
   - Fremde Adressen gehen direkt ins Netz (Ausnahme: Bilder).
   - Der Cache `testtrack-pdf` bleibt bei Updates erhalten.
-- `manifest.webmanifest`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` (Julians «TREN»-Hand-Icon, Links mit `?v=2`), `splash.jpg`.
+- `manifest.webmanifest`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` (Julians «TREN»-Hand-Icon, Links mit `?v=2`), `splash.jpg` (Handy, Kontaktpunkt 0.598/0.487), `splash-pc.jpg` (1672×941, ab 900 px und Querformat, Kontaktpunkt 0.533/0.516; Wahl über `PCV` in `splash()`).
 - `pdfjs.js` + `pdfjs-worker.js`: pdf.js (legacy). Fallback: jsDelivr, im Cache `testtrack-pdf` für offline.
 - `tools/smoke.py`: schneller Browser-Test (siehe unten).
 
