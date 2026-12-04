@@ -647,6 +647,8 @@ input::placeholder,textarea::placeholder{color:var(--l3)}
 .mp-l{font-size:16px;font-weight:500}.mp-s{font-size:12.5px;color:var(--l2);margin-top:1px}.mp-r b{font-family:var(--rd);font-size:18px;white-space:nowrap}
 .mp-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-top:12px;font-weight:600;font-size:15px}.mp-t b{font-family:var(--rd);font-size:30px}
 .wdays{display:flex;gap:6px;margin:-12px 0 22px}.wdays button{flex:1;border:0;border-radius:10px;padding:10px 0;background:var(--bg3);color:var(--l2);font:inherit;font-size:14px;cursor:pointer}.wdays button.on{background:var(--tint);color:var(--on-tint);font-weight:600}
+.acc-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;cursor:pointer}.acc-g>div{background:var(--bg2);border-radius:14px;padding:12px 14px}
+.acc-g span{display:block;font-size:13px;color:var(--l2);font-weight:600}.acc-g b{display:block;font-family:var(--rd);font-size:26px;margin-top:4px;letter-spacing:0}.acc-g b:after{content:' CHF';font-size:13px;color:var(--l2);font-family:var(--sf);font-weight:600}
 .src{display:inline-block;font-size:11px;font-weight:600;color:var(--tint);background:var(--tint15);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .bbar{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin-top:7px}
 .bbar i{display:block;height:100%;border-radius:3px;transition:width .9s cubic-bezier(.2,.85,.25,1)}
@@ -777,11 +779,14 @@ const CATS={
   shop:['Shopping','Shopping','bag','#f6c1e0'],
   abo:['Abos & Handy','Abos','phone','#64d2ff'],
   other:['Sonstiges','Sonstiges','more','#8e8e93'],
+  save:['Aufs Sparkonto','Sparen','coin','#86e3d6'],
+  fromsave:['Vom Sparkonto','Vom Sparen','coin','#ffd60a'],
   salary:['Lohn','Lohn','wallet','#30d158'],
   family:['Eltern & Familie','Familie','home','#f6c1e0'],
   gift:['Geschenk','Geschenk','gift','#ffd60a'],
   inother:['Andere Einnahme','Andere','coin','#86e3d6']};
-const OUT=['food','health','sport','transport','home','fun','shop','abo','other'],IN=['salary','family','gift','inother'];
+const OUT=['food','health','sport','transport','home','fun','shop','abo','other'],IN=['salary','family','gift','inother','fromsave'];
+const SAVE=['save','fromsave'];
 const cat=k=>CATS[k]||CATS.other;
 const catSq=k=>sq(cat(k)[2],cat(k)[3]);
 
@@ -849,7 +854,7 @@ function dueRest(m){const t=today(),end=m+'-'+pad(daysIn(+m.slice(0,4),+m.slice(
 
 /* ---------- Auswertungen ---------- */
 const txOf=m=>F.tx.filter(x=>x.ds.startsWith(m));
-function sums(m){const r={out:0,in:0,cat:{}};txOf(m).forEach(x=>{if(x.type==='in')r.in+=+x.amt;else{r.out+=+x.amt;r.cat[x.cat]=(r.cat[x.cat]||0)+(+x.amt)}});r.out=r2(r.out);r.in=r2(r.in);return r}
+function sums(m){const r={out:0,in:0,cat:{},save:0};txOf(m).forEach(x=>{if(x.cat==='save'){r.save+=+x.amt;return}if(x.cat==='fromsave'){r.save-=+x.amt;return}if(x.type==='in')r.in+=+x.amt;else{r.out+=+x.amt;r.cat[x.cat]=(r.cat[x.cat]||0)+(+x.amt)}});r.out=r2(r.out);r.in=r2(r.in);return r}
 const budCats=()=>{const B=Object.assign({},F.budget.cats||{});if(!(B.health>0)&&F.tt&&F.tt.on&&F.ttSum&&F.ttSum.monthly>0)B.health=r2(F.ttSum.monthly);return B};
 const healthAuto=()=>!((F.budget.cats||{}).health>0)&&F.tt&&F.tt.on&&F.ttSum&&F.ttSum.monthly>0;
 /* Gesamtbudget: selbst gesetzt, sonst Summe der eigenen Budgets (+ Gesundheit aus TestTrack, aber nur wenn es eigene gibt) */
@@ -858,17 +863,28 @@ const pctCol=p=>p>1?'var(--red)':p>=.85?'var(--orange)':'var(--tint)';
 const avgCat=(c,n=3)=>{let s=0;for(let k=1;k<=n;k++)s+=sums(addM(curMonth(),-k)).cat[c]||0;return r2(s/n)};
 function overBudget(m){const S=sums(m),o=[];Object.entries(budCats()).forEach(([c,b])=>{if(b>0&&(S.cat[c]||0)>b)o.push({c,over:r2((S.cat[c]||0)-b)})});return o}
 
+/* ---------- Konten: Stand einmal eingeben, danach rechnet jede Buchung mit ---------- */
+const accAfter=(a,x)=>a&&(x.ds>a.ds||(x.ds===a.ds&&(x.t||0)>(a.t||0)));
+function balances(){const A=F.acc||{},t=today(),p=A.priv,s=A.spar;let pv=p?+p.v:null,sv=s?+s.v:null;
+  F.tx.forEach(x=>{if(x.ds>t)return;const sg=x.type==='in'?1:-1;if(p&&accAfter(p,x))pv+=sg*x.amt;if(s&&accAfter(s,x)){if(x.cat==='save')sv+=+x.amt;if(x.cat==='fromsave')sv-=+x.amt}});
+  return{priv:pv===null?null:r2(pv),spar:sv===null?null:r2(sv)}}
+function accSheet(){const B=balances();openSheet('Kontostand',`<p>Gib einmal ein, was <b>heute</b> auf deinen Konten ist (siehst du im E-Banking). Ab dann rechnet CashTrack mit jeder Buchung selbst weiter – du musst nichts verbinden.</p>
+  <label>Privatkonto (Lohnkonto)<input id="ac-priv" inputmode="decimal" placeholder="z.B. 1200" value="${B.priv!==null?B.priv.toFixed(2):''}" autocomplete="off"></label>
+  <label>Sparkonto<input id="ac-spar" inputmode="decimal" placeholder="z.B. 5000" value="${B.spar!==null?B.spar.toFixed(2):''}" autocomplete="off"></label>
+  <p>Geld aufs Sparkonto: Ausgabe mit Kategorie «Sparen» (oder in der Planung jeden Monat automatisch). Vom Sparkonto holen: Einnahme «Vom Sparen».</p>
+  <div class="sheet-actions"><button class="btn primary" data-act="acc-save">Sichern</button></div>`)}
+
 /* ---------- Dein Monat: gebucht + noch kommende Zahlungen, Budgets als Mindestplan ---------- */
 const ALLTAG=['food','fun','shop'];
 function monthPlan(m){const t=today(),end=m+'-'+pad(daysIn(+m.slice(0,4),+m.slice(5)-1)),items=txOf(m).map(x=>({...x,done:true}));
   if(end>t)F.subs.forEach(s=>{subDates(s,t>=m+'-01'?t:addDays(m+'-01',-1),end).forEach(ds=>items.push({ds,amt:+s.amt,type:s.type,cat:s.cat,note:s.name,src:'sub',done:false}));
     if(s.l13&&m.slice(5)==='12'){const ds=m+'-'+s.start.slice(8);if(ds>t&&ds>=s.start&&!(s.end&&ds>s.end))items.push({ds,amt:+s.amt,type:'in',cat:s.cat,src:'sub',done:false})}});
-  const r={in:0,inDone:0,inNext:null,g:{fix:[0,0],health:[0,0],alltag:[0,0],other:[0,0]}},byCat={};
-  items.forEach(x=>{if(x.type==='in'){r.in+=+x.amt;if(x.done)r.inDone+=+x.amt;else if(!r.inNext||+x.amt>+r.inNext.amt)r.inNext=x;return}
+  const r={in:0,inDone:0,inNext:null,g:{fix:[0,0],health:[0,0],alltag:[0,0],other:[0,0],save:[0,0]}},byCat={};
+  items.forEach(x=>{if(x.cat==='fromsave')return;if(x.cat==='save'){r.g.save[0]+=+x.amt;if(x.done)r.g.save[1]+=+x.amt;return}if(x.type==='in'){r.in+=+x.amt;if(x.done)r.inDone+=+x.amt;else if(!r.inNext||+x.amt>+r.inNext.amt)r.inNext=x;return}
     const k=x.cat==='health'?'health':ALLTAG.includes(x.cat)?'alltag':x.src==='sub'?'fix':'other';byCat[k+'|'+x.cat]=(byCat[k+'|'+x.cat]||0)+(+x.amt);if(x.done)r.g[k][1]+=+x.amt});
   const B=budCats();Object.keys(B).forEach(c=>{if(!(B[c]>0))return;const k=c==='health'?'health':ALLTAG.includes(c)?'alltag':'other',key=k+'|'+c;if((byCat[key]||0)<B[c])byCat[key]=+B[c]});
   Object.keys(byCat).forEach(key=>{r.g[key.split('|')[0]][0]+=byCat[key]});
-  r.out=Object.values(r.g).reduce((a,v)=>a+v[0],0);r.spent=Object.values(r.g).reduce((a,v)=>a+v[1],0);r.left=r.in-r.out;return r}
+  const ex=['fix','health','alltag','other'];r.out=ex.reduce((a,k)=>a+r.g[k][0],0);r.spent=ex.reduce((a,k)=>a+r.g[k][1],0);r.left=r.in-r.out-r.g.save[0];return r}
 
 /* ---------- Animationen ---------- */
 const PREV={};const startOf=(key,v)=>{const st=key&&key in PREV?PREV[key]:0;if(key)PREV[key]=v;return st};
@@ -912,14 +928,17 @@ function renderHome(){const now=new Date(),m=curMonth(),S=sums(m),bt=budTotal(),
   ${!DEMO&&!F.subs.some(isLohn)&&!F.lohnX?`<button class="due-card tt-card" style="margin-bottom:10px" data-act="lohn-new">${ico('wallet')}<div class="f1"><b>Lohn eintragen</b><span>Brutto, Abzüge und Zahltag – danach kommt er jeden Monat automatisch.</span></div>${CHEV}</button>`:''}
   ${F.ttNew>0?`<button class="due-card tt-card" style="margin-bottom:10px" data-act="tt-seen">${ico('pill')}<div class="f1"><b>${F.ttNew===1?'1 Kauf':F.ttNew+' Käufe'} aus TestTrack übernommen</b><span>Automatisch als Ausgabe unter «Gesundheit» eingetragen.</span></div>${CHEV}</button>`:''}
   ${ov.length?`<button class="due-card ov" style="margin-bottom:10px" data-act="go" data-s="budget">${ico('alert')}<div class="f1"><b>Budget überschritten</b><span>${ov.map(o=>esc(cat(o.c)[1])+' (+'+money0(o.over)+')').join(', ')}</span></div>${CHEV}</button>`:''}
+  ${(()=>{const B=balances();if(B.priv===null&&B.spar===null)return`<button class="due-card tt-card" style="margin-bottom:10px" data-act="acc">${ico('wallet')}<div class="f1"><b>Kontostand eintragen</b><span>Privat- und Sparkonto – einmal eingeben, danach rechnet CashTrack mit.</span></div>${CHEV}</button>`;
+    return`<div class="acc-g tap" data-act="acc"><div><span>Privatkonto</span><b style="${B.priv<0?'color:var(--red)':''}">${B.priv===null?'–':(B.priv<0?'−':'')+money0(B.priv)}</b></div><div><span>Sparkonto</span><b style="color:var(--green)">${B.spar===null?'–':money0(B.spar)}</b></div></div>`})()}
   ${(()=>{const P=monthPlan(m),G=P.g,row=(k,l,ic,col,sub,act)=>`<div class="mp-r tap" data-act="${act}" ${act==='go'?'data-s="subs"':''}><span class="mp-i" style="background:${col}">${ico(ic)}</span><div class="f1"><div class="mp-l">${l}</div><div class="mp-s">${sub}</div></div><b>−${money0(G[k][0])}</b></div>`;
     return`<div class="konto-hero mp"><div class="kh-l">Dein Monat · ${mName(m)}</div>
     <div class="mp-r tap" data-act="go" data-s="subs"><span class="mp-i" style="background:var(--green)">${ico('wallet')}</span><div class="f1"><div class="mp-l">Einnahmen</div><div class="mp-s">${P.inNext?esc(P.inNext.note||'Lohn')+' kommt am '+short(P.inNext.ds):P.in?'alles erhalten':'noch nichts eingetragen – tippen'}</div></div><b style="color:var(--green)">+${money0(P.in)}</b></div>
-    ${row('fix','Fixkosten','repeat','#64d2ff','Abos, Handy, Wohnen …','go')}
+    ${G.fix[0]?row('fix','Fixkosten','repeat','#64d2ff','Abos, Handy, Wohnen …','go'):''}
     ${G.health[0]?row('health','Gesundheit','pill','var(--tint)',F.ttSum?'Supplements & Medizin aus TestTrack':'Supplements & Medizin','health'):''}
     ${row('alltag','Alltag','fork','#ff9f0a','Essen, Freizeit, Shopping'+(Object.keys(budCats()).some(c=>ALLTAG.includes(c))?' · nach Budget':''),'go-budget')}
     ${G.other[0]?row('other','Sonstiges','more','#8e8e93','bisher spontan ausgegeben','go-tx'):''}
-    <div class="mp-t"><span>Bleibt zum Sparen / Investieren</span><b style="color:${P.left<0?'var(--red)':'var(--l1)'}">${P.left<0?'−':''}${money0(P.left)}</b></div>
+    ${G.save[0]?row('save','Aufs Sparkonto','coin','#86e3d6','gespart '+money0(G.save[1])+(G.save[1]<G.save[0]?' · Rest folgt':''),'go'):''}
+    <div class="mp-t"><span>${G.save[0]?'Noch frei für Freizeit & Co.':'Noch frei – zum Sparen oder Ausgeben'}</span><b style="color:${P.left<0?'var(--red)':'var(--l1)'}">${P.left<0?'−':''}${money0(P.left)}</b></div>
     ${P.out>0?`<div class="bbar" style="margin-top:10px">${barI('hb',P.spent/P.out*100,pctCol(P.spent/P.out))}</div><div class="sf" style="padding:6px 0 0">Bisher ausgegeben: ${chf(P.spent)} von geplant ${chf(P.out)}</div>`:''}</div>`})()}
   <div class="qa2"><button class="btn primary" data-act="tx-new" data-v="out">${ico('minus')}Ausgabe</button><button class="btn ghost" data-act="tx-new" data-v="in">${ico('plus')}Einnahme</button></div>
   ${(()=>{const cs=Object.entries(S.cat).sort((a,b)=>b[1]-a[1]),B=budCats();if(!cs.length)return'';return`<div class="sh"><span>Wofür ausgegeben · ${mName(m)}</span><span class="dsum">${money(S.out)}</span></div>
@@ -1034,7 +1053,7 @@ function go(id){const sec=document.getElementById(id);if(!sec||!sec.classList.co
 
 /* ---------- Buchung erfassen ---------- */
 let txType='out',txCat='food';
-const catGrid=(type,sel)=>(type==='in'?IN:OUT).map(c=>`<button type="button" class="${c===sel?'on':''}" data-act="cat-pick" data-c="${c}">${catSq(c)}<span>${esc(cat(c)[1])}</span></button>`).join('');
+const catGrid=(type,sel)=>(type==='in'?IN:[...OUT,'save']).map(c=>`<button type="button" class="${c===sel?'on':''}" data-act="cat-pick" data-c="${c}">${catSq(c)}<span>${esc(cat(c)[1])}</span></button>`).join('');
 function txSheet(x,type){const ed=!!x;x=x||{type:type||'out',cat:type==='in'?'salary':lastCat('out'),ds:today(),amt:'',note:''};txType=x.type;txCat=x.cat;
   openSheet(ed?'Buchung':'Neue Buchung',`
   <div class="seg" id="tx-type" style="margin:0 0 6px">${[['out','Ausgabe'],['in','Einnahme']].map(([v,t])=>`<button class="${x.type===v?'on':''}" data-act="tx-type" data-v="${v}">${t}</button>`).join('')}</div>
@@ -1268,7 +1287,7 @@ const A={
     const id=b.dataset.id,x=F.tx.find(t=>t.id===id);
     if(x){if(x.src==='tt'&&(x.amt!==amt||x.ds!==ds))x.edited=true;Object.assign(x,{amt,ds,note,type:txType,cat:txCat})}
     else F.tx.push({id:uid(),ds,amt,type:txType,cat:txCat,note,t:Date.now()});
-    closeSheet();save();if(!x){const o=overBudget(ds.slice(0,7)).find(o=>o.c===txCat);toast(o&&txType==='out'?'Gesichert · Budget '+cat(txCat)[1]+' überschritten':(txType==='in'?'Einnahme':'Ausgabe')+' gesichert')}},
+    closeSheet();save();if(!x){const o=overBudget(ds.slice(0,7)).find(o=>o.c===txCat);toast(txCat==='save'?'Aufs Sparkonto gelegt':txCat==='fromsave'?'Vom Sparkonto geholt':o&&txType==='out'?'Gesichert · Budget '+cat(txCat)[1]+' überschritten':(txType==='in'?'Einnahme':'Ausgabe')+' gesichert')}},
   'tx-del':b=>{const i=F.tx.findIndex(t=>t.id===b.dataset.id);if(i<0)return;const x=F.tx[i];F.tx.splice(i,1);if(x.src==='tt'&&x.ref)F.tt.map[x.ref]='x';closeSheet();save();
     toast('Buchung gelöscht',()=>{F.tx.splice(i,0,x);if(x.src==='tt'&&x.ref)F.tt.map[x.ref]=1;save()})},
   'tx-m':b=>{txM=addM(txM,+b.dataset.v);if(txM>curMonth())txM=curMonth();renderTx();replay($('#tx'))},
@@ -1287,6 +1306,8 @@ const A={
   'sb-day':b=>b.classList.toggle('on'),
   'go-budget':()=>go('budget'),
   'go-tx':()=>{txM=curMonth();txF='out';go('tx')},
+  acc:()=>accSheet(),
+  'acc-save':()=>{const t=today(),T=Date.now(),g=id=>{const v=$(id).value.trim();return v===''?null:{v:r2(num(v)),ds:t,t:T}};F.acc={priv:g('#ac-priv'),spar:g('#ac-spar')};closeSheet();save();toast('Kontostand gesichert')},
   'lohn-new':()=>lohnSheet(null),
   'inc-new':()=>{const d=new Date(),mo=iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+((7-wd(d))%7)));subSheet(null,{type:'in',cat:'family',every:'w',start:mo,name:'Essensgeld'})},
   'ded-add':()=>{$('#lo-ded').insertAdjacentHTML('beforeend',dedRow({n:'',v:'',u:'%'}));$('#lo-ded .ded-r:last-child .dd-n').focus()},
