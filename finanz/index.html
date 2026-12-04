@@ -826,7 +826,7 @@ function subDates(s,from,to){const out=[];if(!s.start)return out;const end=s.end
   else{const step=s.every==='y'?12:1,day=st.getDate();for(let k=0;k<2400;k+=step){const dd=new Date(st.getFullYear(),st.getMonth()+k,1),x=iso(new Date(dd.getFullYear(),dd.getMonth(),Math.min(day,daysIn(dd.getFullYear(),dd.getMonth()))));if(x>end)break;if(x>from)out.push(x)}}
   return out}
 const nextDate=s=>subDates(s,today(),addDays(today(),400))[0];
-const perMonth=s=>(s.every==='y'?s.amt/12:s.every==='w'?s.amt*52/12:s.every==='d'?s.amt*365/12:s.every==='wd'?s.amt*((s.days&&s.days.length)||5)*52/12:+s.amt)*(s.l13?13/12:1);
+const perMonth=s=>(s.every==='y'?s.amt/12:s.every==='w'?s.amt*52/12:s.every==='d'?s.amt*365/12:s.every==='wd'?s.amt*((s.days&&s.days.length)||5)*52/12:+s.amt);
 const daysTxt=D=>{D=[...(D||[0,1,2,3,4])].sort();const g=[];D.forEach(d=>{const l=g[g.length-1];if(l&&l[1]===d-1)l[1]=d;else g.push([d,d])});return g.map(([a,b])=>a===b?DS[a]:b===a+1?DS[a]+', '+DS[b]:DS[a]+'–'+DS[b]).join(', ')};
 const isLohn=s=>s.type==='in'&&s.cat==='salary';
 /* Abzüge Schweiz (Vorschlag, mit Lohnabrechnung vergleichen): AHV/IV/EO 5.3 %, ALV 1.1 %, NBU je nach Betrieb */
@@ -970,17 +970,19 @@ function renderSubs(){const ins=F.subs.filter(s=>s.type==='in'),outs=F.subs.filt
     <div class="rs">${live(s)?whenTxt(s):'beendet'}${isLohn(s)&&s.l13?' · mit 13. Lohn':''}</div></div><div style="text-align:right"><div class="amt ${inc?'in':''}">${inc?'+':'−'}${money(s.amt)}</div><div class="rs" style="font-size:12px;margin:0">${perTxt(s)}</div></div></div></div>`};
   const srt=L=>[...L].sort((a,b)=>isLohn(b)-isLohn(a)||perMonth(b)-perMonth(a));
   const line=(l,v,c,b)=>`<div class="pl-r${b?' pl-b':''}"><span>${l}</span><b style="${c?'color:'+c:''}">${v}</b></div>`;
+  const l13=ins.filter(s=>isLohn(s)&&s.l13&&!(s.end&&s.end<today())).reduce((a,s)=>a+(+s.amt),0);
   $('#subs').innerHTML=`${pageHead('Planung',phBtn('plan-add','Hinzufügen'))}
-  <div class="konto-hero" style="margin-top:10px"><div class="kh-l">So sieht ein normaler Monat aus</div>
+  <div class="konto-hero" style="margin-top:10px"><div class="kh-l">Plan für einen normalen Monat – kein Kontostand</div>
     ${line('Einnahmen',(pin?'+':'')+money(pin),'var(--green)')}
     ${line('Regelmässige Ausgaben','−'+money(pout))}
     ${line('Frei pro Monat',(free<0?'−':'')+money(free),free<0?'var(--red)':'var(--l1)',1)}
+    ${l13?`<div class="sf" style="padding:8px 0 0">Im Dezember zusätzlich: 13. Monatslohn <b style="color:var(--green)">+${money(l13)}</b></div>`:''}
     ${bt>0?`<div class="sf" style="padding:8px 0 0">Davon fürs Budget eingeplant: ${chf(bt)} · zum Sparen bleiben ca. <b style="color:${free-bt<0?'var(--red)':'var(--green)'}">${chf(free-bt)}</b></div>`:''}</div>
   <div class="sh"><span>Einnahmen</span><span class="dsum">+${money(pin)} / Monat</span></div>
   <div class="list">${srt(ins).map(row).join('')}<div class="row tap add" data-act="plan-add" data-v="in"><div class="plus">${ico('plus')}</div><div class="rc"><span class="rt f1">Einnahme hinzufügen</span></div></div></div>
   <div class="sh"><span>Regelmässige Ausgaben</span><span class="dsum">−${money(pout)} / Monat</span></div>
   <div class="list">${srt(outs).map(row).join('')}${ttm?`<div class="row tap" data-act="health">${catSq('health')}<div class="rc"><div class="f1" style="min-width:0"><div class="rt">Supplements & Medizin</div><div class="rs">berechnet aus TestTrack</div></div><div style="text-align:right"><div class="amt">−${money(ttm)}</div><div class="rs" style="font-size:12px;margin:0">/ Monat</div></div></div></div>`:''}<div class="row tap add" data-act="plan-add" data-v="out"><div class="plus">${ico('plus')}</div><div class="rc"><span class="rt f1">Ausgabe hinzufügen</span></div></div></div>
-  <div class="sf">Alles hier wird am jeweiligen Tag automatisch gebucht – du musst nichts mehr eintragen. Wöchentliche und jährliche Beträge sind oben auf einen Monat umgerechnet.</div>`}
+  <div class="sf">Gebucht wird erst am jeweiligen Tag – dann erscheint es unter Buchungen und in der Übersicht. Wöchentliche, tägliche und jährliche Beträge sind oben auf einen Monat umgerechnet (z.B. 50 pro Woche ≈ 217 pro Monat).</div>`}
 
 function renderSettings(){const st=syncSt();
   $('#settings').innerHTML=`${pageHead('Einstellungen','',true)}
