@@ -2856,8 +2856,8 @@ async function shareFile(bytes,name,type){
 
 /* ---------- Push-Mitteilungen (Web-Push über GitHub Action, siehe tools/push) ----------
    Die App berechnet die Mitteilungen der nächsten 14 Tage und legt sie in users/{uid}/push/plan ab.
-   Jedes Gerät meldet sich mit users/{uid}/push/sub_{dev} an. Die Action schickt fällige Einträge. */
-const PUSH_PUB='BH7MeZXOvr3CKw3OT_fonOh_5E35hzzrwhz8r_xL1OmVTjFFh2hY5GiNhOHKIv2_gHInXlnf0F53ez76bZTS-Hw',PUSH_KEY='testtrack-push';
+   Jedes Gerät meldet sich mit users/{uid}/push/sub_{dev} an (öffentlicher Schlüssel aus users/{uid}/push/vapid, legt die Action an). Die Action schickt fällige Einträge. */
+const PUSH_KEY='testtrack-push';
 const pushSt=()=>{try{return JSON.parse(localStorage.getItem(PUSH_KEY)||'{}')}catch(e){return{}}},pushSave=o=>{try{localStorage.setItem(PUSH_KEY,JSON.stringify(o))}catch(e){}};
 const pushCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const isStandalone=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
@@ -2894,8 +2894,10 @@ async function pushEnable(){const st=syncSt();
   if(!pushCan()){alert('Dieser Browser unterstützt keine Mitteilungen.'+(isIOS()?' Bitte iOS auf 16.4 oder neuer aktualisieren.':''));return}
   let perm=Notification.permission;if(perm!=='granted')perm=await Notification.requestPermission();
   if(perm!=='granted'){alert('Mitteilungen sind nicht erlaubt.\n\niPhone: Einstellungen → Mitteilungen → TestTrack → «Mitteilungen erlauben».');return}
-  try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(PUSH_PUB)});
-    await fbLoad();const u=FB.auth.currentUser||await fbUser();if(!u)throw new Error('login');const ps=pushSt(),dev=ps.dev||uid();
+  try{await fbLoad();const u=FB.auth.currentUser||await fbUser();if(!u)throw new Error('login');const vd=await FB.fs.getDoc(pushRef(u.uid,'vapid')),pub=vd.exists()&&(vd.data()||{}).pub;
+    if(!pub){alert('Die Mitteilungen werden für dein Konto gerade eingerichtet.\n\nVersuch es in etwa 15 Minuten nochmals.');return}
+    const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,rj)=>setTimeout(()=>rj(new Error('sw')),10000))]);let sub=await reg.pushManager.getSubscription();if(sub&&sub.options&&sub.options.applicationServerKey&&btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')!==pub){await sub.unsubscribe();sub=null}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(pub)});const ps=pushSt(),dev=ps.dev||uid();
     const b=FB.fs.writeBatch(FB.db);b.set(pushRef(u.uid,'sub_'+dev),{sub:JSON.parse(JSON.stringify(sub)),ua:navigator.userAgent.slice(0,120),t:Date.now()});await b.commit();
     pushSave({on:true,dev});S.notif=Object.assign(N(),{push:true},S.notif&&S.notif.pushInit?{}:{train:true,pushInit:1});save();await pushUpload(true);
     try{reg.showNotification('TestTrack',{body:'Mitteilungen sind eingeschaltet ✓',icon:'icon-192.png',tag:'tt-test'})}catch(e){}

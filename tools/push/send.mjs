@@ -1,17 +1,24 @@
 // Schickt fällige TestTrack-Mitteilungen. Läuft alle 5 Min. per GitHub Action (.github/workflows/push.yml).
-// Secrets: FIREBASE_SA (Service-Account-JSON aus Firebase), VAPID_PRIVATE (privater Schlüssel zu PUSH_PUB in index.html).
+// Secret: FIREBASE_SA (Service-Account-JSON aus Firebase). Die VAPID-Schlüssel erzeugt der Sender selbst (server/vapid, für Apps nicht lesbar)
+// und legt den öffentlichen Teil jedem Konto in users/{uid}/push/vapid ab.
 import { dueFor } from './logic.mjs';
-const PUB = 'BH7MeZXOvr3CKw3OT_fonOh_5E35hzzrwhz8r_xL1OmVTjFFh2hY5GiNhOHKIv2_gHInXlnf0F53ez76bZTS-Hw';
-if (!process.env.FIREBASE_SA || !process.env.VAPID_PRIVATE) { console.log('Secrets fehlen noch – nichts zu tun.'); process.exit(0); }
+if (!process.env.FIREBASE_SA) { console.log('Secrets fehlen noch – nichts zu tun.'); process.exit(0); }
 const { default: admin } = await import('firebase-admin');
 const { default: webpush } = await import('web-push');
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SA)) });
 const db = admin.firestore();
-webpush.setVapidDetails('https://tom1-maxy.github.io/TestTrack/', PUB, process.env.VAPID_PRIVATE.trim());
+const vref = db.doc('server/vapid');
+let v = (await vref.get()).data();
+if (!v || !v.pub || !v.priv) { const k = webpush.generateVAPIDKeys(); v = { pub: k.publicKey, priv: k.privateKey, t: Date.now() }; await vref.set(v); console.log('Neue VAPID-Schlüssel erzeugt'); }
+webpush.setVapidDetails('https://tom1-maxy.github.io/TestTrack/', v.pub, v.priv);
 const now = Date.now();
 const snap = await db.collectionGroup('push').get();
 const users = {};
 snap.forEach(d => { const p = d.ref.parent.path; (users[p] = users[p] || []).push({ id: d.id, data: d.data(), ref: d.ref }); });
+// jedem Konto den öffentlichen Schlüssel bereitlegen (damit sich Geräte anmelden können)
+const have = new Set(Object.entries(users).filter(([, ds]) => ds.some(d => d.id === 'vapid' && d.data.pub === v.pub)).map(([p]) => p));
+let pageToken;
+do { const r = await admin.auth().listUsers(1000, pageToken); for (const u of r.users) { const p = 'users/' + u.uid + '/push'; if (!have.has(p)) await db.doc(p + '/vapid').set({ pub: v.pub }); } pageToken = r.pageToken; } while (pageToken);
 let total = 0;
 for (const [path, docs] of Object.entries(users)) {
   const { due, subs, sent } = dueFor(docs, now);

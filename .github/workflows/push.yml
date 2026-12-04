@@ -26,4 +26,3 @@ jobs:
         run: node tools/push/send.mjs
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
-          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
