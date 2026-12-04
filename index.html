@@ -1439,9 +1439,10 @@ function burst(x,y,t0,main){let o='';const R=Math.random,
   return o}
 const unboot=()=>{const b=document.getElementById('boot');if(b)b.remove()};
 function splash(done){
-  /* Überspringen nur, wenn iOS die App im gleichen Durchgang neu lädt (Session-Merker) oder sie vor <60 s noch offen war */
-  let la=0,ss=null;try{la=+localStorage.getItem('testtrack-active')||0;ss=sessionStorage.getItem('testtrack-sess');sessionStorage.setItem('testtrack-sess','1')}catch(e){}
-  if(S.splash===false||RM||/demo/.test(location.search)||(!PRES&&(ss||Date.now()-la<60000))){unboot();done();return}
+  /* Überspringen nur, wenn die App vor weniger als 10 s noch offen war (iOS lädt nach kurzem Sperren teils neu).
+     Kein sessionStorage-Merker mehr: In der Home-Bildschirm-App behält iOS ihn auch nach «App ganz schliessen» → Splash kam nie mehr (v95). */
+  let la=0;try{la=+localStorage.getItem('testtrack-active')||0}catch(e){}
+  if(S.splash===false||RM||/demo/.test(location.search)||(!PRES&&Date.now()-la<10000)){unboot();done();return}
   const PCV=innerWidth>=900&&innerWidth>innerHeight;const sp=document.createElement('div');sp.id='splash';
   sp.innerHTML=`<div class="sp-imgw"><img src="${PCV?'splash-pc.jpg':'splash.jpg'}" alt=""></div><div class="sp-vig"></div><div class="sp-white" style="animation-delay:1s"></div><div class="sp-white w2" style="animation-delay:1.42s"></div><div class="sp-b"></div>
     <div class="sp-logo"><span>Test</span><b>Track</b></div>`;
