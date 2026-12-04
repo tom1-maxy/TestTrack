@@ -461,6 +461,7 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 #onb h1{font-size:34px;line-height:1.15}#onb h1 span{color:var(--tint)}
 .onb-sub{color:var(--l2);font-size:16px;margin:10px 0 24px}
 body.onb-open .sheet-bg{z-index:96}body.onb-open .sheet{z-index:97}
+.btn.plain{background:transparent;color:var(--l2)}
 .onb-note{text-align:center;color:var(--l3);font-size:12px;margin-top:14px}
 .onb-open{overflow:hidden}
 #onb .fgroup{background:var(--bg2)}
@@ -876,7 +877,7 @@ async function syncLink(user,choice){const old=syncSt(),st={uid:user.uid,email:u
   choice=choice||(rk.length?'cloud':'device');
   try{localStorage.setItem(KEY+'-vor-sync',JSON.stringify(S))}catch(e){}
   if(choice==='cloud'){syncSave(st);await syncPull(true,true)}else{rk.forEach(k=>st.h[k]='x');syncSave(st);syncBusy=false;await syncPush()}
-  const o=$('#onb');if(o&&S.profile&&S.profile.onboarded){o.classList.add('out');document.body.classList.remove('onb-open');setTimeout(()=>o.remove(),600)}
+  const o=$('#onb');if(o&&S.profile&&S.profile.onboarded){o.classList.add('out');document.body.classList.remove('onb-open');setTimeout(()=>o.remove(),600)}else if(o)onbStep2();
   closeSheet();render();const e=syncSt().err;toast(e?e:choice==='cloud'?'Angemeldet – Daten aus dem Konto geladen':'Angemeldet – Daten werden online gesichert')}
 function syncChooseSheet(){openSheet('Welche Daten?',`<p>In deinem Konto sind schon Daten – und auf diesem Gerät auch. Was soll gelten?</p>
   <div class="list"><div class="row tap" data-act="sync-pick" data-v="cloud">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Daten aus dem Konto laden</div><div class="rs">Ersetzt die Daten auf diesem Gerät</div></div>${CHEV}</div></div>
@@ -1270,15 +1271,20 @@ function sampleHistory(st){
 }
 function showOnboarding(fresh){
   const o=document.createElement('div');o.id='onb';
-  o.innerHTML=`<div class="onb-in"><div class="onb-logo">${ico('pill')}</div><h1>Willkommen bei<br><span>TestTrack</span></h1>
-    <p class="onb-sub">Training, Ernährung, Supplements und Fortschritt – alles beisammen. Richte kurz dein Profil ein.</p>
+  o.innerHTML=`<div class="onb-in" id="onb1"><div class="onb-logo">${ico('pill')}</div><h1>Willkommen bei<br><span>TestTrack</span></h1>
+    <p class="onb-sub">Training, Ernährung, Supplements und Fortschritt – alles beisammen.</p>
+    ${DEMO?'':`<button class="btn primary full" data-act="sync-open">Anmelden</button>
+    <button class="btn ghost full" style="margin-top:10px" data-act="sync-open">Konto erstellen</button>`}
+    <button class="btn ${DEMO?'primary':'plain'} full" style="margin-top:10px" data-act="onb-step">Ohne Konto starten</button>
+    <p class="onb-note">Mit Konto sind deine Daten auf iPhone und PC gleich. Ohne Konto bleiben sie nur auf diesem Gerät.</p></div>
+    <div class="onb-in" id="onb2" hidden><div class="onb-logo">${ico('user')}</div><h1>Dein <span>Profil</span></h1>
+    <p class="onb-sub">Richte kurz dein Profil ein. Alles andere trägst du danach selber ein.</p>
     <div class="fgroup"><label>Grösse<input id="o-h" inputmode="decimal" placeholder="cm"></label><label>Gewicht<input id="o-w" inputmode="decimal" placeholder="kg"></label><label>Geburtsdatum<input type="date" id="o-b" value="2005-01-01"></label></div>
-    <button class="btn primary full" data-act="o-go">Los geht's</button>
-    ${DEMO?'':`<button class="btn ghost full" style="margin-top:10px" data-act="sync-open">Schon ein Konto? Anmelden</button>`}
-    <label class="onb-imp">${ico('download')}Ich habe eine Sicherung – Daten laden<input type="file" accept=".json,application/json" id="f-import" class="vh"></label>
-    <p class="onb-note">Ohne Konto bleiben deine Daten nur auf diesem Gerät.</p></div>`;
+    <button class="btn primary full" style="margin-top:18px" data-act="o-go">Los geht's</button>
+    <label class="onb-imp">${ico('download')}Ich habe eine Sicherung – Daten laden<input type="file" accept=".json,application/json" id="f-import" class="vh"></label></div>`;
   document.body.appendChild(o);document.body.classList.add('onb-open');
 }
+function onbStep2(){const a=$('#onb1'),b=$('#onb2');if(!a||!b)return;a.hidden=true;b.hidden=false}
 function finishOnboarding(){
   const h=num($('#o-h').value),w=num($('#o-w').value),b=$('#o-b').value,a=ageOf(b);
   if(h<100||h>250){alert('Bitte gib deine Grösse in cm ein (z.B. 180).');return}
@@ -3352,6 +3358,7 @@ const A={
   'profile-save':()=>{const h=num($('#pr-h').value),b=$('#pr-b').value;if(h<100||h>250||!b){alert('Bitte Grösse (cm) und Geburtsdatum prüfen.');return}S.profile.height=Math.round(h);S.profile.birth=b;closeSheet();save();setTimeout(()=>A.progress(),380)},
   'o-mode':b=>{$('#o-mode').dataset.v=b.dataset.v;$$('#o-mode button').forEach(x=>x.classList.toggle('on',x===b))},
   'o-go':finishOnboarding,
+  'onb-step':()=>onbStep2(),
   'splash-toggle':()=>{S.splash=S.splash===false;save()},
   'sync-open':()=>syncSheet(),
   'sync-login':()=>syncAuth('login'),
