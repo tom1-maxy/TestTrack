@@ -244,7 +244,7 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
   .row.tap,.sc,.btn,.at,.vc,.chipsel button,.scale button{cursor:pointer}
   .row.tap:hover{background:rgba(255,255,255,.04)}
   .btn:hover{filter:brightness(1.08)}
-  #mc,#onb{left:236px}
+  #mc{left:236px}#onb{left:0;z-index:95}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Konto */
@@ -790,7 +790,9 @@ const stockById=id=>S.stock.find(x=>x.id===id);
 const DEMO=/demo/.test(location.search);
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const FRESH=!S||S.v!==1;
-if(FRESH)S=defaults();
+if(FRESH)S=DEMO?defaults():emptyState();
+/* nie eingerichtet (kein Onboarding fertig) → leer statt Beispieldaten */
+else if(!DEMO&&!(S.profile&&S.profile.onboarded))S=emptyState();
 function migrate(){
 /* alte Einnahme-Pläne (eine Uhrzeit, nur Wochentage) ins neue Format übernehmen */
 S.schedule.forEach(x=>{if(!x.times){x.times=[x.time||'08:00'];x.repeat='weekly';x.every=2;x.start=null;x.end=null;
@@ -1271,11 +1273,10 @@ function showOnboarding(fresh){
   o.innerHTML=`<div class="onb-in"><div class="onb-logo">${ico('pill')}</div><h1>Willkommen bei<br><span>TestTrack</span></h1>
     <p class="onb-sub">Training, Ernährung, Supplements und Fortschritt – alles beisammen. Richte kurz dein Profil ein.</p>
     <div class="fgroup"><label>Grösse<input id="o-h" inputmode="decimal" placeholder="cm"></label><label>Gewicht<input id="o-w" inputmode="decimal" placeholder="kg"></label><label>Geburtsdatum<input type="date" id="o-b" value="2005-01-01"></label></div>
-    ${fresh?`<div class="seg" id="o-mode" data-v="empty" style="margin-top:18px"><button class="on" data-act="o-mode" data-v="empty">Leer starten</button><button data-act="o-mode" data-v="demo">Mit Beispieldaten</button></div>`:''}
     <button class="btn primary full" data-act="o-go">Los geht's</button>
     ${DEMO?'':`<button class="btn ghost full" style="margin-top:10px" data-act="sync-open">Schon ein Konto? Anmelden</button>`}
     <label class="onb-imp">${ico('download')}Ich habe eine Sicherung – Daten laden<input type="file" accept=".json,application/json" id="f-import" class="vh"></label>
-    <p class="onb-note">Deine Daten bleiben ausschliesslich auf diesem iPhone.</p></div>`;
+    <p class="onb-note">Ohne Konto bleiben deine Daten nur auf diesem Gerät.</p></div>`;
   document.body.appendChild(o);document.body.classList.add('onb-open');
 }
 function finishOnboarding(){
