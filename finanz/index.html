@@ -741,6 +741,7 @@ const money0=n=>Math.round(Math.abs(+n||0)).toString().replace(/\B(?=(\d{3})+(?!
 const chf=n=>'CHF '+money(n);
 const CHEV='<svg class="chev" viewBox="0 0 8 13"><path d="M1.5 1.5 6.5 6.5l-5 5"/></svg>';
 const IC={
+shield:'<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>',
   fork:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 0-3.5 2.5-3.5 6.5S15 13 17 13"/>',
   pill:'<path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/><path d="m8.5 8.5 7 7"/>',
   dumbbell:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
@@ -870,7 +871,23 @@ const healthAuto=()=>!((F.budget.cats||{}).health>0)&&F.tt&&F.tt.on&&F.ttSum&&F.
 const budTotal=()=>{if(F.budget.total>0)return+F.budget.total;const own=Object.values(F.budget.cats||{}).reduce((a,b)=>a+(+b||0),0);return own>0?Object.values(budCats()).reduce((a,b)=>a+(+b||0),0):0};
 const pctCol=p=>p>1?'var(--red)':p>=.85?'var(--orange)':'var(--tint)';
 const avgCat=(c,n=3)=>{let s=0;for(let k=1;k<=n;k++)s+=sums(addM(curMonth(),-k)).cat[c]||0;return r2(s/n)};
-function overBudget(m){const S=sums(m),o=[];Object.entries(budCats()).forEach(([c,b])=>{if(b>0&&(S.cat[c]||0)>b)o.push({c,over:r2((S.cat[c]||0)-b)})});return o}
+/* «Zu viel ausgegeben» (over:true): kommt zum Limit dazu, da Einzelausgaben oft nicht erfasst werden */
+const overOf=(m,c)=>txOf(m).filter(x=>x.over&&x.cat===c).reduce((a,x)=>a+(+x.amt),0);
+function catSpent(m,c,S){S=S||sums(m);const raw=S.cat[c]||0,ov=overOf(m,c);if(!ov)return raw;const b=+budCats()[c]||0;return r2(Math.max(raw-ov,b)+ov)}
+function overBudget(m){const S=sums(m),o=[];Object.entries(budCats()).forEach(([c,b])=>{const s=catSpent(m,c,S);if(b>0&&s>b)o.push({c,over:r2(s-b)})});return o}
+const funLim=()=>+(F.budget.cats||{}).fun||0;
+const resTot=()=>r2((F.res||[]).reduce((a,r)=>a+(+r.amt||0),0));
+/* Plan für einen normalen Monat: Einnahmen − regelmässige Ausgaben (ohne Sparen) − Freizeit = aufs Sparkonto */
+function planMonth(dec){const live=s=>!(s.end&&s.end<today())&&!s.rest;const ins=F.subs.filter(s=>s.type==='in'&&live(s)),outs=F.subs.filter(s=>s.type==='out'&&live(s));
+  const pin=ins.reduce((a,s)=>a+perMonth(s),0)+(dec?ins.filter(s=>isLohn(s)&&s.l13).reduce((a,s)=>a+(+s.amt),0):0),fix=outs.filter(s=>s.cat!=='save').reduce((a,s)=>a+perMonth(s),0)+ttMonthly(),
+    sp=outs.filter(s=>s.cat==='save').reduce((a,s)=>a+perMonth(s),0),fun=funLim(),bc=F.budget.cats||{},
+    bud=Object.keys(bc).filter(c=>c!=='fun'&&c!=='health'&&bc[c]>0).reduce((a,c)=>a+Math.max(0,bc[c]-outs.filter(s=>s.cat===c).reduce((x,s)=>x+perMonth(s),0)),0),toSave=pin-fix-bud-fun;
+  return{pin:r2(pin),fix:r2(fix),bud:r2(bud),sp:r2(sp),fun,toSave:r2(toSave),rest:Math.max(0,Math.floor((toSave-sp)/5)*5)}}
+/* Rest automatisch aufs Sparkonto: F.rest={on,day,from} → Buchung r_YYYY-MM */
+function restRun(){const R=F.rest;if(!R||!R.on)return;const t=today();let m=R.from.slice(0,7);
+  while(m<=t.slice(0,7)){const ds=m+'-'+pad(Math.min(R.day||26,daysIn(+m.slice(0,4),+m.slice(5)-1))),id='r_'+m;
+    if(ds>=R.from&&ds<=t&&!F.tx.some(x=>x.id===id)&&!(R.skip||[]).includes(m)){const a=planMonth(m.slice(5)==='12').rest;if(a>0)F.tx.push({id,ds,amt:a,type:'out',cat:'save',note:'Rest aufs Sparkonto',src:'sub',t:Date.now()})}m=addM(m,1)}}
+const restNext=m=>{const R=F.rest;if(!R||!R.on)return null;const ds=m+'-'+pad(Math.min(R.day||26,daysIn(+m.slice(0,4),+m.slice(5)-1)));return ds>today()&&ds>=R.from&&!F.tx.some(x=>x.id==='r_'+m)?{ds,amt:planMonth(m.slice(5)==='12').rest}:null};
 
 /* ---------- Konten: Stand einmal eingeben, danach rechnet jede Buchung mit ---------- */
 const accAfter=(a,x)=>a&&(x.ds>a.ds||(x.ds===a.ds&&(x.t||0)>(a.t||0)));
@@ -927,7 +944,7 @@ const monthsLeft=(from,end,day)=>{let n=0,d=parse(from);const e=parse(end);let x
   while(x<=e&&n<600){n++;x=new Date(x.getFullYear(),x.getMonth()+1,Math.min(day,daysIn(x.getFullYear(),x.getMonth()+1)))}return n};
 const goalSavedOwn=g=>r2((+g.saved0||0)+F.tx.filter(x=>x.cat==='save'&&(x.goal===g.id||(g.subId&&x.ref===g.subId))).reduce((a,x)=>a+(+x.amt),0)-F.tx.filter(x=>x.cat==='fromsave'&&x.goal===g.id).reduce((a,x)=>a+(+x.amt),0));
 /* gespart = eigene Einzahlungen bzw. ganzes Sparkonto (useSpar) + optional offene Schulden anderer (withDebts) */
-const goalSaved=g=>{let v=goalSavedOwn(g);if(g.useSpar){const b=balances().spar;if(b!==null)v=b}if(g.withDebts)v+=debtTot().they;return r2(v)};
+const goalSaved=g=>{let v=goalSavedOwn(g);if(g.useSpar){const b=balances().spar;if(b!==null)v=b-resTot()}if(g.withDebts)v+=debtTot().they;return r2(v)};
 const goalRate=g=>{const rest=Math.max(0,g.target-goalSaved(g)),n=monthsLeft(today()>g.start?today():g.start,g.end,g.day||26);return n?r2(Math.ceil(rest/n*20)/20):rest};
 function goalsHome(){const G=F.goals||[];if(!G.length)return`<div class="debt-r tap" data-act="goal-new">${sq('spark','#ffd60a')}<div class="f1"><b>Sparziel</b><span>Z.B. Auto CHF 10'000 – mit Sparplan bis zu einem Datum.</span></div>${CHEV}</div>`;
   return`<div class="sh"><span>Sparziele</span><span class="tap" data-act="goal-new" style="color:var(--tint);text-transform:none;font-size:15px">+ Neu</span></div><div class="list">${G.map(g=>{const s=goalSaved(g),q=g.target?s/g.target:0,done=s>=g.target;
@@ -949,8 +966,8 @@ function goalSheet(g){const ed=!!g;g=g||{name:'',target:'',saved0:'',start:today
   <div class="konto-hero" style="padding:14px 16px"><div class="kh-l">Sparplan</div><div id="gl-rate" style="font-family:var(--rd);font-size:24px;font-weight:700;margin-top:4px">–</div><div class="sf" id="gl-rs" style="padding:4px 0 0"></div></div>
   ${ed?`<div class="sh-act"><button class="btn ghost" data-act="goal-pay" data-id="${g.id}">${ico('plus')}Jetzt einzahlen</button></div>`:''}
   <div class="sheet-actions"><button class="btn primary" data-act="goal-save" data-id="${ed?g.id:''}">Sichern</button>${ed?`<button class="btn danger" data-act="goal-del" data-id="${g.id}">Ziel löschen</button>`:''}</div>`);
-  const calc=()=>{const useSp=$('#gl-spar').checked,bs=balances().spar,dt=$('#gl-debts').checked?debtTot().they:0,own=ed?goalSavedOwn(g)-(+g.saved0||0)+num($('#gl-saved').value):num($('#gl-saved').value),base=useSp&&bs!==null?bs:own,sv=base+dt;
-    $('#gl-savedl').style.display=useSp&&bs!==null?'none':'';$('#gl-base').innerHTML=(useSp&&bs!==null?'Sparkonto '+money(bs):'Gespart '+money(own))+(dt?' + Schulden '+money(dt):'')+' = <b style="color:var(--l1)">'+money(sv)+'</b>';
+  const calc=()=>{const useSp=$('#gl-spar').checked,bs0=balances().spar,bs=bs0===null?null:r2(bs0-resTot()),dt=$('#gl-debts').checked?debtTot().they:0,own=ed?goalSavedOwn(g)-(+g.saved0||0)+num($('#gl-saved').value):num($('#gl-saved').value),base=useSp&&bs!==null?bs:own,sv=base+dt;
+    $('#gl-savedl').style.display=useSp&&bs!==null?'none':'';$('#gl-base').innerHTML=(useSp&&bs!==null?'Sparkonto '+money(bs)+(resTot()?' (ohne Rücklagen)':''):'Gespart '+money(own))+(dt?' + Schulden '+money(dt):'')+' = <b style="color:var(--l1)">'+money(sv)+'</b>';
     const t=num($('#tx-amt').value),st=$('#gl-start').value||today(),en=$('#gl-end').value,day=+$('#gl-day').value;
     if(!(t>0)||!en){$('#gl-rate').textContent='–';$('#gl-rs').textContent='Zielbetrag und Datum eingeben.';return}
     const n=monthsLeft(st>today()?st:today(),en,day),rest=Math.max(0,t-sv),r=n?Math.ceil(rest/n*20)/20:rest;
@@ -966,12 +983,14 @@ const ALLTAG=['food','fun','shop'];
 function monthPlan(m){const t=today(),end=m+'-'+pad(daysIn(+m.slice(0,4),+m.slice(5)-1)),items=txOf(m).map(x=>({...x,done:true}));
   if(end>t)F.subs.forEach(s=>{subDates(s,t>=m+'-01'?t:addDays(m+'-01',-1),end).forEach(ds=>{if(!(s.skip||[]).includes(ds))items.push({ds,amt:+s.amt,type:s.type,cat:s.cat,grp:s.grp,note:s.name,src:'sub',done:false})});
     if(s.l13&&m.slice(5)==='12'){const ds=m+'-'+s.start.slice(8);if(ds>t&&ds>=s.start&&!(s.end&&ds>s.end))items.push({ds,amt:+s.amt,type:'in',cat:s.cat,note:s.name+' (13. Monatslohn)',src:'sub',done:false})}});
-  const r={in:0,in13:0,inDone:0,inNext:null,g:{fix:[0,0],health:[0,0],alltag:[0,0],other:[0,0],save:[0,0]}},byCat={};
+  const rn=restNext(m);if(rn&&rn.amt>0)items.push({ds:rn.ds,amt:rn.amt,type:'out',cat:'save',note:'Rest aufs Sparkonto',done:false});
+  const r={in:0,in13:0,inDone:0,inNext:null,g:{fix:[0,0],health:[0,0],alltag:[0,0],fun:[0,0],other:[0,0],save:[0,0]}},byCat={},ovr={};
   items.forEach(x=>{if(x.cat==='fromsave'||x.cat==='debt')return;if(x.cat==='save'){r.g.save[0]+=+x.amt;if(x.done)r.g.save[1]+=+x.amt;return}if(x.type==='in'){r.in+=+x.amt;if(/13\. Monatslohn/.test(x.note||''))r.in13+=+x.amt;if(x.done)r.inDone+=+x.amt;else if(!r.inNext||+x.amt>+r.inNext.amt)r.inNext=x;return}
-    const k=x.cat==='health'?'health':x.grp?x.grp:ALLTAG.includes(x.cat)?'alltag':x.src==='sub'?'fix':'other';byCat[k+'|'+x.cat]=(byCat[k+'|'+x.cat]||0)+(+x.amt);if(x.done)r.g[k][1]+=+x.amt});
-  const B=budCats();Object.keys(B).forEach(c=>{if(!(B[c]>0))return;const k=c==='health'?'health':ALLTAG.includes(c)?'alltag':'other',key=k+'|'+c;if((byCat[key]||0)<B[c])byCat[key]=+B[c]});
+    const k=x.cat==='health'?'health':x.cat==='fun'?'fun':x.grp?x.grp:ALLTAG.includes(x.cat)?'alltag':x.src==='sub'?'fix':'other';if(x.over){ovr[k+'|'+x.cat]=(ovr[k+'|'+x.cat]||0)+(+x.amt);r.g[k][1]+=+x.amt;return}byCat[k+'|'+x.cat]=(byCat[k+'|'+x.cat]||0)+(+x.amt);if(x.done)r.g[k][1]+=+x.amt});
+  const B=budCats();Object.keys(B).forEach(c=>{if(!(B[c]>0))return;const k=c==='health'?'health':c==='fun'?'fun':ALLTAG.includes(c)?'alltag':'other',key=k+'|'+c;if(ovr[key]&&(byCat[key]||0)<B[c])r.g[k][1]+=B[c]-(byCat[key]||0);if((byCat[key]||0)<B[c])byCat[key]=+B[c]});
+  Object.keys(ovr).forEach(key=>{byCat[key]=(byCat[key]||0)+ovr[key]});r.over=ovr['fun|fun']||0;
   Object.keys(byCat).forEach(key=>{r.g[key.split('|')[0]][0]+=byCat[key]});
-  const ex=['fix','health','alltag','other'];r.out=ex.reduce((a,k)=>a+r.g[k][0],0);r.spent=ex.reduce((a,k)=>a+r.g[k][1],0);r.left=r.in-r.out-r.g.save[0];return r}
+  const ex=['fix','health','alltag','fun','other'];r.out=ex.reduce((a,k)=>a+r.g[k][0],0);r.spent=ex.reduce((a,k)=>a+r.g[k][1],0);r.left=r.in-r.out-r.g.save[0];return r}
 
 /* ---------- Animationen ---------- */
 const PREV={};const startOf=(key,v)=>{const st=key&&key in PREV?PREV[key]:0;if(key)PREV[key]=v;return st};
@@ -1015,19 +1034,20 @@ function renderHome(){const now=new Date(),m=curMonth(),S=sums(m),bt=budTotal(),
   ${!DEMO&&!F.subs.some(isLohn)&&!F.lohnX?`<button class="due-card tt-card" style="margin-bottom:10px" data-act="lohn-new">${ico('wallet')}<div class="f1"><b>Lohn eintragen</b><span>Brutto, Abzüge und Zahltag – danach kommt er jeden Monat automatisch.</span></div>${CHEV}</button>`:''}
   ${F.ttNew>0?`<button class="due-card tt-card" style="margin-bottom:10px" data-act="tt-seen">${ico('pill')}<div class="f1"><b>${F.ttNew===1?'1 Kauf':F.ttNew+' Käufe'} aus TestTrack übernommen</b><span>Automatisch als Ausgabe unter «Gesundheit» eingetragen.</span></div>${CHEV}</button>`:''}
   ${ov.length?`<button class="due-card ov" style="margin-bottom:10px" data-act="go" data-s="budget">${ico('alert')}<div class="f1"><b>Budget überschritten</b><span>${ov.map(o=>esc(cat(o.c)[1])+' (+'+money0(o.over)+')').join(', ')}</span></div>${CHEV}</button>`:''}
-  ${(()=>{const B=balances();if(B.priv===null&&B.spar===null)return`${debtRow()}<button class="due-card tt-card" style="margin-bottom:10px" data-act="acc">${ico('wallet')}<div class="f1"><b>Kontostand eintragen</b><span>Privat- und Sparkonto – einmal eingeben, danach rechnet CashTrack mit.</span></div>${CHEV}</button>`;
-    return`${debtRow()}<div class="acc-g tap" data-act="acc"><div><span>Privatkonto</span>${B.priv===null?'<b class="nochf mu">antippen</b>':`<b style="${B.priv<0?'color:var(--red)':''}">${(B.priv<0?'−':'')+money0(B.priv)}</b>`}</div><div><span>Sparkonto</span>${B.spar===null?'<b class="nochf mu">antippen</b>':`<b style="color:var(--green)">${money0(B.spar)}</b>`}</div></div>`})()}
+  ${(()=>{const B=balances();if(B.priv===null&&B.spar===null)return`${debtRow()}${resRow()}<button class="due-card tt-card" style="margin-bottom:10px" data-act="acc">${ico('wallet')}<div class="f1"><b>Kontostand eintragen</b><span>Privat- und Sparkonto – einmal eingeben, danach rechnet CashTrack mit.</span></div>${CHEV}</button>`;
+    return`${debtRow()}${resRow()}<div class="acc-g tap" data-act="acc"><div><span>Privatkonto</span>${B.priv===null?'<b class="nochf mu">antippen</b>':`<b style="${B.priv<0?'color:var(--red)':''}">${(B.priv<0?'−':'')+money0(B.priv)}</b>`}</div><div><span>Sparkonto</span>${B.spar===null?'<b class="nochf mu">antippen</b>':`<b style="color:var(--green)">${money0(B.spar)}</b>`}</div></div>`})()}
   ${(()=>{const P=monthPlan(m),G=P.g,row=(k,l,ic,col,sub,act)=>`<div class="mp-r tap" data-act="${act}" ${act==='go'?'data-s="subs"':''}><span class="mp-i" style="background:${col}">${ico(ic)}</span><div class="f1"><div class="mp-l">${l}</div><div class="mp-s">${sub}</div></div><b>−${money0(G[k][0])}</b></div>`;
     return`<div class="konto-hero mp"><div class="kh-l">Dein Monat · ${mName(m)}</div>
     <div class="mp-r tap" data-act="go" data-s="subs"><span class="mp-i" style="background:var(--green)">${ico('wallet')}</span><div class="f1"><div class="mp-l">Einnahmen</div><div class="mp-s">${P.inNext?esc((P.inNext.note||'Lohn').replace(' (13. Monatslohn)',''))+' kommt am '+short(P.inNext.ds):P.in?'alles erhalten':'noch nichts eingetragen – tippen'}${P.in13?' · inkl. 13. Lohn':''}</div></div><b style="color:var(--green)">+${money0(P.in)}</b></div>
     ${G.fix[0]?row('fix','Fixkosten','repeat','#64d2ff','Abos, Handy, Wohnen …','go'):''}
     ${G.health[0]?row('health','Gesundheit','pill','var(--tint)',F.ttSum?'Supplements & Medizin aus TestTrack':'Supplements & Medizin','health'):''}
-    ${row('alltag','Alltag','fork','#ff9f0a','Essen, Freizeit, Shopping'+(Object.keys(budCats()).some(c=>ALLTAG.includes(c))?' · nach Budget':''),'go-budget')}
+    ${G.alltag[0]||!funLim()?row('alltag','Alltag','fork','#ff9f0a',(funLim()?'Essen, Shopping':'Essen, Freizeit, Shopping')+(Object.keys(budCats()).some(c=>c!=='fun'&&ALLTAG.includes(c))?' · nach Budget':''),'go-budget'):''}
+    ${funLim()?`<div class="mp-r tap" data-act="fun"><span class="mp-i" style="background:#bf5af2">${ico('spark')}</span><div class="f1"><div class="mp-l">Freizeit-Geld</div><div class="mp-s">${P.over?'<span class="red">'+money0(P.over)+' zu viel · vom Sparkonto</span>':'Limit '+money0(funLim())+' – zum Ausgeben'}</div></div><b>−${money0(G.fun[0])}</b></div>`:''}
     ${G.other[0]?row('other','Sonstiges','more','#8e8e93','bisher spontan ausgegeben','go-tx'):''}
-    ${G.save[0]?row('save','Aufs Sparkonto','coin','#86e3d6','gespart '+money0(G.save[1])+(G.save[1]<G.save[0]?' · Rest folgt':''),'go'):''}
-    <div class="mp-t"><span>${G.save[0]?'Noch frei für Freizeit & Co.':'Noch frei – zum Sparen oder Ausgeben'}</span><b style="color:${P.left<0?'var(--red)':'var(--l1)'}">${P.left<0?'−':''}${money0(P.left)}</b></div>
+    ${(()=>{const v=r2(P.left+G.save[0]),rn=restNext(m);return`<div class="mp-t tap" data-act="fun"><span>Bleibt übrig → aufs Sparkonto<small style="display:block;font-size:13px;color:var(--l2);font-weight:400;margin-top:2px">${G.save[1]?'schon überwiesen '+money0(G.save[1])+(rn?' · Rest am '+short(rn.ds):''):F.rest&&F.rest.on?(rn?'automatisch am '+short(rn.ds):'automatisch'):'selbst überweisen – tippen für automatisch'}</small></span><b style="color:${v<0?'var(--red)':'var(--green)'}">${v<0?'−':''}${money0(v)}</b></div>`})()}
     ${P.out>0?`<div class="bbar" style="margin-top:10px">${barI('hb',P.spent/P.out*100,pctCol(P.spent/P.out))}</div><div class="sf" style="padding:6px 0 0">Bisher ausgegeben: ${chf(P.spent)} von geplant ${chf(P.out)}</div>`:''}</div>`})()}
   <div class="qa2"><button class="btn primary" data-act="tx-new" data-v="out">${ico('minus')}Ausgabe</button><button class="btn ghost" data-act="tx-new" data-v="in">${ico('plus')}Einnahme</button></div>
+  ${funLim()?`<button class="btn ghost" style="width:100%;margin-top:10px" data-act="over">${ico('alert')}Zu viel ausgegeben</button>`:''}
   <div style="margin-top:10px">${goalsHome()}</div>
   ${(()=>{const cs=Object.entries(S.cat).sort((a,b)=>b[1]-a[1]),B=budCats();if(!cs.length)return'';return`<div class="sh"><span>Wofür ausgegeben · ${mName(m)}</span><span class="dsum">${money(S.out)}</span></div>
     <div class="list">${cs.map(([c,v])=>{const b=+B[c]||0,q=b?v/b:0;return`<div class="row bud tap" data-act="bud-edit" data-c="${c}">${catSq(c)}<div class="rc"><div class="bt"><span class="rt">${esc(cat(c)[0])}</span><span class="amt">${money(v)}</span></div>${b?`<div class="bbar">${barI('hc'+c,q*100,pctCol(q))}</div><div class="bs"><span>${q>1?'<span class="red">'+money(v-b)+' drüber</span>':'noch '+money(b-v)}</span><span>von ${money0(b)}</span></div>`:''}</div></div>`}).join('')}</div>`})()}
@@ -1056,20 +1076,20 @@ function renderTx(){const m=txM,S=sums(m),L=txOf(m).filter(x=>txF==='all'||x.typ
     return`<div class="sh"><span>${dayHead(ds)}</span>${o?`<span class="dsum">−${money(o)}</span>`:''}</div><div class="list">${days[ds].map(txRow).join('')}</div>`}).join('')
     :`<div class="list" style="margin-top:14px"><div class="empty-c">${ico('list')}<br>Keine Buchungen im ${mName(m)}.</div></div>`}`}
 
-function renderBudget(){const m=budM,S=sums(m),bt=budTotal(),B=budCats(),p=bt>0?S.out/bt:0;
-  const cats=OUT.filter(c=>B[c]>0||S.cat[c]>0).sort((a,b)=>(B[b]>0)-(B[a]>0)||(S.cat[b]||0)-(S.cat[a]||0)),rest=OUT.filter(c=>!cats.includes(c));
-  const dim=daysIn(+m.slice(0,4),+m.slice(5)-1),dayN=m===curMonth()?new Date().getDate():dim,left=bt-S.out,perDay=m===curMonth()&&left>0?left/(dim-dayN+1):0;
-  $('#budget').innerHTML=`${pageHead('Budget')}
+function renderBudget(){const m=budM,S=sums(m),bt=budTotal(),B=budCats(),cur=m===curMonth();
+  const pl={};if(cur){upcoming(m).forEach(({s})=>{if(s.type==='out'&&s.cat!=='save')pl[s.cat]=(pl[s.cat]||0)+(+s.amt)})}
+  const cats=OUT.filter(c=>B[c]>0||S.cat[c]>0||pl[c]>0).sort((a,b)=>(b==='fun')-(a==='fun')||(B[b]>0)-(B[a]>0)||((S.cat[b]||0)+(pl[b]||0))-((S.cat[a]||0)+(pl[a]||0)));
+  const spent=r2(OUT.reduce((a,c)=>a+catSpent(m,c,S),0)),plT=r2(Object.values(pl).reduce((a,b)=>a+b,0)),p=bt>0?(spent+plT)/bt:0,left=bt-spent-plT;
+  $('#budget').innerHTML=`${pageHead('Budget',phBtn('bud-add','Budget hinzufügen'))}
   ${mnav('bud-m',m)}
   <div class="konto-hero tap" data-act="bud-edit" data-c="total"><div class="hero-ring"><div class="td-r">${ring(p,86,8,bt>0?pctCol(p):'var(--l3)','br')}<div class="td-v">${bt>0?Math.round(p*100)+'%':'–'}</div></div>
-    <div class="f1"><div class="kh-l">${bt>0?'Gesamtbudget '+mName(m):'Noch kein Budget'}</div><div style="font-family:var(--rd);font-size:26px;font-weight:700;margin-top:4px">${bt>0?money0(S.out)+' <span style="font-size:15px;color:var(--l2)">von '+money0(bt)+'</span>':'Antippen'}</div>
-    <div class="sf" style="padding:4px 0 0">${bt>0?(left>=0?(perDay?'Noch '+chf(left)+' · ca. '+chf(perDay)+' pro Tag':'Noch '+chf(left)+' übrig'):'<span class="red">'+chf(-left)+' drüber</span>'):'Lege fest, wie viel du pro Monat ausgeben willst.'}${bt>0&&!(F.budget.total>0)?' · Summe der Kategorien':''}</div></div></div></div>
+    <div class="f1"><div class="kh-l">${bt>0?'Budget '+mName(m):'Noch kein Budget'}</div><div style="font-family:var(--rd);font-size:26px;font-weight:700;margin-top:4px">${bt>0?money0(spent+plT)+' <span style="font-size:15px;color:var(--l2)">von '+money0(bt)+'</span>':money0(spent+plT)}</div>
+    <div class="sf" style="padding:4px 0 0">${bt>0?(left>=0?'Noch '+chf(left)+' frei':'<span class="red">'+chf(-left)+' drüber</span>'):'Mit + legst du Grenzen fest, z.B. Freizeit.'}${plT?' · inkl. '+chf(plT)+' geplant':''}</div></div></div></div>
   <div class="sh"><span>Kategorien</span></div>
-  <div class="list">${cats.map(c=>{const s=S.cat[c]||0,b=+B[c]||0,q=b>0?s/b:0;
-    return`<div class="row tap bud" data-act="bud-edit" data-c="${c}">${catSq(c)}<div class="rc"><div class="bt"><span class="rt">${esc(cat(c)[0])}</span><span class="amt">${money(s)}</span></div>
-      ${b>0?`<div class="bbar">${barI('b'+c,q*100,pctCol(q))}</div><div class="bs"><span>${q>1?'<span class="red">'+money(s-b)+' drüber</span>':'noch '+money(b-s)}</span><span>${c==='health'&&healthAuto()?'aus TestTrack ':'Budget '}${money0(b)}</span></div>`:`<div class="bs"><span>kein Budget – antippen</span></div>`}</div></div>`}).join('')||`<div class="empty-c">${ico('pie')}<br>Noch keine Ausgaben im ${mName(m)}.</div>`}</div>
-  ${rest.length?`<div class="sh"><span>Weitere Kategorien</span></div><div class="list">${rest.map(c=>`<div class="row tap" data-act="bud-edit" data-c="${c}">${catSq(c)}<div class="rc"><span class="rt f1">${esc(cat(c)[0])}</span><span class="tv2">Budget festlegen</span>${CHEV}</div></div>`).join('')}</div>`:''}
-  <div class="sf">Ab 85 % wird der Balken orange, über 100 % rot. Das Budget gilt für jeden Monat.</div>`}
+  <div class="list">${cats.map(c=>{const s=catSpent(m,c,S),pv=pl[c]||0,b=+B[c]||0,t=s+pv,q=b>0?t/b:0,fun=c==='fun';
+    return`<div class="row tap bud" data-act="${fun?'fun':'bud-edit'}" data-c="${c}">${catSq(c)}<div class="rc"><div class="bt"><span class="rt">${fun&&b?'Freizeit-Geld':esc(cat(c)[0])}</span><span class="amt">${money(t)}</span></div>
+      ${b>0?`<div class="bbar">${barI('b'+c,q*100,pctCol(q))}</div>`:''}<div class="bs"><span>${pv?'bezahlt '+money0(s)+' · geplant '+money0(pv):fun&&overOf(m,c)?'<span class="red">'+money0(overOf(m,c))+' zu viel</span>':q>1?'<span class="red">'+money(t-b)+' drüber</span>':b>0?'noch '+money(b-t):'bezahlt'}</span><span>${b>0?(c==='health'&&healthAuto()?'aus TestTrack ':fun?'Limit ':'Budget ')+money0(b):'kein Budget'}</span></div></div></div>`}).join('')||`<div class="empty-c">${ico('pie')}<br>Noch nichts im ${mName(m)}.</div>`}</div>
+  <div class="sf">«Geplant» kommt diesen Monat noch automatisch (aus der Planung). Ein Budget ist eine Obergrenze – nur wenn du willst, über das + oben.</div>`}
 
 /* «Planung»: regelmässige Einnahmen und Fixkosten, oben die Rechnung Einnahmen − Fixkosten = frei */
 const WDN=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
@@ -1083,16 +1103,19 @@ function renderSubs(){const ins=F.subs.filter(s=>s.type==='in'),outs=F.subs.filt
   const line=(l,v,c,b)=>`<div class="pl-r${b?' pl-b':''}"><span>${l}</span><b style="${c?'color:'+c:''}">${v}</b></div>`;
   const l13=ins.filter(s=>isLohn(s)&&s.l13&&!(s.end&&s.end<today())).reduce((a,s)=>a+(+s.amt),0);
   $('#subs').innerHTML=`${pageHead('Planung',phBtn('plan-add','Hinzufügen'))}
-  <div class="konto-hero" style="margin-top:10px"><div class="kh-l">Plan für einen normalen Monat – kein Kontostand</div>
-    ${line('Einnahmen',(pin?'+':'')+money(pin),'var(--green)')}
-    ${line('Regelmässige Ausgaben','−'+money(pout))}
-    ${line('Frei pro Monat',(free<0?'−':'')+money(free),free<0?'var(--red)':'var(--l1)',1)}
+  ${(()=>{const P=planMonth();return`<div class="konto-hero" style="margin-top:10px"><div class="kh-l">Plan für einen normalen Monat</div>
+    ${line('Einnahmen',(P.pin?'+':'')+money(P.pin),'var(--green)')}
+    ${line('Regelmässige Ausgaben','−'+money(P.fix))}
+    ${P.bud?`<div class="tap" data-act="go" data-s="budget">${line('Budgets (Essen, Verkehr …)','−'+money(P.bud))}</div>`:''}
+    <div class="tap" data-act="fun">${line('Freizeit-Geld',P.fun?'−'+money(P.fun):'<span style="color:var(--tint)">festlegen</span>')}</div>
+    ${line('Aufs Sparkonto',(P.toSave<0?'−':'')+money(P.toSave),P.toSave<0?'var(--red)':'var(--green)',1)}
+    ${P.sp?`<div class="sf" style="padding:8px 0 0">davon Sparplan ${chf(P.sp)}, Rest ${chf(Math.max(0,P.toSave-P.sp))}</div>`:''}
     ${l13?`<div class="sf" style="padding:8px 0 0">Im Dezember zusätzlich: 13. Monatslohn <b style="color:var(--green)">+${money(l13)}</b></div>`:''}
-    ${bt>0?`<div class="sf" style="padding:8px 0 0">Davon fürs Budget eingeplant: ${chf(bt)} · zum Sparen bleiben ca. <b style="color:${free-bt<0?'var(--red)':'var(--green)'}">${chf(free-bt)}</b></div>`:''}</div>
+    <div class="sf tap" data-act="fun" style="padding:8px 0 0;color:var(--tint)">${F.rest&&F.rest.on?'Rest geht automatisch am '+(F.rest.day||26)+'. aufs Sparkonto':'Rest automatisch aufs Sparkonto buchen?'}</div></div>`})()}
   <div class="sh"><span>Einnahmen</span><span class="dsum">+${money(pin)} / Monat</span></div>
   <div class="list">${srt(ins).map(row).join('')}<div class="row tap add" data-act="plan-add" data-v="in"><div class="plus">${ico('plus')}</div><div class="rc"><span class="rt f1">Einnahme hinzufügen</span></div></div></div>
   <div class="sh"><span>Regelmässige Ausgaben</span><span class="dsum">−${money(pout)} / Monat</span></div>
-  <div class="list">${srt(outs).map(row).join('')}${ttm?`<div class="row tap" data-act="health">${catSq('health')}<div class="rc"><div class="f1" style="min-width:0"><div class="rt">Supplements & Medizin</div><div class="rs">berechnet aus TestTrack</div></div><div style="text-align:right"><div class="amt">−${money(ttm)}</div><div class="rs" style="font-size:12px;margin:0">/ Monat</div></div></div></div>`:''}<div class="row tap add" data-act="plan-add" data-v="out"><div class="plus">${ico('plus')}</div><div class="rc"><span class="rt f1">Ausgabe hinzufügen</span></div></div></div>
+  <div class="list">${srt(outs.filter(s=>!s.rest)).map(row).join('')}${ttm?`<div class="row tap" data-act="health">${catSq('health')}<div class="rc"><div class="f1" style="min-width:0"><div class="rt">Supplements & Medizin</div><div class="rs">berechnet aus TestTrack</div></div><div style="text-align:right"><div class="amt">−${money(ttm)}</div><div class="rs" style="font-size:12px;margin:0">/ Monat</div></div></div></div>`:''}<div class="row tap add" data-act="plan-add" data-v="out"><div class="plus">${ico('plus')}</div><div class="rc"><span class="rt f1">Ausgabe hinzufügen</span></div></div></div>
   <div class="sf">Gebucht wird erst am jeweiligen Tag – dann erscheint es unter Buchungen und in der Übersicht. Wöchentliche, tägliche und jährliche Beträge sind oben auf einen Monat umgerechnet (z.B. 50 pro Woche ≈ 217 pro Monat).</div>`}
 
 function renderSettings(){const st=syncSt();
@@ -1116,7 +1139,7 @@ function renderSettings(){const st=syncSt();
 
 /* Sparplan-Betrag laufend anpassen (z.B. nach einer Extra-Einzahlung); Ziel erreicht → Sparplan stoppt */
 function goalsTick(){(F.goals||[]).forEach(g=>{if(!g.auto||!g.subId)return;const s=F.subs.find(x=>x.id===g.subId);if(!s||(s.end&&s.end<today()))return;const r=goalRate(g);if(r>0)s.amt=r;else s.end=addDays(today(),-1)})}
-function render(){goalsTick();subsRun();renderHome();renderTx();renderBudget();renderSubs();renderSettings();runAnims()}
+function render(){goalsTick();subsRun();restRun();renderHome();renderTx();renderBudget();renderSubs();renderSettings();runAnims()}
 
 /* ---------- Sheet, Toast, Navigation ---------- */
 function openSheet(title,html){const c=$('#sheet-c');
@@ -1208,6 +1231,38 @@ function budSheet(c){const tot=c==='total',v=tot?F.budget.total:(F.budget.cats||
   <p style="text-align:center">pro Monat${avg>0?` · Ø letzte 3 Monate: <b style="color:var(--l1)">${chf(avg)}</b>`:''}</p>
   ${tot?'<p>Leer lassen: Dann zählt die Summe der Kategorien-Budgets.</p>':''}${c==='health'&&F.ttSum&&F.ttSum.monthly>0?`<p>Leer lassen: Dann gilt automatisch der Betrag aus TestTrack (${chf(F.ttSum.monthly)} pro Monat).</p>`:''}
   <div class="sheet-actions"><button class="btn primary" data-act="bud-save" data-c="${c}">Sichern</button>${v>0?`<button class="btn danger" data-act="bud-clear" data-c="${c}">Kein Budget</button>`:''}</div>`)}
+
+function funSheet(){const P=planMonth(),R=F.rest||{};
+  openSheet('Freizeit-Geld',`<p>So viel darfst du pro Monat einfach ausgeben (Ausgang, Essen gehen, Shopping …). Einzelne Ausgaben musst du nicht eintragen.</p>
+  <div class="amt-in"><span>CHF PRO MONAT</span><input id="fn-amt" inputmode="decimal" placeholder="z.B. 200" value="${funLim()||''}" autocomplete="off"></div>
+  <div class="konto-hero" style="padding:14px 16px"><div class="kh-l">Bleibt pro Monat fürs Sparkonto</div><div id="fn-rest" style="font-family:var(--rd);font-size:24px;font-weight:700;margin-top:4px;color:var(--green)">–</div><div class="sf" style="padding:4px 0 0">Einnahmen ${chf(P.pin)} − regelmässige Ausgaben ${chf(P.fix)}${P.bud?' − Budgets '+chf(P.bud):''} − Freizeit-Geld</div></div>
+  ${tog('fn-auto','Rest jeden Monat automatisch aufs Sparkonto buchen',!!R.on)}
+  <label id="fn-dayl">Am Tag<select id="fn-day">${Array.from({length:28},(_,i)=>`<option value="${i+1}" ${(R.day||26)===i+1?'selected':''}>${i+1}.</option>`).join('')}</select></label>
+  <div class="sf" style="margin:-12px 4px 16px">Wie im echten Leben: Lohn kommt, alles ausser Freizeit-Geld geht aufs Sparkonto. Rechnungen holst du dann wieder vom Sparkonto.</div>
+  ${funLim()?`<div class="sh-act"><button class="btn ghost" data-act="over">${ico('alert')}Zu viel ausgegeben</button></div>`:''}
+  <div class="sheet-actions"><button class="btn primary" data-act="fun-save">Sichern</button></div>`);
+  const calc=()=>{const f=num($('#fn-amt').value)||0,v=P.toSave+P.fun-f;$('#fn-rest').textContent='CHF '+money(v);$('#fn-rest').style.color=v<0?'var(--red)':'var(--green)';$('#fn-dayl').style.display=$('#fn-auto').checked?'':'none'};
+  const box=$('#sheet-c');box.oninput=box.onchange=e=>{if($('#fn-rest'))calc()};calc()}
+function overSheet(){const m=curMonth(),ov=overOf(m,'fun'),B=balances();
+  openSheet('Zu viel ausgegeben',`<p>Du bist übers Freizeit-Geld gekommen? Gib ein, wie viel zu viel. Der Betrag wird <b>vom Sparkonto abgezogen</b> und zählt zu diesem Monat.</p>
+  <div class="amt-in"><span>CHF ZU VIEL</span><input id="tx-amt" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
+  <label>Wofür (optional)<input id="ov-note" placeholder="z.B. Ausgang" autocomplete="off"></label>
+  ${ov?`<p>Diesen Monat schon: <b style="color:var(--orange)">${chf(ov)}</b> zu viel.</p>`:''}${B.spar===null?'<p>Tipp: Trag deinen Sparkonto-Stand ein, dann siehst du ihn sinken.</p>':''}
+  <div class="sheet-actions"><button class="btn primary" data-act="over-save">Vom Sparkonto abziehen</button></div>`);setTimeout(()=>{const i=$('#tx-amt');if(i)i.focus()},0)}
+function resRow(){const L=F.res||[];if(!L.length)return'';const t=resTot();
+  return`<div class="debt-r tap" data-act="res">${sq('shield','#86e3d6')}<div class="f1"><b>Rücklagen</b><span>${money0(t)} auf dem Sparkonto reserviert · ${L.map(r=>esc(r.name)).join(', ')}</span></div>${CHEV}</div>`}
+function resSheet(){const L=F.res||[],B=balances();
+  openSheet('Rücklagen',`<p>Geld auf dem Sparkonto, das schon für etwas reserviert ist (z.B. Steuern, Ferien, Notfall). Es zählt nicht zu deinen Sparzielen.</p>
+  ${B.spar!==null?`<div class="konto-hero"><div class="kh-split" style="grid-template-columns:1fr 1fr;margin-top:0"><div>Reserviert<b style="font-size:22px">${money0(resTot())}</b></div><div>Sparkonto frei<b style="font-size:22px;color:var(--green)">${money0(B.spar-resTot())}</b></div></div></div>`:''}
+  <div class="list">${L.map(r=>`<div class="row tap" data-act="res-edit" data-id="${r.id}">${sq('shield','#86e3d6')}<div class="rc"><span class="rt f1">${esc(r.name)}</span><span class="amt">${money(r.amt)}</span>${CHEV}</div></div>`).join('')}<div class="row tap add" data-act="res-edit"><div class="plus">${ico('plus')}</div><div class="rc"><span class="rt f1">Rücklage hinzufügen</span></div></div></div>`)}
+function resEdit(r){const ed=!!r;r=r||{name:'',amt:''};
+  openSheet(ed?esc(r.name):'Neue Rücklage',`${ed?'':`<div class="tl-chips" style="margin:0 0 14px">${['Notfall','Steuern','Ferien','Geschenke','Auto-Service'].map(n=>`<button class="chip2" data-act="res-tpl" data-n="${n}">${n}</button>`).join('')}</div>`}
+  <div class="amt-in"><span>CHF</span><input id="tx-amt" inputmode="decimal" placeholder="0" value="${r.amt||''}" autocomplete="off"></div>
+  <label>Name<input id="rs-name" placeholder="z.B. Notfall" value="${esc(r.name)}" autocomplete="off"></label>
+  ${ed?`<div class="lbl">Geld davon gebraucht?</div><div class="dq"><input id="rs-use" inputmode="decimal" placeholder="CHF" autocomplete="off"><button class="btn small primary" data-act="res-use" data-id="${r.id}">Abziehen</button></div><div class="sf" style="margin-top:-14px">Wird von der Rücklage und vom Sparkonto abgezogen.</div>`:''}
+  <div class="sheet-actions"><button class="btn primary" data-act="res-save" data-id="${ed?r.id:''}">Sichern</button>${ed?`<button class="btn danger" data-act="res-del" data-id="${r.id}">Löschen</button>`:''}</div>`)}
+function budAddSheet(){const B=F.budget.cats||{},L=OUT.filter(c=>!(B[c]>0));
+  openSheet('Budget festlegen',`<p>Für welche Kategorie willst du eine Obergrenze pro Monat?</p><div class="list">${L.map(c=>`<div class="row tap" data-act="${c==='fun'?'fun':'bud-edit'}" data-c="${c}">${catSq(c)}<div class="rc"><span class="rt f1">${c==='fun'?'Freizeit-Geld':esc(cat(c)[0])}</span>${CHEV}</div></div>`).join('')}</div>`)}
 
 /* ---------- Verlauf ---------- */
 function statsSheet(){const m=curMonth(),S=sums(m),tot=S.out||1,cs=Object.entries(S.cat).sort((a,b)=>b[1]-a[1]);
@@ -1391,6 +1446,20 @@ const A={
   'tx-f':b=>{txF=b.dataset.v;renderTx()},
   'bud-m':b=>{budM=addM(budM,+b.dataset.v);if(budM>curMonth())budM=curMonth();renderBudget();replay($('#budget'))},
   'bud-edit':b=>budSheet(b.dataset.c),
+  'bud-add':()=>budAddSheet(),
+  fun:()=>funSheet(),
+  'fun-save':()=>{const v=r2(num($('#fn-amt').value));if(v>0)F.budget.cats.fun=v;else delete F.budget.cats.fun;const on=$('#fn-auto').checked,day=+$('#fn-day').value,R=F.rest||{};
+    if(on&&!R.on){const m=curMonth(),ds=m+'-'+pad(Math.min(day,daysIn(+m.slice(0,4),+m.slice(5)-1)));F.rest={on:true,day,from:ds>today()?ds:addM(m,1)+'-01'}}else if(on)F.rest=Object.assign(R,{day});else if(R.on)F.rest=Object.assign(R,{on:false});
+    closeSheet();save();toast(on?'Gesichert · Rest geht automatisch aufs Sparkonto':'Gesichert')},
+  over:()=>overSheet(),
+  'over-save':()=>{const amt=r2(num($('#tx-amt').value));if(!(amt>0)){$('#tx-amt').focus();return}F.tx.push({id:uid(),ds:today(),amt,type:'out',cat:'fun',acc:'spar',over:true,note:'Zu viel ausgegeben'+($('#ov-note').value.trim()?' · '+$('#ov-note').value.trim():''),t:Date.now()});closeSheet();save();toast(chf(amt)+' vom Sparkonto abgezogen')},
+  res:()=>resSheet(),
+  'res-edit':b=>resEdit((F.res||[]).find(r=>r.id===b.dataset.id)),
+  'res-tpl':b=>{$('#rs-name').value=b.dataset.n;$('#tx-amt').focus()},
+  'res-save':b=>{const amt=r2(num($('#tx-amt').value)),name=$('#rs-name').value.trim();if(!name){$('#rs-name').focus();return}F.res=F.res||[];const r=F.res.find(x=>x.id===b.dataset.id);
+    if(r)Object.assign(r,{name,amt});else F.res.push({id:uid(),name,amt});save();resSheet()},
+  'res-del':b=>{F.res=(F.res||[]).filter(r=>r.id!==b.dataset.id);save();resSheet()},
+  'res-use':b=>{const r=(F.res||[]).find(x=>x.id===b.dataset.id),a=r2(num($('#rs-use').value));if(!r||!(a>0))return;r.amt=r2(Math.max(0,r.amt-a));F.tx.push({id:uid(),ds:today(),amt:a,type:'out',cat:'other',acc:'spar',note:'Aus Rücklage: '+r.name,t:Date.now()});save();resSheet();toast(chf(a)+' aus «'+r.name+'» gebraucht')},
   'bud-save':b=>{const c=b.dataset.c,v=r2(num($('#bd-amt').value));if(c==='total'){if(v>0)F.budget.total=v;else delete F.budget.total}else{if(v>0)F.budget.cats[c]=v;else delete F.budget.cats[c]}closeSheet();save()},
   'bud-clear':b=>{const c=b.dataset.c;if(c==='total')delete F.budget.total;else delete F.budget.cats[c];closeSheet();save()},
   'sub-new':()=>subSheet(null),
