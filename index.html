@@ -1087,17 +1087,15 @@ function accAdjSheet(ds,sid){const L=(S.log[ds]||{})[sid];if(!L||typeof L!=='obj
       <div class="stp"><button type="button" class="ib" data-act="aa-step" data-id="${aid}" data-v="-1">−</button><b id="aa-${aid}" data-v="${pcs}">${pcs}</b><button type="button" class="ib" data-act="aa-step" data-id="${aid}" data-v="1">+</button></div></div></div>`}).join('')}</div>
     <div class="sheet-actions"><button class="btn primary" data-act="aa-save" data-d="${ds}" data-id="${sid}">Sichern</button></div>`)}
 const trTitle=ds=>{const v=S.trainLog[ds];if(v&&typeof v==='object'&&v.t)return v.t;const p=S.training[wd(parse(ds))];return p.title||(p.rest?'Zusatztraining':'Training')};
-function trData(mode){const t=sod(new Date()),ts=iso(t),start=[S.startDate||ts,...Object.keys(S.trainLog).filter(k=>S.trainLog[k])].sort()[0],n=mode==='week'?7:mode==='month'?30:365,days=[];
-  if(mode==='week'){const mo=new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7);for(let i=0;i<7;i++)days.push(iso(new Date(mo.getFullYear(),mo.getMonth(),mo.getDate()+i)))}
-  else for(let i=n-1;i>=0;i--)days.push(iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i)));
+function trData(mode){const t=sod(new Date()),ts=iso(t),start=[S.startDate||ts,...Object.keys(S.trainLog).filter(k=>S.trainLog[k])].sort()[0],days=rangeOf(mode,true),n=Math.max(1,days.filter(x=>x<=ts).length);
   const planned=ds=>ds>=start&&!S.training[wd(parse(ds))].rest&&(ds<ts||S.trainLog[ds]),done=ds=>!!S.trainLog[ds];
-  let bk;if(mode==='year'){bk=[];for(let i=11;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1),ym=d.getFullYear()+'-'+pad(d.getMonth()+1),dd=days.filter(x=>x.startsWith(ym));
+  let bk;if(mode==='year'){bk=[];for(const d of yearMonths()){const ym=d.getFullYear()+'-'+pad(d.getMonth()+1),dd=days.filter(x=>x.startsWith(ym));
       bk.push({l:MONTHS[d.getMonth()].slice(0,3),v:dd.filter(done).length,p:Math.max(dd.filter(planned).length,dd.filter(done).length)})}}
   else bk=days.map(ds=>{const d=parse(ds),rest=S.training[wd(d)].rest,dn=done(ds),miss=planned(ds)&&!dn&&ds<ts;return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:dn?1:0,p:planned(ds)||dn||(ds>ts&&ds>=start&&!rest)?1:0,c:dn&&rest?'#2f5bd3':'',pc:miss?'#ff453a':''}});
   const D=days.filter(done),P=days.filter(planned).length,types={};D.forEach(ds=>{const k=trTitle(ds);types[k]=(types[k]||0)+1});
-  const wk=mode==='week'?1:n/7,all=Object.keys(S.trainLog).filter(k=>S.trainLog[k]).sort();
+  const wk=mode==='week'?1:Math.max(1,n/7),all=Object.keys(S.trainLog).filter(k=>S.trainLog[k]).sort();
   return{days,bk,D,P,types,perWeek:D.length/wk,all,missed:Math.max(0,P-days.filter(ds=>planned(ds)&&done(ds)).length)}}
-function trainStatsHtml(){const d=trData(trMode),pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0,lab={week:'Mo–So diese Woche',month:'30 Tage',year:'12 Monate'}[trMode],w=wd(new Date());
+function trainStatsHtml(){const d=trData(trMode),pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0,lab={week:'Mo–So diese Woche',month:'diesen Monat',year:'dieses Jahr'}[trMode],w=wd(new Date());
   const plannedW=S.training.filter(x=>!x.rest).length,tmax=Math.max(1,...Object.values(d.types));
   return`<div class="seg" style="margin:0 0 12px">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${trMode===v?'on':''}" data-act="tr-mode" data-v="${v}">${t}</button>`).join('')}</div>
     <div class="bpst" style="margin-top:0"><div><b>${d.D.length}</b><span>Trainings</span></div><div><b>${pct}%</b><span>vom Plan</span></div><div><b>${fr(d.perWeek)}</b><span>pro Woche</span></div><div><b>${streak()}</b><span>Tage Serie</span></div></div>
@@ -1203,12 +1201,12 @@ function weightCard(){const l=lastW(),f=firstW(),wk=weighDue(),vals=[...S.weight
 /* ---------- Statistik ---------- */
 let statMode='week';
 function statData(mode){
-  const today=sod(new Date()),now=new Date(),nm=now.getHours()*60+now.getMinutes(),n=mode==='week'?7:mode==='month'?30:365;
-  let from=new Date(today);from.setDate(from.getDate()-n+1);const c=S.created?parse(S.created):from;if(c>from)from=c;
+  const today=sod(new Date()),now=new Date(),nm=now.getHours()*60+now.getMinutes(),[p0,p1]=periodBounds(mode,today);
+  let from=new Date(p0);const c=S.created?parse(S.created):from;if(c>from)from=c;
   const buckets=[],per={},acc={},days=[];let P=0,T=0;
-  if(mode==='year')for(let i=11;i>=0;i--){const d=new Date(today.getFullYear(),today.getMonth()-i,1);buckets.push({k:d.getFullYear()+'-'+pad(d.getMonth()+1),l:MONTHS[d.getMonth()].slice(0,3),p:0,v:0,kc:0,kd:0})}
-  for(let d=new Date(today.getFullYear(),today.getMonth(),today.getDate()-n+1);d<=today;d.setDate(d.getDate()+1)){
-    const ds=iso(d),isT=ds===iso(today),valid=d>=from;
+  if(mode==='year')for(const d of yearMonths()){buckets.push({k:d.getFullYear()+'-'+pad(d.getMonth()+1),l:MONTHS[d.getMonth()].slice(0,3),p:0,v:0,kc:0,kd:0})}
+  for(let d=new Date(p0);d<=p1;d.setDate(d.getDate()+1)){
+    const ds=iso(d),isT=ds===iso(today),valid=d>=from&&d<=today;
     let b=mode==='year'?buckets.find(x=>x.k===ds.slice(0,7)):null;
     if(mode==='year'&&!b)continue;
     if(!b){b={k:ds,l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),p:0,v:0,kc:0,kd:0};buckets.push(b)}
@@ -1230,7 +1228,7 @@ function barsSvg(bk,valKey,maxKey,col){const W=340,H=110,B=18,n=bk.length,gap=n>
       (hv>0?`<rect class="grow" style="animation-delay:${(i*(n>14?.012:.04)).toFixed(2)}s" x="${x.toFixed(1)}" y="${(H-hv).toFixed(1)}" width="${bw.toFixed(1)}" height="${hv.toFixed(1)}" rx="${r}" fill="${b.c||col}"/>`:'')+
       (b.l?`<text x="${(x+bw/2).toFixed(1)}" y="${H+13}" text-anchor="middle">${b.l}</text>`:'')}).join('')+'</svg>'}
 function statsHtml(){
-  const d=statData(statMode),pct=d.P?Math.round(d.T/d.P*100):0,lab={week:'letzte 7 Tage',month:'letzte 30 Tage',year:'letzte 12 Monate'}[statMode];
+  const d=statData(statMode),pct=d.P?Math.round(d.T/d.P*100):0,lab={week:'diese Woche (Mo–So)',month:'diesen Monat',year:'dieses Jahr'}[statMode];
   const kb=d.buckets.map(b=>({...b,avgk:b.kd?Math.round(b.kc/b.kd):0}));
   return`<div class="seg" style="margin:0 0 4px">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${statMode===v?'on':''}" data-act="stat-mode" data-v="${v}">${t}</button>`).join('')}</div>
     <p style="margin:6px 4px 14px">${lab}${d.from?' · ab '+dmy(d.from):''}</p>
@@ -1260,7 +1258,7 @@ function statsHtml(){
 }
 function statCard(){const d=statData('week'),pct=d.P?Math.round(d.T/d.P*100):0;
   return`<button class="hc" data-act="stats"><div class="hh"><span class="k" style="color:var(--teal)">${ico('chart')}Statistik</span><span class="r">Woche · Monat · Jahr${CHEV}</span></div>
-    <div class="hb"><div class="big">${pct}<small>% Treue · 7 Tage</small></div><div style="width:96px">${barsSvg(d.buckets,'v','p','var(--teal)')}</div></div></button>`}
+    <div class="hb"><div class="big">${pct}<small>% Treue · diese Woche</small></div><div style="width:96px">${barsSvg(d.buckets,'v','p','var(--teal)')}</div></div></button>`}
 
 /* ---------- Ersteinrichtung & Startbildschirm ---------- */
 function sampleHistory(st){
@@ -1378,8 +1376,12 @@ const hexRgb=h=>{h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2
 const lastOf=k=>[...HL(k)].sort((a,b)=>b.ts.localeCompare(a.ts))[0];
 function dayAgg(k,ds,f){const m=MET[k],L=HL(k).filter(e=>e.ts.startsWith(ds)&&e[f||m.main]!==undefined&&e[f||m.main]!=='');if(!L.length)return null;const v=L.map(e=>+e[f||m.main]);
   return m.agg==='sum'?v.reduce((a,b)=>a+b,0):m.agg==='max'?Math.max(...v):v.reduce((a,b)=>a+b,0)/v.length}
-function rangeOf(mode){const t=sod(new Date()),n=mode==='week'?7:mode==='month'?30:365,out=[];for(let i=n-1;i>=0;i--)out.push(iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i)));return out}
-function seriesOf(mode,fn){const days=rangeOf(mode);if(mode==='year'){const t=new Date(),bk=[];for(let i=11;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1),ym=d.getFullYear()+'-'+pad(d.getMonth()+1),vs=days.filter(x=>x.startsWith(ym)).map(fn).filter(v=>v!==null);
+/* Kalender-Zeitraum: Woche Mo–So, Monat ab dem 1., Jahr ab 1. Januar. full=true inkl. kommende Tage (für Diagramme) */
+function periodBounds(mode,t=sod(new Date())){if(mode==='week'){const a=new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7);return[a,new Date(a.getFullYear(),a.getMonth(),a.getDate()+6)]}
+  if(mode==='month')return[new Date(t.getFullYear(),t.getMonth(),1),new Date(t.getFullYear(),t.getMonth()+1,0)];return[new Date(t.getFullYear(),0,1),new Date(t.getFullYear(),11,31)]}
+function rangeOf(mode,full){const t=sod(new Date()),[a,b]=periodBounds(mode,t),e=full?b:t,out=[];for(let d=new Date(a);d<=e;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))out.push(iso(d));return out}
+const yearMonths=()=>{const y=new Date().getFullYear();return Array.from({length:12},(_,i)=>new Date(y,i,1))};
+function seriesOf(mode,fn){const days=rangeOf(mode,true);if(mode==='year'){const bk=[];for(const d of yearMonths()){const ym=d.getFullYear()+'-'+pad(d.getMonth()+1),vs=days.filter(x=>x.startsWith(ym)&&x<=iso(new Date())).map(fn).filter(v=>v!==null);
     bk.push({l:MONTHS[d.getMonth()].slice(0,3),v:vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:0})}return bk}
   return days.map(ds=>{const d=parse(ds),v=fn(ds);return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:v??0}})}
 function statsOf(vals){const v=vals.filter(x=>x!==null);if(!v.length)return null;return{n:v.length,avg:v.reduce((a,b)=>a+b,0)/v.length,min:Math.min(...v),max:Math.max(...v)}}
@@ -1408,7 +1410,7 @@ function metricHtml(k){
   if(k==='mood'){const s2=statsOf(days.map(ds=>dayAgg(k,ds,'stress')));extra.push(['Ø Stress',s2?fr(s2.avg)+'/10':'–'])}
   if(k==='digestion'){const c={};HL(k).filter(e=>days.includes(e.ts.slice(0,10))&&e.type).forEach(e=>c[e.type]=(c[e.type]||0)+1);const top1=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];extra.push(['Häufigster Typ',top1?'Typ '+top1[0]:'–'])}
   if(k==='soreness'){const c={};HL(k).filter(e=>days.includes(e.ts.slice(0,10))).forEach(e=>(e.mus||[]).forEach(x=>c[x]=(c[x]||0)+1));const t2=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);extra.push(['Am häufigsten',t2.join(', ')||'–'])}
-  const lab={week:'7 Tage',month:'30 Tage',year:'12 Monate'}[mMode],dec=k==='glucose'||k==='sleep'?1:0;
+  const lab={week:'Woche',month:'Monat',year:'Jahr'}[mMode],dec=k==='glucose'||k==='sleep'?1:0;
   return`<div class="mcard">${top}</div>
     <div class="seg" style="margin:14px 0 0">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${mMode===v?'on':''}" data-act="m-mode" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>
     <div class="calc" style="margin-top:10px">${barsSvg(seriesOf(mMode,ds=>dayAgg(k,ds)),'v',null,m.col)}
@@ -1618,14 +1620,14 @@ function metricSection(doc,k,mode,withChart=true){const m=MET[k],days=rangeOf(mo
   doc.kpis([['Ø '+(m.agg==='sum'?'pro Tag':m.unit),st?mVal(k,st.avg,dec)+(m.agg==='sum'?' '+mUnit(k):''):'–'],['Minimum',st?mVal(k,st.min,dec):'–'],['Maximum',st?mVal(k,st.max,dec):'–'],['Tage erfasst',st?st.n:0]]);
   if(withChart){const s=seriesOf(mode,ds=>dayAgg(k,ds));doc.bars(s.map(b=>b.v),s.map(b=>b.l),hexRgb(m.col))}
   doc.table([[40,'Datum'],[140,'Zeit'],[180,'Eintrag'],[430,'Notiz']],rows)}
-const modeLabel=m=>({week:'letzte 7 Tage',month:'letzte 30 Tage',year:'letzte 12 Monate'}[m]);
+const modeLabel=m=>({week:'diese Woche (Mo–So)',month:MONTHS[new Date().getMonth()]+' '+new Date().getFullYear(),year:'Jahr '+new Date().getFullYear()}[m]);
 function healthReport(){const mode='month',doc=PdfDoc('Gesundheitsbericht',modeLabel(mode)+' · bis '+dmy(iso(new Date())));
   Object.keys(MET).forEach(k=>{if(!HL(k).some(e=>rangeOf(mode).includes(e.ts.slice(0,10))))return;doc.h2(MET[k].name);metricSection(doc,k,mode,false)});
   const days=rangeOf(mode),bps=S.bp.filter(b=>days.includes(b.ts.slice(0,10))),bs=bpStats(bps);
   if(bps.length){doc.h2('Blutdruck');doc.kpis([['Messungen',bs.n],['Ø mmHg',bs.sys+'/'+bs.dia],['Ø Puls',bs.pulse||'–'],['Höchster',bs.max.sys+'/'+bs.max.dia]])}
   const ws=S.weights.filter(w=>days.includes(w.date)).sort((a,b)=>a.date.localeCompare(b.date));
   if(ws.length){doc.h2('Gewicht');doc.kpis([['Start',kg(ws[0].kg)+' kg'],['Aktuell',kg(ws.at(-1).kg)+' kg'],['Veränderung',(ws.at(-1).kg-ws[0].kg>=0?'+':'')+kg(ws.at(-1).kg-ws[0].kg)+' kg']])}
-  S.health.habits.forEach(h=>{const st=statsOf(days.map(ds=>habCount(h.id,ds))),q=quitInfo(h);doc.h2(h.name);doc.kpis([['Ø pro Tag',st?fr(st.avg):'–'],['Total 30 Tage',days.reduce((a,ds)=>a+habCount(h.id,ds),0)],['Status',q?q.d+' Tage frei':'aktiv']])});
+  S.health.habits.forEach(h=>{const st=statsOf(days.map(ds=>habCount(h.id,ds))),q=quitInfo(h);doc.h2(h.name);doc.kpis([['Ø pro Tag',st?fr(st.avg):'–'],['Total',days.reduce((a,ds)=>a+habCount(h.id,ds),0)],['Status',q?q.d+' Tage frei':'aktiv']])});
   const bl=S.health.blood.filter(p=>days.includes(p.date));bl.forEach(p=>{doc.h2('Blutwerte '+dmy(p.date)+(p.lab?' · '+p.lab:''));doc.table([[40,'Wert'],[200,'Ergebnis'],[290,'Einheit'],[360,'Referenz'],[470,'Status']],p.vals.map(v=>[v.n,fmt(+v.v),v.u,(v.lo||'…')+' – '+(v.hi||'…'),bvFlag(v)[2]]))});
   return doc.done()}
 
@@ -1911,7 +1913,7 @@ function renderHealth(){const ts=iso(new Date()),w=dayAgg('water',ts)||0,c=dayAg
     ${hRow('glucose','dropf','#ff9f0a','Nüchternblutzucker',metricSummary('glucose'))}${hRow('blood','dropf','#ff375f','Blutwerte',S.health.blood.length?S.health.blood.length+' Laborberichte · zuletzt '+dmy([...S.health.blood].sort((a,b)=>b.date.localeCompare(a.date))[0].date):'Labor-Ergebnisse erfassen')}</div>
   <div class="sh"><span>Gewohnheiten</span></div>
   <div class="list">${hRow('habits','flame','#ff9f0a','Sucht-Zähler',habSub)}</div>
-  <div class="list" style="margin-top:22px"><div class="row tap" data-act="health-pdf">${sq('share','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Gesundheitsbericht (PDF)</div><div class="rs">Alle Werte der letzten 30 Tage</div></div>${CHEV}</div></div>
+  <div class="list" style="margin-top:22px"><div class="row tap" data-act="health-pdf">${sq('share','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Gesundheitsbericht (PDF)</div><div class="rs">Alle Werte von diesem Monat</div></div>${CHEV}</div></div>
     <div class="row tap" data-act="stats">${sq('chart','var(--teal)')}<div class="rc"><div class="f1"><div class="rt">Gesamtstatistik</div><div class="rs">Woche · Monat · Jahr</div></div>${CHEV}</div></div></div>
   <div class="sf">Jeder Bereich hat eine eigene Statistik und einen PDF-Export. Alle Daten bleiben auf deinem iPhone.</div>`}
 
@@ -2017,7 +2019,7 @@ function renderHome(){
       return tile(weighDue().due?'weight-edit':'progress','','#c3a6ff','scale','Gewicht',l?kg(l.kg):'–','kg',l&&f?(l.kg-f.kg>=0?'+':'')+kg(l.kg-f.kg)+' kg seit Start':'noch kein Eintrag',`<div class="tl-spark">${spark(vals,64,28,'#c3a6ff')}</div>`)})()}
     ${tile('go','stock','var(--indigo)','box','Lager',`<span style="color:${stCol}">${empty.length||low.length||'OK'}</span>`,'',empty.length?'fehlt: '+empty.map(x=>esc(x.name)).join(', '):low.length?'bald leer: '+low.map(x=>esc(x.name)).join(', '):'alles vorrätig')}
     ${(()=>{const d=statData('week'),pct=d.P?Math.round(d.T/d.P*100):0;
-      return tile('stats','','var(--teal)','chart','Statistik',pct,'%','Treue · 7 Tage',`<div class="tl-bars">${barsSvg(d.buckets,'v','p','var(--teal)')}</div>`)})()}
+      return tile('stats','','var(--teal)','chart','Statistik',pct,'%','Treue · diese Woche',`<div class="tl-bars">${barsSvg(d.buckets,'v','p','var(--teal)')}</div>`)})()}
   </div>
   <div class="sh"><span>Heute einnehmen</span></div>
   ${checklist(ts,doses)}`;
@@ -2029,7 +2031,7 @@ function renderTraining(){
   const d7=trData('week'),d30=trData('month'),pw=S.training.filter(x=>!x.rest).length;
   $('#training').innerHTML=`${pageHead('Training')}
   <button class="tr-card" data-act="train-stats"><div class="hh"><span class="k" style="color:var(--tint2)">${ico('chart')}Statistik</span><span class="r">Alle Details${CHEV}</span></div>
-    <div class="tr-k"><div><b>${d7.D.length}<small>/${pw}</small></b><span>diese 7 Tage</span></div><div><b>${d30.D.length}</b><span>letzte 30 Tage</span></div><div><b>${streak()}</b><span>Tage Serie</span></div></div>
+    <div class="tr-k"><div><b>${d7.D.length}<small>/${pw}</small></b><span>diese Woche</span></div><div><b>${d30.D.length}</b><span>diesen Monat</span></div><div><b>${streak()}</b><span>Tage Serie</span></div></div>
     <div class="tr-b">${barsSvg(d30.bk,'v','p','var(--tint)')}</div></button>
   ${(()=>{const ap=S.plans.find(x=>x.id===S.activePlan);return`<div class="sh"><span>Aktiver Trainingsplan</span>${S.plans.length>1?`<span class="mu sm">${S.plans.length} Pläne</span>`:''}</div>
   <div class="list"><div class="row tap" data-act="plans">${sq('dumbbell','var(--tint)')}<div class="rc"><div class="f1"><div class="rt">${esc(ap?ap.name:'Trainingsplan')}</div><div class="rs">${S.training.filter(x=>!x.rest).length} Trainingstage pro Woche · tippen zum Wechseln oder Hinzufügen</div></div>${CHEV}</div></div></div>`})()}
