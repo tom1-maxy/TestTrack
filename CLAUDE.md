@@ -132,6 +132,10 @@
 - Gründlich: `python3 tools/crawl.py 390 home` (bzw. `training`, `meals`, `cal`, `health`, `settings`; Breite 1440 = PC) tippt jeden Knopf auf der Seite und in jedem geöffneten Fenster an und meldet JS-Fehler; pro Seite parallel im Hintergrund starten (dauert Minuten). `python3 tools/func_test.py` prüft wichtige Abläufe mit Werten (Abhaken, Wasser, Essen, Training, Blutdruck, PDFs …).
 - Neue Geräte zeigen zuerst die Einführung (`#intro`); in Tests vorher entfernen: `$('#intro').remove()`.
 
+## Offen (Stand 04.12.2026, 17 Uhr)
+- **Push-Cron prüfen:** Bis 16:50 lief `push.yml` nur per `workflow_dispatch`, noch nie per `schedule`. Julian hat die Cron-Zeile um 16:30 selbst auf `'1-59/5 * * * *'` geändert (Commit «Update push.yml»), damit GitHub den Zeitplan seinem Konto zuordnet. Prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/workflows/push.yml/runs?per_page=5"`. Läuft weiterhin nichts per schedule: Alternative suchen (z.B. externer Cron, der `workflow_dispatch` auslöst). Manuell auslösen geht: `gh api -X POST repos/tom1-maxy/TestTrack/actions/workflows/push.yml/dispatches -f ref=main`.
+- **Nächstes Projekt: Finanz-App** (eigene PWA, gleiches Firebase-Projekt/Login, übernimmt Ausgaben aus TestTrack). Julian will damit als Nächstes starten.
+
 ## Geplant / Ideen
 - **Login + Online-Sync mit Firebase** (gratis), damit iPhone und PC dieselben Daten haben.
   Später enge Freunde **nur per Einladung** mit eigenem Login, nicht öffentlich.
