@@ -1435,18 +1435,17 @@ function burst(x,y,t0,main){let o='';const R=Math.random,
   return o}
 const unboot=()=>{const b=document.getElementById('boot');if(b)b.remove()};
 function splash(done){
-  let la=0;try{la=+localStorage.getItem('testtrack-active')||0}catch(e){}
-  if(S.splash===false||RM||/demo/.test(location.search)||(!PRES&&Date.now()-la<10*60000)){unboot();done();return}
+  /* Überspringen nur, wenn iOS die App im gleichen Durchgang neu lädt (Session-Merker) oder sie vor <60 s noch offen war */
+  let la=0,ss=null;try{la=+localStorage.getItem('testtrack-active')||0;ss=sessionStorage.getItem('testtrack-sess');sessionStorage.setItem('testtrack-sess','1')}catch(e){}
+  if(S.splash===false||RM||/demo/.test(location.search)||(!PRES&&(ss||Date.now()-la<60000))){unboot();done();return}
   const PCV=innerWidth>=900&&innerWidth>innerHeight;const sp=document.createElement('div');sp.id='splash';
   sp.innerHTML=`<div class="sp-imgw"><img src="${PCV?'splash-pc.jpg':'splash.jpg'}" alt=""></div><div class="sp-vig"></div><div class="sp-white" style="animation-delay:1s"></div><div class="sp-white w2" style="animation-delay:1.42s"></div><div class="sp-b"></div>
     <div class="sp-logo"><span>Test</span><b>Track</b></div>`;
-  document.body.appendChild(sp);unboot();
-  const img=sp.querySelector('img'),place=()=>{const nw=img.naturalWidth||(PCV?1672:900),nh=img.naturalHeight||(PCV?941:1600),vw=innerWidth,vh=innerHeight,s=Math.max(vw/nw,vh/nh),px=PCV?.533:.598,py=PCV?.516:.487;
+  const img=sp.querySelector('img'),go2=()=>{document.body.appendChild(sp);unboot();img.complete?place():img.onload=place;setTimeout(end,3300);sp.addEventListener('click',end)},place=()=>{const nw=img.naturalWidth||(PCV?1672:900),nh=img.naturalHeight||(PCV?941:1600),vw=innerWidth,vh=innerHeight,s=Math.max(vw/nw,vh/nh),px=PCV?.533:.598,py=PCV?.516:.487;
     const x=(vw-nw*s)/2+px*nw*s,y=(vh-nh*s)/2+py*nh*s;sp.style.setProperty('--x',x+'px');sp.style.setProperty('--y',y+'px');
     sp.querySelector('.sp-b').innerHTML=`<svg class="sp-bolts" viewBox="0 0 ${vw} ${vh}">${burst(x,y,1.0,2)}${burst(x,y,1.42,1)}${burst(x,y,1.9,1)}</svg>`};
-  img.complete?place():img.onload=place;
   let fin=false;const end=()=>{if(fin)return;fin=true;sp.classList.add('out');setTimeout(()=>{sp.remove()},700);done()};
-  setTimeout(end,3300);sp.addEventListener('click',end);
+  let st=false;const start=()=>{if(st)return;st=true;go2()};(img.decode?img.decode():Promise.resolve()).then(start,start);setTimeout(start,600);
 }
 
 /* ================= Gesundheit: Tracker, Statistik, Protokolle ================= */
@@ -3147,7 +3146,7 @@ function renderSettings(){
 }
 
 setTimeout(prefetchPdfjs,8000);
-setTimeout(()=>{try{const v=ttSumCalc();if(JSON.stringify(v)!==JSON.stringify(S.ttSum))save()}catch(e){}},2000);
+setTimeout(()=>{try{const v=ttSumCalc();if(JSON.stringify(v)!==JSON.stringify(S.ttSum)&&!window.__wipe){S.ttSum=v;localStorage.setItem(KEY,JSON.stringify(S));syncDirty()}}catch(e){}},6000);
 function render(){if(!S.foodsInit){S.foods=S.foods||[];(S.health.products||[]).forEach(p=>upsertFood(prodToFood(p)));S.foodsInit=1}if(!S.emptiedSync){S.stock.forEach(it=>syncEmptied(it));S.emptiedSync=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}renderHome();renderTraining();renderMeals();renderCal();renderHealth();renderBP();renderSettings();runAnims();setTimeout(()=>JUST=null,50)}
 
 /* ---------- Sheet (iOS Page Sheet mit Navigationsleiste) ---------- */
@@ -4060,9 +4059,8 @@ document.addEventListener('change',async e=>{
 
 if(DEMO&&!(S.profile&&S.profile.onboarded)){if(FRESH){sampleHistory(S);S.weights=sampleWeights(80)}S.profile=Object.assign(S.profile||{},{height:180,birth:'2000-01-01',onboarded:true});if(!S.weights.length)S.weights=sampleWeights(80)}
 render();go('home');
-splash(()=>{if(!(S.profile&&S.profile.onboarded))showOnboarding(FRESH);else mcMaybe()});
+splash(()=>{if(!(S.profile&&S.profile.onboarded))showOnboarding(FRESH);else mcMaybe();setTimeout(syncStart,700)});
 SCR().addEventListener('scroll',onScroll,{passive:true});onScroll();
-setTimeout(syncStart,1200);
 let lastDay=iso(new Date());
 setInterval(()=>{if(document.body.classList.contains('open'))return;if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}renderHome();renderMeals();runAnims()},60000);
 const markActive=()=>{try{localStorage.setItem('testtrack-active',String(Date.now()))}catch(e){}};

@@ -1067,7 +1067,9 @@ function ttImport(buys){let n=0,ch=0;const ids=new Set();
   return{n,ch}}
 async function ttRun(manual){if(DEMO||!F.tt.on||ttBusy)return;if(!manual&&Date.now()-ttAt<15000)return;ttBusy=true;ttAt=Date.now();
   try{const res=await ttFetch();if(res===null){if(manual)ttMsg('TestTrack ist auf diesem Gerät nicht eingerichtet. Melde dich in beiden Apps mit dem gleichen Konto an.');return}
-    const r=ttImport(res.buys);F.tt.last=Date.now();if(res.sum)F.ttSum=res.sum;if(r.n)F.ttNew=(F.ttNew||0)+r.n;save();
+    const before=JSON.stringify([F.tx,F.ttSum,F.tt.map]),r=ttImport(res.buys);F.tt.last=Date.now();if(res.sum)F.ttSum=res.sum;if(r.n)F.ttNew=(F.ttNew||0)+r.n;
+    /* nur neu zeichnen, wenn sich etwas geändert hat (sonst ruckelt es beim Start) */
+    if(before!==JSON.stringify([F.tx,F.ttSum,F.tt.map]))save();else try{localStorage.setItem(KEY,JSON.stringify(F))}catch(e){}
     if(r.n&&!manual)toast((r.n===1?'1 Kauf':r.n+' Käufe')+' aus TestTrack übernommen');if(manual)ttMsg(r.n?(r.n===1?'1 neuer Kauf übernommen':r.n+' neue Käufe übernommen'):'Alles aktuell – keine neuen Käufe')}
   catch(e){console.warn('tt',e);if(manual)ttMsg(e&&e.message&&!e.code?e.message:fbErr(e))}finally{ttBusy=false}}
 const ttMsg=t=>{const e=$('#tt-msg');if(e)e.textContent=t;else toast(t,null,null,3000)};
@@ -1235,7 +1237,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;cons
 window.__day=today();
 render();replay($('#home'));
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-setTimeout(syncStart,300);
+/* Firebase erst laden, wenn der Start fertig animiert ist */
+setTimeout(()=>(window.requestIdleCallback||(f=>f()))(syncStart,{timeout:1500}),1200);
 </script>
 </body>
 </html>

@@ -16,8 +16,8 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v90**.
-   **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v2**) – nur hochzählen, wenn `finanz/` geändert wurde.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v91**.
+   **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v3**) – nur hochzählen, wenn `finanz/` geändert wurde.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -71,7 +71,7 @@
 - **Injektionsstellen** (v86): `SITES` (Po/Oberschenkel/Schulter/Bauch je links/rechts), aktive Stellen `S.sites` (`sitesOn()`), Verlauf `S.inj=[{id,ds,occ,stockId,site,t}]`. Nach dem Abhaken einer Vial-Einnahme öffnet `siteSheet(ds,occ)` (abschaltbar `S.siteAsk`), Vorschlag `nextSite()` = am längsten nicht benutzte Stelle. Checkliste zeigt «nächste Stelle» bzw. gewählte Stelle; Einnahme-Popup Zeile «Injektionsstelle» (`site-open`). Rückgängig entfernt den Eintrag. `site-cfg` = Stellen wählen.
 - **Arzt-Bericht** (v86): Gesundheit → «Arzt-Bericht (PDF)» (`doctorSheet`, Zeitraum 1/3/6/12 Monate `drMonths`) → `doctorReport(months)`: Person/BMI, Pläne mit Einnahmetreue, Injektionen mit Stellen, bis 4 Blutbefunde nebeneinander (hoch/tief), Blutdruck, Gewicht, Befinden. PDF-Schrift kann keine Pfeile – nur WinAnsi-Zeichen verwenden.
 - **Einführung** (v86): 4 Folien `INTRO`/`showIntro()` beim ersten Start über dem Onboarding (nicht im Demo), später Einstellungen → «Einführung ansehen». Flag `localStorage['testtrack-intro']`.
-- **Animationen** (v86): Diagramm-Balken (`data-g`) und Linien (`data-dr`) animieren nur noch über `replayCharts()` – beim Seitenwechsel (`replay`) und beim Öffnen eines Fensters (`openSheet`), nicht beim stillen Neuzeichnen (Entsperren, Minuten-Takt, Speichern). Splash wird übersprungen, wenn die App in den letzten 10 Min. aktiv war (`localStorage['testtrack-active']`, iOS lädt PWAs nach dem Entsperren teils neu); im Präsentations-Modus immer.
+- **Animationen** (v86): Diagramm-Balken (`data-g`) und Linien (`data-dr`) animieren nur noch über `replayCharts()` – beim Seitenwechsel (`replay`) und beim Öffnen eines Fensters (`openSheet`), nicht beim stillen Neuzeichnen (Entsperren, Minuten-Takt, Speichern). Splash (seit v91): wird nur übersprungen, wenn im gleichen Durchgang neu geladen wird (`sessionStorage['testtrack-sess']`, z.B. iOS lädt nach dem Entsperren neu) oder die App vor <60 s offen war (`testtrack-active`); nach «App ganz schliessen» kommt er wieder. Bild wird erst dekodiert (`img.decode`, max. 600 ms), dann startet die Animation. **Sync (`syncStart`) erst nach dem Splash** (im `splash`-Callback +700 ms), weil das Laden des Firebase-SDKs sonst die Animation ruckeln lässt. `S.ttSum` wird beim Start leise (ohne `render`) nach 6 s gespeichert. CashTrack: `syncStart` nach 1.2 s per `requestIdleCallback`, `ttRun` zeichnet nur bei Änderungen neu.
 - **Übersicht:**
   - Trainingskarte mit Wochenleiste Mo–So: hellblau = trainiert, **rot = verpasst**, **dunkelblau (#2f5bd3) = nachgeholt am Restday**.
   - Ringe für Supplements, Wasser und Kalorien.
