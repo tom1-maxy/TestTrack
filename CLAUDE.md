@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v74**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v75**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -98,6 +98,7 @@
   - **Einnahme-Popup** (`A.occ`, «Heute»): Kopf antippen = `sch-edit`; Abschnitt «Zubehör pro Einnahme» mit −/+ (`occAccHtml`, `occ-acc`, speichert direkt in `s.acc`) und «Neues Zubehör anlegen» (`data-then="occ:ds:id"` → zurück ins Popup).
   - **Kalender** zeigt oben nur den nächsten Tag mit Einnahmen (ab morgen), alle Einnahmen nach Uhrzeit (`nextDay()`).
 - **Gesundheit:**
+  - **Morgen-Check** (`mcMaybe`/`mcShow`, Overlay `#mc`, CSS-Klassen `mck-*` – nicht `mc-*`, das ist der Kalorien-Ring): ab 05:00 beim ersten Öffnen (Start nach Splash + `visibilitychange`). Schlaf (Bett/Aufstehen/Qualität), Energie, Stress, Muskelkater (inkl. «Kein Muskelkater» = `lvl:0`, Eintrag `mc:true`), Gewicht optional. Speichert in die normalen Tracker (`HL('sleep'|'mood'|'soreness')`, `S.weights`). `S.mcDay` = erledigt, `S.mcSkip` = mit ✕ verschoben → Karte «Morgen-Check offen» in der Übersicht. Schalter in den Einstellungen (`S.mcheck`, Standard an).
   - Wasser, Koffein, Schlaf (Bett- und Aufstehzeit, Dauer wird berechnet, Qualität), Gewicht, Stimmung, Gewohnheiten.
   - **Blutwerte:** PDF oder Foto. Die KI liest Datum, Labor und alle Werte (`BLOOD_PROMPT`, `bloodFromAI`), sonst pdf.js-Textparser (`parseLab`). Vergleich mit dem Vorbefund, Protokoll-PDF, Verlauf pro Wert.
 - **KI-Erkennung:** Einstellungen → KI-Erkennung. Der Schlüssel bleibt auf dem Gerät.

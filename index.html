@@ -440,6 +440,20 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 #onb .fgroup>label+label::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
 #onb .fgroup input{flex:1;min-width:0;background:transparent;border:0;margin:0;padding:12px 0;text-align:right;color:var(--l1);font:inherit;font-size:17px;outline:none;-webkit-appearance:none;appearance:none}
 #onb .fgroup input[type=date]{flex:none;background:var(--fill);border-radius:8px;padding:6px 10px;text-align:center}
+/* Morgen-Check */
+#mc{position:fixed;inset:0;z-index:95;background:radial-gradient(120% 60% at 50% 0%,#2a2214 0%,#000 55%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px);animation:mcIn .45s cubic-bezier(.2,.8,.2,1) both}
+#mc.out{animation:mcOut .35s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes mcIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}@keyframes mcOut{to{opacity:0;transform:translateY(24px)}}
+body.mc-open{overflow:hidden}
+.mck-x{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:34px;height:34px;border-radius:17px;border:0;background:rgba(120,120,128,.28);color:var(--l1);display:grid;place-items:center;padding:0;z-index:2;cursor:pointer}
+.mck-x svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.4;fill:none}
+.mck-in{max-width:560px;margin:0 auto}
+.mck-hd{display:flex;gap:12px;align-items:center;margin:26px 4px 18px}.mck-hd>svg{width:38px;height:38px;stroke:#ffcc66;stroke-width:1.8;fill:none;flex:none}
+.mck-hd h1{font-size:28px;margin:0;letter-spacing:-.02em}.mck-hd span{color:var(--l2);font-size:14px}
+.mck-c{background:var(--bg2);border-radius:16px;padding:14px;margin-bottom:12px}.mck-c .fgroup{background:var(--bg3)}
+.mck-t{display:flex;align-items:center;gap:7px;font-weight:600;font-size:15px;margin:0 2px 10px}.mck-t svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none}
+#mc .mck-c .lbl{margin:18px 4px 8px;display:block}#mc .mck-c .mck-t+.chipsel{margin-bottom:2px}.mck-dur{display:flex;justify-content:space-between;align-items:baseline;padding:10px 4px 0}.mck-dur b{font-size:20px}
+.mck-go{margin-top:8px}.mck-f{text-align:center;color:var(--l3);font-size:12px;margin:14px 0 0}
 /* Startbildschirm – #boot deckt ab dem ersten Bild alles ab, bis der Splash übernimmt */
 #boot{position:fixed;inset:0;z-index:200;background:#000}
 #splash{position:fixed;inset:0;z-index:100;background:#000;overflow:hidden;cursor:pointer}
@@ -816,6 +830,7 @@ const IC={
   box:'<path d="M12 3 20.5 7.5v9L12 21l-8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
   check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   gift:'<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/>',
   alert:'<path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/>',
   dumbbell:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
@@ -1290,6 +1305,34 @@ function entryForm(k,e){const m=MET[k],n=new Date(),now=iso(n)+'T'+pad(n.getHour
     else if(f.t==='chips')h+=`<div class="lbl">${f.l}</div><div class="chipsel" id="h-${f.k}">${f.opts.map(o=>`<button type="button" class="${(v||[]).includes(o)?'on':''}" data-act="h-chip">${o}</button>`).join('')}</div>`});
   return h}
 
+/* ---------- Morgen-Check: ab 05:00 beim ersten Öffnen (S.mcheck, S.mcDay, S.mcSkip) ---------- */
+const mcToday=()=>{const n=new Date();return n.getHours()>=5?iso(n):null};
+const mcOpen=()=>{const d=mcToday();return !!d&&S.mcheck!==false&&S.mcDay!==d&&S.mcSkip===d};
+function mcMaybe(){const d=mcToday();if(!d||S.mcheck===false||!(S.profile&&S.profile.onboarded))return;if(S.mcDay===d||S.mcSkip===d)return;
+  if(document.body.classList.contains('open')||$('#onb')||$('#mc'))return;mcShow()}
+function mcShow(){const ds=iso(new Date()),n=new Date(),sl=HL('sleep').find(x=>x.ts.slice(0,10)===ds)||{},last=lastOf('sleep')||{},md=HL('mood').find(x=>x.ts.slice(0,10)===ds)||{},
+    so=HL('soreness').find(x=>x.ts.slice(0,10)===ds&&x.mc)||{},wt=S.weights.find(x=>x.date===ds),lw=[...S.weights].sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const wake=sl.wake||(n.getHours()<13?pad(n.getHours())+':'+pad(Math.floor(n.getMinutes()/5)*5):'07:00'),bed=sl.bed||last.bed||'23:00',dm=((toMin(wake)-toMin(bed))%1440+1440)%1440;
+  const sc=(id,max,v)=>`<div class="scale" id="${id}" data-v="${v??''}">${Array.from({length:max},(_,i)=>`<button type="button" class="${+v===i+1?'on':''}" data-act="h-scale" data-v="${i+1}">${i+1}</button>`).join('')}</div>`;
+  const o=document.createElement('div');o.id='mc';
+  o.innerHTML=`<button class="mck-x" data-act="mc-later" aria-label="Später">${ico('x')}</button>
+  <div class="mck-in"><div class="mck-hd">${ico('sun')}<div><h1>Guten Morgen${S.profile.name?', '+esc(S.profile.name):''}</h1><span>${DAYS[wd(n)]}, ${n.getDate()}. ${MONTHS[n.getMonth()]} · kurz eintragen</span></div></div>
+    <div class="mck-c"><div class="mck-t" style="color:#a59dff">${ico('moon')}Schlaf</div>
+      <div class="fgroup"><label>Ins Bett<input type="time" id="h-bed" value="${bed}"></label><label>Aufgestanden<input type="time" id="h-wake" value="${wake}"></label></div>
+      <div class="mck-dur"><span class="mu">Geschlafen</span><b id="h-dur">${hm(dm/60)}</b></div><input type="hidden" id="h-h" value="${Math.round(dm/60*100)/100}">
+      <div class="lbl">Schlafqualität</div>${sc('mc-q',5,sl.q)}</div>
+    <div class="mck-c"><div class="mck-t" style="color:#ffd60a">${ico('bolt')}Energie & Stress</div>
+      <div class="lbl">Energielevel</div>${sc('mc-en',10,md.energy)}<div class="lbl">Stresslevel</div>${sc('mc-st',10,md.stress)}</div>
+    <div class="mck-c"><div class="mck-t" style="color:#ff6482">${ico('dumbbell')}Muskelkater</div>
+      <div class="chipsel"><button type="button" id="mc-none" class="${so.lvl===0?'on':''}" data-act="mc-none">Kein Muskelkater</button></div>
+      <div id="mc-sore" style="${so.lvl===0?'display:none':''}"><div class="lbl">Stärke</div>${sc('mc-sl',10,so.lvl||'')}
+      <div class="lbl">Wo?</div><div class="chipsel" id="mc-mus">${MUSCLES.map(m=>`<button type="button" class="${(so.mus||[]).includes(m)?'on':''}" data-act="h-chip">${m}</button>`).join('')}</div></div></div>
+    <div class="mck-c"><div class="mck-t" style="color:var(--tint)">${ico('scale')}Gewicht <span class="mu" style="font-weight:400">· optional</span></div>
+      <div class="fgroup"><label>Heute<input id="mc-kg" inputmode="decimal" value="${wt?fmt(wt.kg):''}" placeholder="${lw?fmt(lw.kg)+' kg (zuletzt)':'kg'}"></label></div></div>
+    <button class="btn primary full mck-go" data-act="mc-save">${ico('check')}Fertig</button>
+    <p class="mck-f">Ausschalten: Einstellungen → Morgen-Check</p></div>`;
+  document.body.appendChild(o);document.body.classList.add('mc-open')}
+function mcClose(){const o=$('#mc');document.body.classList.remove('mc-open');if(o){o.classList.add('out');setTimeout(()=>o.remove(),380)}}
 /* ---------- Gewohnheiten / Sucht-Zähler ---------- */
 const habCount=(hid,ds)=>(S.health.habitLog[ds]||{})[hid]||0;
 function habAvgBefore(h,ds,n=14){let t=0;for(let i=1;i<=n;i++)t+=habCount(h.id,addDays(ds,-i));return t/n}
@@ -1814,6 +1857,7 @@ function renderHome(){
   $('#home').innerHTML=`
   <div class="lt"><div><div class="lt-d">${DAYS[w]}, ${now.getDate()}. ${MONTHS[now.getMonth()]}</div><h1>${greet(now)}</h1></div>
     <div class="lt-r"><button class="konto-btn" data-act="konto" aria-label="Konto">${ico('wallet')}<span><small>Konto</small>CHF ${spentAll().toFixed(0)}</span></button><button class="gear" data-act="go" data-s="settings" aria-label="Einstellungen">${ico('gear')}</button></div></div>
+  ${mcOpen()?`<button class="due-card" style="margin-bottom:10px" data-act="mc-open">${ico('sun')}<div class="f1"><b>Morgen-Check offen</b><span>Schlaf, Energie, Stress und Muskelkater eintragen.</span></div>${CHEV}</button>`:''}
   <div class="wk tap" data-act="train-stats">
     <div class="hh"><span class="k" style="color:var(--tint2)">${ico(t.rest?'moon':'dumbbell')}${t.rest?'Restday':'Training'}</span><span class="r">Statistik${CHEV}</span></div>
     <div class="wk-t">${esc(title)}</div>
@@ -2606,6 +2650,7 @@ function renderSettings(){
     <div class="row tap" data-act="progress">${sq('user','var(--indigo)')}<div class="rc"><div class="f1"><div class="rt">Profil & Fortschritt</div><div class="rs">${ageOf(S.profile.birth)??'–'} Jahre · ${S.profile.height||'–'} cm · ${lastW()?kg(lastW().kg)+' kg':'–'}</div></div>${CHEV}</div></div>
     <div class="row tap" data-act="stats">${sq('chart','var(--teal)')}<div class="rc"><span class="rt f1">Statistik</span>${CHEV}</div></div>
     <div class="row tap" data-act="splash-toggle">${sq('pill','var(--gray)')}<div class="rc"><span class="rt f1">Startbildschirm-Animation</span><span class="tv2">${S.splash===false?'Aus':'An'}</span></div></div>
+    <div class="row tap" data-act="mc-toggle">${sq('sun','var(--orange)')}<div class="rc"><span class="rt f1">Morgen-Check ab 5 Uhr</span><span class="tv2">${S.mcheck===false?'Aus':'An'}</span></div></div>
     <div class="row tap" data-act="edit-start">${sq('calendar','var(--tint)')}<div class="rc"><span class="rt f1">Trainingsstart</span><span class="tv2">${dmy(S.startDate)}</span>${CHEV}</div></div>
     <div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><span class="rt f1">Erinnerungen</span>${CHEV}</div></div>
     <div class="row tap" data-act="ai-open">${sq('camera','var(--purple)')}<div class="rc"><span class="rt f1">KI-Erkennung</span><span class="tv2">${aiProv(aiKey())?'Aktiv':'Aus'}</span>${CHEV}</div></div>
@@ -3193,6 +3238,18 @@ const A={
   'o-mode':b=>{$('#o-mode').dataset.v=b.dataset.v;$$('#o-mode button').forEach(x=>x.classList.toggle('on',x===b))},
   'o-go':finishOnboarding,
   'splash-toggle':()=>{S.splash=S.splash===false;save()},
+  'mc-toggle':()=>{S.mcheck=S.mcheck===false;save()},
+  'mc-open':()=>mcShow(),
+  'mc-later':()=>{S.mcSkip=iso(new Date());save();mcClose();toast('Später eintragen – du findest es in der Übersicht')},
+  'mc-none':b=>{const on=!b.classList.contains('on');b.classList.toggle('on',on);$('#mc-sore').style.display=on?'none':'';if(on){$('#mc-sl').dataset.v='';$$('#mc-sl button,#mc-mus button').forEach(x=>x.classList.remove('on'))}},
+  'mc-save':()=>{const ds=iso(new Date()),v=id=>{const x=$('#'+id);return x&&x.dataset.v?+x.dataset.v:''};let n=0;
+    const bed=$('#h-bed').value,wake=$('#h-wake').value,hh=num($('#h-h').value);
+    if(bed&&wake&&hh>0){const e={ts:ds+'T'+wake,h:hh,q:v('mc-q'),bed,wake},ex=HL('sleep').find(x=>x.ts.slice(0,10)===ds);if(ex)Object.assign(ex,e);else HL('sleep').push({id:uid(),...e});n++}
+    const en=v('mc-en'),st=v('mc-st');if(en!==''||st!==''){const ex=HL('mood').find(x=>x.ts.slice(0,10)===ds),e={ts:ds+'T08:00',energy:en,stress:st};if(ex)Object.assign(ex,{energy:en,stress:st});else HL('mood').push({id:uid(),note:'',...e});n++}
+    const none=$('#mc-none').classList.contains('on'),sl=v('mc-sl'),mus=$$('#mc-mus .on').map(x=>x.textContent);
+    if(none||sl!==''){const ex=HL('soreness').find(x=>x.ts.slice(0,10)===ds&&x.mc),e={ts:ds+'T'+(wake||'07:00'),lvl:none?0:sl,mus:none?[]:mus,mc:true};if(ex)Object.assign(ex,e);else HL('soreness').push({id:uid(),...e});n++}
+    const kg=Math.round(num($('#mc-kg').value)*10)/10;if(kg>=30&&kg<=300){const ex=S.weights.find(x=>x.date===ds);if(ex)ex.kg=kg;else S.weights.push({id:uid(),date:ds,kg,note:'Morgen-Check'});n++}
+    S.mcDay=ds;delete S.mcSkip;save();mcClose();toast(n?'Eingetragen – guten Start in den Tag!':'Gespeichert')},
   /* Gesundheit */
   'supp-today':()=>{calMode='day';renderCal();go('cal')},
   'h-open':b=>{const k=b.dataset.k;if(k==='weight')return A.progress();if(k==='bp')return go('bp');if(k==='habits')return A.habits();if(k==='blood')return A.blood();
@@ -3457,11 +3514,11 @@ document.addEventListener('change',async e=>{
 
 if(DEMO&&!(S.profile&&S.profile.onboarded)){if(FRESH){sampleHistory(S);S.weights=sampleWeights(80)}S.profile=Object.assign(S.profile||{},{height:180,birth:'2000-01-01',onboarded:true});if(!S.weights.length)S.weights=sampleWeights(80)}
 render();go('home');
-splash(()=>{if(!(S.profile&&S.profile.onboarded))showOnboarding(FRESH)});
+splash(()=>{if(!(S.profile&&S.profile.onboarded))showOnboarding(FRESH);else mcMaybe()});
 SCR().addEventListener('scroll',onScroll,{passive:true});onScroll();
 let lastDay=iso(new Date());
 setInterval(()=>{if(document.body.classList.contains('open'))return;if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}renderHome();renderMeals();runAnims()},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render();mcMaybe()}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
