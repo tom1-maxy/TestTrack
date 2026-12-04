@@ -17,7 +17,7 @@
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
 2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v94**.
-   **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v10**) – nur hochzählen, wenn `finanz/` geändert wurde.
+   **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v11**) – nur hochzählen, wenn `finanz/` geändert wurde.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -140,6 +140,7 @@
 - **Budget Gesundheit automatisch** (v8): `budCats()` setzt `health` = TestTrack-Monatskosten, wenn kein eigenes (`healthAuto()`); `budTotal()` zählt das nur mit, wenn es eigene Budgets gibt.
 - **Fenster wegwischen** (v8): Touch nach unten an der Kopfzeile bzw. ganz oben (> 110 px) schliesst.
 - **Konten & Sparen** (v10): `F.acc={priv:{v,ds,t},spar:{v,ds,t}}` = einmal eingegebener Stand (`accSheet`), `balances()` rechnet alle Buchungen danach dazu (Privatkonto: Einnahmen − Ausgaben; Sparkonto: Kategorie `save` +, `fromsave` −). `save`/`fromsave` zählen in `sums()` nicht als Ausgabe/Einnahme. Übersicht oben zwei Kacheln Privatkonto/Sparkonto (`.acc-g`), in «Dein Monat» Zeile «Aufs Sparkonto» und Schluss «Noch frei für Freizeit & Co.».
+- **Schulden** (v11): `F.debts=[{id,name,dir:'they'|'me',items:[{id,amt,note,ds,paid?,lent?}]}]`. Zeile «Schulden» über den Konten (`debtRow`), Fenster `debtsSheet` → `personSheet` (Posten abhaken `debt-pay`, «Alles bezahlt», löschen) → `debtNewSheet`. Ausleihen bucht `dl_{itemId}`, Abhaken `d_{itemId}` (Kategorie `debt`, zählt nicht in `sums`/`monthPlan`, aber im Privatkonto).
 - **Verbindungs-Status** `ttStat()` / `F.tt.st` ('empty' = keine TestTrack-Daten im Konto, 'old' = TestTrack ohne `ttSum`), im TestTrack- und Gesundheits-Fenster. Ohne `F.ttSum` fragt CashTrack alle 20 s nach.
 - **Konto & Sync:** gleicher Code wie TestTrack, aber `users/{uid}/fin/…` und `localStorage['finanz-sync']`. Im gleichen Browser (PC) verbindet CashTrack sich beim ersten Start automatisch mit dem TestTrack-Login (`F.autoTried`). **iPhone:** Home-Bildschirm-Apps haben je eigenen Speicher → in CashTrack einmal selbst anmelden. Abmelden löscht nur `finanz*`-Schlüssel (meldet Firebase aber auch für TestTrack im gleichen Browser ab).
 - **Demo/Präsentation:** `?demo` oder Einstellungen → Präsentations-Modus (`localStorage['finanz-pres']`) → `KEY='finanz-demo'`, Beispieldaten `sampleState()` (6 Monate, Lehrlingslohn, Abos, Budget, TestTrack-Käufe).

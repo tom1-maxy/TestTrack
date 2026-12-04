@@ -648,7 +648,11 @@ input::placeholder,textarea::placeholder{color:var(--l3)}
 .mp-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-top:12px;font-weight:600;font-size:15px}.mp-t b{font-family:var(--rd);font-size:30px}
 .wdays{display:flex;gap:6px;margin:-12px 0 22px}.wdays button{flex:1;border:0;border-radius:10px;padding:10px 0;background:var(--bg3);color:var(--l2);font:inherit;font-size:14px;cursor:pointer}.wdays button.on{background:var(--tint);color:var(--on-tint);font-weight:600}
 .acc-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;cursor:pointer}.acc-g>div{background:var(--bg2);border-radius:14px;padding:12px 14px}
-.acc-g span{display:block;font-size:13px;color:var(--l2);font-weight:600}.acc-g b{display:block;font-family:var(--rd);font-size:26px;margin-top:4px;letter-spacing:0}.acc-g b:after{content:' CHF';font-size:13px;color:var(--l2);font-family:var(--sf);font-weight:600}
+.acc-g span{display:block;font-size:13px;color:var(--l2);font-weight:600}.acc-g b{display:block;font-family:var(--rd);font-size:26px;margin-top:4px;letter-spacing:0}.acc-g b.nochf{font-size:17px;font-family:var(--sf);font-weight:500;padding-top:8px}.acc-g b.nochf:after{content:''}.acc-g b:after{content:' CHF';font-size:13px;color:var(--l2);font-family:var(--sf);font-weight:600}
+.debt-r{display:flex;align-items:center;gap:12px;background:var(--bg2);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer}.debt-r b{display:block;font-size:16px;font-weight:600}.debt-r span{font-size:13px;color:var(--l2)}.debt-r span b{display:inline;font-size:13px;font-family:var(--rd)}
+.dav{width:32px;height:32px;border-radius:50%;background:rgba(255,179,64,.2);color:#ffb340;display:grid;place-items:center;font-weight:700;flex:none}
+.dchk{width:26px;height:26px;border-radius:50%;border:2px solid var(--l3);background:none;display:grid;place-items:center;flex:none;cursor:pointer;padding:0;color:transparent}.dchk svg{width:15px;height:15px;stroke-width:3}
+.dchk.on{background:var(--green);border-color:var(--green);color:#03200c}.row.dpaid .rt,.row.dpaid .amt{color:var(--l3);text-decoration:line-through}
 .src{display:inline-block;font-size:11px;font-weight:600;color:var(--tint);background:var(--tint15);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .bbar{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin-top:7px}
 .bbar i{display:block;height:100%;border-radius:3px;transition:width .9s cubic-bezier(.2,.85,.25,1)}
@@ -762,6 +766,8 @@ const IC={
   play:'<path d="M7 4.5v15l12-7.5z"/>',
   list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.01"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'};
 const ico=(n,cls='ico')=>`<svg class="${cls}" viewBox="0 0 24 24">${IC[n]||''}</svg>`;
 const sq=(icon,color)=>`<div class="sq" style="background:${color}"><svg viewBox="0 0 24 24">${IC[icon]||''}</svg></div>`;
@@ -780,6 +786,7 @@ const CATS={
   abo:['Abos & Handy','Abos','phone','#64d2ff'],
   other:['Sonstiges','Sonstiges','more','#8e8e93'],
   save:['Aufs Sparkonto','Sparen','coin','#86e3d6'],
+  debt:['Schulden','Schulden','users','#ffb340'],
   fromsave:['Vom Sparkonto','Vom Sparen','coin','#ffd60a'],
   salary:['Lohn','Lohn','wallet','#30d158'],
   family:['Eltern & Familie','Familie','home','#f6c1e0'],
@@ -787,6 +794,7 @@ const CATS={
   inother:['Andere Einnahme','Andere','coin','#86e3d6']};
 const OUT=['food','health','sport','transport','home','fun','shop','abo','other'],IN=['salary','family','gift','inother','fromsave'];
 const SAVE=['save','fromsave'];
+/* Schulden: F.debts=[{id,name,dir:'they'|'me',items:[{id,amt,note,ds,paid?,lent?}]}] – Buchungen mit cat 'debt' zählen nicht als Ausgabe/Einnahme, aber im Kontostand */
 const cat=k=>CATS[k]||CATS.other;
 const catSq=k=>sq(cat(k)[2],cat(k)[3]);
 
@@ -796,7 +804,7 @@ let F;
 try{F=JSON.parse(localStorage.getItem(KEY))}catch(e){F=null}
 if(DEMO&&(!F||PRES&&!sessionStorage.getItem('finanz-pres-ok'))){F=sampleState();try{sessionStorage.setItem('finanz-pres-ok','1')}catch(e){}}
 if(!F)F=emptyState();
-function migrate(){F.tx=F.tx||[];F.subs=F.subs||[];F.budget=F.budget||{};F.budget.cats=F.budget.cats||{};F.tt=F.tt||{on:true,from:curMonth()+'-01',map:{}};F.tt.map=F.tt.map||{};if(!F.created)F.created=today()}
+function migrate(){F.debts=F.debts||[];F.tx=F.tx||[];F.subs=F.subs||[];F.budget=F.budget||{};F.budget.cats=F.budget.cats||{};F.tt=F.tt||{on:true,from:curMonth()+'-01',map:{}};F.tt.map=F.tt.map||{};if(!F.created)F.created=today()}
 migrate();
 let syncSkip=false;
 function save(){if(window.__wipe)return;
@@ -854,7 +862,7 @@ function dueRest(m){const t=today(),end=m+'-'+pad(daysIn(+m.slice(0,4),+m.slice(
 
 /* ---------- Auswertungen ---------- */
 const txOf=m=>F.tx.filter(x=>x.ds.startsWith(m));
-function sums(m){const r={out:0,in:0,cat:{},save:0};txOf(m).forEach(x=>{if(x.cat==='save'){r.save+=+x.amt;return}if(x.cat==='fromsave'){r.save-=+x.amt;return}if(x.type==='in')r.in+=+x.amt;else{r.out+=+x.amt;r.cat[x.cat]=(r.cat[x.cat]||0)+(+x.amt)}});r.out=r2(r.out);r.in=r2(r.in);return r}
+function sums(m){const r={out:0,in:0,cat:{},save:0};txOf(m).forEach(x=>{if(x.cat==='debt')return;if(x.cat==='save'){r.save+=+x.amt;return}if(x.cat==='fromsave'){r.save-=+x.amt;return}if(x.type==='in')r.in+=+x.amt;else{r.out+=+x.amt;r.cat[x.cat]=(r.cat[x.cat]||0)+(+x.amt)}});r.out=r2(r.out);r.in=r2(r.in);return r}
 const budCats=()=>{const B=Object.assign({},F.budget.cats||{});if(!(B.health>0)&&F.tt&&F.tt.on&&F.ttSum&&F.ttSum.monthly>0)B.health=r2(F.ttSum.monthly);return B};
 const healthAuto=()=>!((F.budget.cats||{}).health>0)&&F.tt&&F.tt.on&&F.ttSum&&F.ttSum.monthly>0;
 /* Gesamtbudget: selbst gesetzt, sonst Summe der eigenen Budgets (+ Gesundheit aus TestTrack, aber nur wenn es eigene gibt) */
@@ -874,13 +882,45 @@ function accSheet(){const B=balances();openSheet('Kontostand',`<p>Gib einmal ein
   <p>Geld aufs Sparkonto: Ausgabe mit Kategorie «Sparen» (oder in der Planung jeden Monat automatisch). Vom Sparkonto holen: Einnahme «Vom Sparen».</p>
   <div class="sheet-actions"><button class="btn primary" data-act="acc-save">Sichern</button></div>`)}
 
+/* ---------- Schulden ---------- */
+const dOpen=p=>p.items.filter(i=>!i.paid).reduce((a,i)=>a+(+i.amt),0);
+const debtTot=()=>{let they=0,me=0;(F.debts||[]).forEach(p=>{const o=dOpen(p);if(p.dir==='me')me+=o;else they+=o});return{they:r2(they),me:r2(me)}};
+function debtRow(){const T=debtTot();if(!T.they&&!T.me&&!(F.debts||[]).length)return`<div class="debt-r tap" data-act="debt-new">${sq('users','#ffb340')}<div class="f1"><b>Schulden</b><span>Wer schuldet dir etwas? Tippen zum Erfassen.</span></div>${CHEV}</div>`;
+  return`<div class="debt-r tap" data-act="debts">${sq('users','#ffb340')}<div class="f1"><b>Schulden</b><span>${T.they?'Dir schuldet man <b style="color:var(--green)">'+money(T.they)+'</b>':'Niemand schuldet dir etwas'}${T.me?' · Du schuldest <b style="color:var(--orange)">'+money(T.me)+'</b>':''}</span></div>${CHEV}</div>`}
+function debtsSheet(){const L=[...(F.debts||[])].sort((a,b)=>dOpen(b)-dOpen(a)),T=debtTot();
+  const row=p=>{const o=dOpen(p),n=p.items.filter(i=>!i.paid).length;return`<div class="row tap" data-act="debt-p" data-id="${p.id}"><div class="dav">${esc((p.name||'?')[0].toUpperCase())}</div><div class="rc"><div class="f1" style="min-width:0"><div class="rt">${esc(p.name)}</div><div class="rs">${o?n+(n===1?' offener Posten':' offene Posten'):'alles bezahlt ✓'}</div></div><span class="amt" style="color:${!o?'var(--l3)':p.dir==='me'?'var(--orange)':'var(--green)'}">${money(o)}</span>${CHEV}</div></div>`};
+  const they=L.filter(p=>p.dir!=='me'),me=L.filter(p=>p.dir==='me');
+  openSheet('Schulden',`<div class="konto-hero"><div class="kh-split" style="grid-template-columns:1fr 1fr;margin-top:0"><div>Dir schuldet man<b style="font-size:24px;color:var(--green)">${money(T.they)}</b></div><div>Du schuldest<b style="font-size:24px;color:${T.me?'var(--orange)':'var(--l1)'}">${money(T.me)}</b></div></div></div>
+  ${they.length?`<div class="lbl">Schulden dir</div><div class="list">${they.map(row).join('')}</div>`:''}
+  ${me.length?`<div class="lbl">Du schuldest</div><div class="list">${me.map(row).join('')}</div>`:''}
+  ${!L.length?`<div class="empty-c">${ico('users')}<br>Noch keine Schulden erfasst.</div>`:''}
+  <div class="sh-act"><button class="btn primary" data-act="debt-new">${ico('plus')}Schuld erfassen</button></div>`)}
+function debtNewSheet(pid){const p=(F.debts||[]).find(x=>x.id===pid),dir=p?p.dir:'they';
+  openSheet(p?esc(p.name):'Schuld erfassen',`
+  ${p?'':`<div class="seg" id="db-dir" style="margin:0 0 6px">${[['they','Schuldet mir'],['me','Ich schulde']].map(([v,t])=>`<button class="${dir===v?'on':''}" data-act="db-dir" data-v="${v}">${t}</button>`).join('')}</div>`}
+  <div class="amt-in"><span>CHF</span><input id="tx-amt" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
+  ${p?'':`<label>Name<input id="db-name" list="db-names" placeholder="z.B. Luca" autocomplete="off"></label><datalist id="db-names">${(F.debts||[]).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>`}
+  <label>Wofür<input id="db-note" placeholder="z.B. Kino, Pizza" autocomplete="off"></label>
+  <label>Datum<input type="date" id="db-ds" value="${today()}"></label>
+  ${tog('db-lent','Geld ging von meinem Konto weg',dir!=='me')}
+  <p id="db-hint">${dir==='me'?'Schalter an = du hast das Geld bekommen (kommt aufs Privatkonto).':'Schalter an = das Geld wird jetzt vom Privatkonto abgezogen und beim Abhaken wieder gutgeschrieben.'}</p>
+  <div class="sheet-actions"><button class="btn primary" data-act="debt-save" data-id="${p?p.id:''}">Sichern</button></div>`);
+  if(!p)setTimeout(()=>{const i=$('#tx-amt');if(i)i.focus()},0)}
+function personSheet(id){const p=(F.debts||[]).find(x=>x.id===id);if(!p)return debtsSheet();const o=dOpen(p),its=[...p.items].sort((a,b)=>(!!a.paid)-(!!b.paid)||b.ds.localeCompare(a.ds));
+  openSheet(esc(p.name),`<div class="konto-hero"><div class="kh-l">${p.dir==='me'?'Du schuldest '+esc(p.name):esc(p.name)+' schuldet dir'}</div><div class="kh-v"><small>CHF</small>${money0(Math.floor(o))}<span class="kh-r">.${money(o).slice(-2)}</span></div></div>
+  <div class="list">${its.map(i=>`<div class="row ${i.paid?'dpaid':''}"><button class="dchk ${i.paid?'on':''}" data-act="debt-pay" data-p="${p.id}" data-i="${i.id}" aria-label="bezahlt">${ico('check')}</button><div class="rc"><div class="f1" style="min-width:0"><div class="rt">${esc(i.note||'Ohne Notiz')}</div><div class="rs">${short(i.ds)}${i.paid?' · bezahlt '+short(i.paid):''}</div></div><span class="amt">${money(i.amt)}</span><button class="ib del" data-act="debt-del" data-p="${p.id}" data-i="${i.id}" aria-label="löschen">${ico('trash')}</button></div></div>`).join('')||'<div class="row"><div class="rc"><span class="mu">Keine Posten.</span></div></div>'}</div>
+  <div class="sf" style="margin-top:-14px">Kreis antippen = bezahlt. Die Rückzahlung wird automatisch aufs Privatkonto gebucht.</div>
+  <div class="sh-act">${o?`<button class="btn ghost" data-act="debt-all" data-p="${p.id}">Alles bezahlt</button>`:''}<button class="btn primary" data-act="debt-new" data-p="${p.id}">${ico('plus')}Posten</button></div>
+  <div class="sheet-actions"><button class="btn danger" data-act="debt-pdel" data-p="${p.id}">${esc(p.name)} löschen</button></div>`)}
+function debtPay(p,i,on){const id='d_'+i.id;F.tx=F.tx.filter(x=>x.id!==id);if(on){i.paid=today();F.tx.push({id,ds:today(),amt:+i.amt,type:p.dir==='me'?'out':'in',cat:'debt',note:(p.dir==='me'?'Zurückbezahlt an ':'Rückzahlung von ')+p.name+(i.note?' · '+i.note:''),src:'debt',t:Date.now()})}else delete i.paid}
+
 /* ---------- Dein Monat: gebucht + noch kommende Zahlungen, Budgets als Mindestplan ---------- */
 const ALLTAG=['food','fun','shop'];
 function monthPlan(m){const t=today(),end=m+'-'+pad(daysIn(+m.slice(0,4),+m.slice(5)-1)),items=txOf(m).map(x=>({...x,done:true}));
   if(end>t)F.subs.forEach(s=>{subDates(s,t>=m+'-01'?t:addDays(m+'-01',-1),end).forEach(ds=>items.push({ds,amt:+s.amt,type:s.type,cat:s.cat,note:s.name,src:'sub',done:false}));
     if(s.l13&&m.slice(5)==='12'){const ds=m+'-'+s.start.slice(8);if(ds>t&&ds>=s.start&&!(s.end&&ds>s.end))items.push({ds,amt:+s.amt,type:'in',cat:s.cat,src:'sub',done:false})}});
   const r={in:0,inDone:0,inNext:null,g:{fix:[0,0],health:[0,0],alltag:[0,0],other:[0,0],save:[0,0]}},byCat={};
-  items.forEach(x=>{if(x.cat==='fromsave')return;if(x.cat==='save'){r.g.save[0]+=+x.amt;if(x.done)r.g.save[1]+=+x.amt;return}if(x.type==='in'){r.in+=+x.amt;if(x.done)r.inDone+=+x.amt;else if(!r.inNext||+x.amt>+r.inNext.amt)r.inNext=x;return}
+  items.forEach(x=>{if(x.cat==='fromsave'||x.cat==='debt')return;if(x.cat==='save'){r.g.save[0]+=+x.amt;if(x.done)r.g.save[1]+=+x.amt;return}if(x.type==='in'){r.in+=+x.amt;if(x.done)r.inDone+=+x.amt;else if(!r.inNext||+x.amt>+r.inNext.amt)r.inNext=x;return}
     const k=x.cat==='health'?'health':ALLTAG.includes(x.cat)?'alltag':x.src==='sub'?'fix':'other';byCat[k+'|'+x.cat]=(byCat[k+'|'+x.cat]||0)+(+x.amt);if(x.done)r.g[k][1]+=+x.amt});
   const B=budCats();Object.keys(B).forEach(c=>{if(!(B[c]>0))return;const k=c==='health'?'health':ALLTAG.includes(c)?'alltag':'other',key=k+'|'+c;if((byCat[key]||0)<B[c])byCat[key]=+B[c]});
   Object.keys(byCat).forEach(key=>{r.g[key.split('|')[0]][0]+=byCat[key]});
@@ -928,8 +968,8 @@ function renderHome(){const now=new Date(),m=curMonth(),S=sums(m),bt=budTotal(),
   ${!DEMO&&!F.subs.some(isLohn)&&!F.lohnX?`<button class="due-card tt-card" style="margin-bottom:10px" data-act="lohn-new">${ico('wallet')}<div class="f1"><b>Lohn eintragen</b><span>Brutto, Abzüge und Zahltag – danach kommt er jeden Monat automatisch.</span></div>${CHEV}</button>`:''}
   ${F.ttNew>0?`<button class="due-card tt-card" style="margin-bottom:10px" data-act="tt-seen">${ico('pill')}<div class="f1"><b>${F.ttNew===1?'1 Kauf':F.ttNew+' Käufe'} aus TestTrack übernommen</b><span>Automatisch als Ausgabe unter «Gesundheit» eingetragen.</span></div>${CHEV}</button>`:''}
   ${ov.length?`<button class="due-card ov" style="margin-bottom:10px" data-act="go" data-s="budget">${ico('alert')}<div class="f1"><b>Budget überschritten</b><span>${ov.map(o=>esc(cat(o.c)[1])+' (+'+money0(o.over)+')').join(', ')}</span></div>${CHEV}</button>`:''}
-  ${(()=>{const B=balances();if(B.priv===null&&B.spar===null)return`<button class="due-card tt-card" style="margin-bottom:10px" data-act="acc">${ico('wallet')}<div class="f1"><b>Kontostand eintragen</b><span>Privat- und Sparkonto – einmal eingeben, danach rechnet CashTrack mit.</span></div>${CHEV}</button>`;
-    return`<div class="acc-g tap" data-act="acc"><div><span>Privatkonto</span><b style="${B.priv<0?'color:var(--red)':''}">${B.priv===null?'–':(B.priv<0?'−':'')+money0(B.priv)}</b></div><div><span>Sparkonto</span><b style="color:var(--green)">${B.spar===null?'–':money0(B.spar)}</b></div></div>`})()}
+  ${(()=>{const B=balances();if(B.priv===null&&B.spar===null)return`${debtRow()}<button class="due-card tt-card" style="margin-bottom:10px" data-act="acc">${ico('wallet')}<div class="f1"><b>Kontostand eintragen</b><span>Privat- und Sparkonto – einmal eingeben, danach rechnet CashTrack mit.</span></div>${CHEV}</button>`;
+    return`${debtRow()}<div class="acc-g tap" data-act="acc"><div><span>Privatkonto</span>${B.priv===null?'<b class="nochf mu">antippen</b>':`<b style="${B.priv<0?'color:var(--red)':''}">${(B.priv<0?'−':'')+money0(B.priv)}</b>`}</div><div><span>Sparkonto</span>${B.spar===null?'<b class="nochf mu">antippen</b>':`<b style="color:var(--green)">${money0(B.spar)}</b>`}</div></div>`})()}
   ${(()=>{const P=monthPlan(m),G=P.g,row=(k,l,ic,col,sub,act)=>`<div class="mp-r tap" data-act="${act}" ${act==='go'?'data-s="subs"':''}><span class="mp-i" style="background:${col}">${ico(ic)}</span><div class="f1"><div class="mp-l">${l}</div><div class="mp-s">${sub}</div></div><b>−${money0(G[k][0])}</b></div>`;
     return`<div class="konto-hero mp"><div class="kh-l">Dein Monat · ${mName(m)}</div>
     <div class="mp-r tap" data-act="go" data-s="subs"><span class="mp-i" style="background:var(--green)">${ico('wallet')}</span><div class="f1"><div class="mp-l">Einnahmen</div><div class="mp-s">${P.inNext?esc(P.inNext.note||'Lohn')+' kommt am '+short(P.inNext.ds):P.in?'alles erhalten':'noch nichts eingetragen – tippen'}</div></div><b style="color:var(--green)">+${money0(P.in)}</b></div>
@@ -1009,6 +1049,7 @@ function renderSettings(){const st=syncSt();
   <div class="list" style="margin-bottom:16px"><div class="row tap" data-act="sync-open">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Konto & Sync</div><div class="rs" id="sync-rs">${syncLabel()}</div></div>${CHEV}</div></div></div>
   <div class="list">
     <div class="row tap" data-act="tt-open">${sq('pill','var(--tint)')}<div class="rc"><div class="f1"><div class="rt">Verbindung zu TestTrack</div><div class="rs">${F.tt.on?'Käufe aus dem Lager übernehmen':'Aus'}</div></div><span class="tv2">${F.tt.on?'An':'Aus'}</span>${CHEV}</div></div>
+    <div class="row tap" data-act="debts">${sq('users','#ffb340')}<div class="rc"><span class="rt f1">Schulden</span>${CHEV}</div></div>
     <div class="row tap" data-act="stats">${sq('chart','var(--teal)')}<div class="rc"><span class="rt f1">Verlauf & Kategorien</span>${CHEV}</div></div>
     <a class="row tap" href="../">${sq('link','var(--indigo)')}<div class="rc"><span class="rt f1">TestTrack öffnen</span>${CHEV}</div></a>
     ${PRES?'':`<div class="row tap" data-act="pres-on">${sq('play','var(--orange)')}<div class="rc"><div class="f1"><div class="rt">Präsentations-Modus</div><div class="rs">Beispieldaten zeigen – deine Daten bleiben geschützt</div></div>${CHEV}</div></div>`}
@@ -1307,6 +1348,21 @@ const A={
   'go-budget':()=>go('budget'),
   'go-tx':()=>{txM=curMonth();txF='out';go('tx')},
   acc:()=>accSheet(),
+  debts:()=>debtsSheet(),
+  'debt-p':b=>personSheet(b.dataset.id),
+  'debt-new':b=>debtNewSheet(b.dataset.p),
+  'db-dir':b=>{$$('#db-dir button').forEach(x=>x.classList.toggle('on',x===b));const me=b.dataset.v==='me';$('#db-lent').checked=!me;$('#db-hint').textContent=me?'Schalter an = du hast das Geld bekommen (kommt aufs Privatkonto).':'Schalter an = das Geld wird jetzt vom Privatkonto abgezogen und beim Abhaken wieder gutgeschrieben.'},
+  'debt-save':b=>{const amt=r2(num($('#tx-amt').value));if(!(amt>0)){alert('Bitte einen Betrag eingeben.');return}
+    let p=(F.debts||[]).find(x=>x.id===b.dataset.id);if(!p){const name=($('#db-name').value||'').trim();if(!name){alert('Bitte einen Namen eingeben.');$('#db-name').focus();return}
+      const dir=($('#db-dir .on')||{dataset:{v:'they'}}).dataset.v;p=F.debts.find(x=>x.name.toLowerCase()===name.toLowerCase()&&x.dir===dir);if(!p){p={id:uid(),name,dir,items:[]};F.debts.push(p)}}
+    const it={id:uid(),amt,note:$('#db-note').value.trim(),ds:$('#db-ds').value||today()};
+    if($('#db-lent').checked){it.lent=1;F.tx.push({id:'dl_'+it.id,ds:it.ds,amt,type:p.dir==='me'?'in':'out',cat:'debt',note:(p.dir==='me'?'Geliehen von ':'Geliehen an ')+p.name+(it.note?' · '+it.note:''),src:'debt',t:Date.now()})}
+    p.items.push(it);save();personSheet(p.id);toast('Gesichert')},
+  'debt-pay':b=>{const p=F.debts.find(x=>x.id===b.dataset.p),i=p&&p.items.find(x=>x.id===b.dataset.i);if(!i)return;const on=!i.paid;debtPay(p,i,on);save();personSheet(p.id);
+    toast(on?(p.dir==='me'?'Bezahlt – vom Privatkonto abgezogen':'Bezahlt – '+money(i.amt)+' aufs Privatkonto'):'Wieder offen')},
+  'debt-all':b=>{const p=F.debts.find(x=>x.id===b.dataset.p);if(!p)return;p.items.filter(i=>!i.paid).forEach(i=>debtPay(p,i,true));save();personSheet(p.id);toast('Alles bezahlt ✓')},
+  'debt-del':b=>{const p=F.debts.find(x=>x.id===b.dataset.p);if(!p||!confirm('Diesen Posten löschen?'))return;const i=b.dataset.i;F.tx=F.tx.filter(x=>x.id!=='d_'+i&&x.id!=='dl_'+i);p.items=p.items.filter(x=>x.id!==i);save();personSheet(p.id)},
+  'debt-pdel':b=>{const p=F.debts.find(x=>x.id===b.dataset.p);if(!p||!confirm(`${p.name} mit allen Posten löschen?`))return;p.items.forEach(i=>{F.tx=F.tx.filter(x=>x.id!=='d_'+i.id&&x.id!=='dl_'+i.id)});F.debts=F.debts.filter(x=>x!==p);save();debtsSheet()},
   'acc-save':()=>{const t=today(),T=Date.now(),g=id=>{const v=$(id).value.trim();return v===''?null:{v:r2(num(v)),ds:t,t:T}};F.acc={priv:g('#ac-priv'),spar:g('#ac-spar')};closeSheet();save();toast('Kontostand gesichert')},
   'lohn-new':()=>lohnSheet(null),
   'inc-new':()=>{const d=new Date(),mo=iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+((7-wd(d))%7)));subSheet(null,{type:'in',cat:'family',every:'w',start:mo,name:'Essensgeld'})},
