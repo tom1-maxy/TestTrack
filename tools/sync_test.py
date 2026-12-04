@@ -47,7 +47,7 @@ with sync_playwright() as p:
     print('A nach Registrierung: store keys',len(STORE),'| sync',A.evaluate("()=>{const s=syncSt();return [s.uid,s.email,Object.keys(s.h).length,s.err||'']}"))
     A.screenshot(path='/tmp/s_a1.png')
     # Gerät B: frisch, Onboarding -> "Schon ein Konto? Anmelden"
-    B,eB=newpage(b,'http://localhost:8771/index.html');B.wait_for_timeout(3500)
+    B,eB=newpage(b,'http://localhost:8771/index.html');B.wait_for_timeout(3500);B.evaluate("()=>{const i=$('#intro');if(i)i.remove()}")
     print('B onboarding:',B.evaluate("()=>!!$('#onb')"))
     B.click('#onb [data-act=sync-open] >> nth=0');B.wait_for_timeout(500)
     B.fill('#sy-em','julian@test.ch');B.fill('#sy-pw','falsch');B.click('[data-act=sync-login]');B.wait_for_timeout(800)
@@ -75,7 +75,7 @@ with sync_playwright() as p:
     C.evaluate("()=>A['sync-open']()");C.wait_for_timeout(500);C.screenshot(path='/tmp/s_c2.png');C.click('[data-act=sync-out]');C.wait_for_timeout(3500)
     print('C abgemeldet + geleert:',C.evaluate("()=>[Object.keys(localStorage).filter(k=>/^testtrack/.test(k)).filter(k=>k!=='testtrack-v1'||JSON.parse(localStorage[k]).profile.onboarded),S.stock.length,!!$('#onb')]"))
     print('Letzte Änderung online:',json.loads(STORE[[k for k in STORE if 'k_profile' in k][0]]['d'])['name'])
-    C.click('#onb [data-act=sync-open] >> nth=0');C.wait_for_timeout(500);C.fill('#sy-em','julian@test.ch');C.fill('#sy-pw','geheim123');C.click('[data-act=sync-login]');C.wait_for_timeout(2500)
+    C.evaluate("()=>{const i=$('#intro');if(i)i.remove()}");C.click('#onb [data-act=sync-open] >> nth=0');C.wait_for_timeout(500);C.fill('#sy-em','julian@test.ch');C.fill('#sy-pw','geheim123');C.click('[data-act=sync-login]');C.wait_for_timeout(2500)
     print('C wieder angemeldet:',C.evaluate("()=>[S.profile.name,S.stock.length,!!$('#onb')]"))
     # Demo: nichts
     D,eD=newpage(b,'http://localhost:8771/index.html?demo');print('Demo label:',D.evaluate("()=>syncLabel()"))

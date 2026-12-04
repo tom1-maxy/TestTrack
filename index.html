@@ -444,6 +444,20 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .due-card.rv-due{background:rgba(142,197,255,.13);border-color:rgba(142,197,255,.4);color:var(--tint)}
 .ai-meal{display:flex;gap:12px;align-items:center;background:var(--bg2);border-radius:14px;padding:10px;margin-bottom:14px}.ai-meal img{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none}.ai-meal .rs{margin-top:3px}
 .push-card{display:flex;gap:12px;align-items:center;background:var(--bg2);border-radius:14px;padding:14px;margin-bottom:10px}.push-card b{display:block;font-size:16px}.push-card span{display:block;font-size:13px;color:var(--l2);margin-top:2px;line-height:1.35}.push-card.on b{color:var(--green)}
+.site-g{display:flex;flex-direction:column;gap:10px}.site-r{display:grid;grid-template-columns:110px 1fr 1fr;gap:10px;align-items:center}.site-r>span{font-weight:600;color:var(--l1);font-size:16px}
+.site-b{border:0;background:var(--fill);color:var(--l1);border-radius:14px;padding:14px 8px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid transparent}
+.site-b small{font-size:11px;font-weight:600;color:var(--tint)}.site-b.sug{border-color:rgba(142,197,255,.6)}.site-b.on{background:var(--tint);color:var(--on-tint)}.site-b.on small{color:var(--on-tint)}
+#intro{position:fixed;inset:0;z-index:150;background:radial-gradient(120% 70% at 50% 0%,#14243a 0%,#000 62%);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px);animation:inFade .4s both}@keyframes inFade{from{opacity:0}to{opacity:1}}
+#intro.out{animation:onbOut .45s cubic-bezier(.4,0,.2,1) forwards}
+.in-skip{align-self:flex-end;margin:14px 18px 0;border:0;background:none;color:var(--l2);font:inherit;font-size:16px;cursor:pointer;padding:8px}
+.in-track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.in-track::-webkit-scrollbar{display:none}
+.in-s{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:center;padding:0 max(32px,calc(50% - 230px));box-sizing:border-box;max-width:100%}
+.in-ic{width:92px;height:92px;border-radius:26px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 14px 50px color-mix(in srgb,var(--c) 35%,transparent);margin-bottom:28px}
+.in-ic svg{width:46px;height:46px;stroke:var(--c);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.in-s h1{font-size:34px;line-height:1.12;margin:0 0 14px}.in-s h1 span{color:var(--tint)}.in-s p{color:var(--l2);font-size:17px;line-height:1.45;margin:0 0 22px}
+.in-ch{display:flex;flex-wrap:wrap;gap:8px}.in-ch span{background:var(--fill);color:var(--l1);border-radius:16px;padding:7px 13px;font-size:14px;font-weight:600}
+.in-ft{padding:0 24px;max-width:460px;width:100%;margin:0 auto;box-sizing:border-box}.in-dots{display:flex;gap:8px;justify-content:center;margin:0 0 20px}
+.in-dots i{width:8px;height:8px;border-radius:4px;background:rgba(235,235,245,.25);transition:all .3s}.in-dots i.on{width:22px;background:var(--tint)}
 .cr-card{background:var(--bg2);border-radius:16px;padding:14px 16px 12px;margin-bottom:12px}.cr-t{font-size:13px;color:var(--l2);font-weight:600}.cr-w{font-size:18px;font-weight:700;margin:3px 0 6px}
 .cr-f{font-size:12px;color:var(--l3);margin-top:2px}.cr-bars>div{display:grid;grid-template-columns:96px 1fr 64px;align-items:center;gap:10px;margin:8px 0;font-size:13px;color:var(--l2)}.cr-bars b{text-align:right;color:var(--l1);font-size:14px}
 .rv-card{margin-top:14px;background:var(--bg2);border-radius:16px;padding:16px 18px}.rv-h{display:flex;align-items:center;gap:6px;color:var(--tint);font-size:13px;font-weight:600}.rv-h svg{width:16px;height:16px}
@@ -1028,7 +1042,9 @@ function runAnims(root=document){requestAnimationFrame(()=>requestAnimationFrame
   root.querySelectorAll('[data-cnt]').forEach(e=>{const a=+e.dataset.from,b=+e.dataset.cnt;if(a===b||RM)return;const t0=performance.now();
     const step=t=>{const k=Math.min(1,(t-t0)/900),ease=1-Math.pow(1-k,3);e.textContent=Math.round(a+(b-a)*ease);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
 }))}
-function replay(sec){sec.querySelectorAll('[data-fo]').forEach(e=>{e.style.transition='none';e.style.strokeDashoffset=e.dataset.c});
+/* Diagramm-Animationen (Balken wachsen, Linien zeichnen) nur beim Öffnen einer Seite/eines Fensters – nicht bei jedem stillen Neuzeichnen (z.B. nach dem Entsperren) */
+function replayCharts(root){if(RM||!root)return;const L=root.querySelectorAll('[data-g],[data-dr]');if(!L.length)return;L.forEach(e=>e.classList.remove('grow','draw'));void root.getBoundingClientRect();L.forEach(e=>e.classList.add(e.hasAttribute('data-g')?'grow':'draw'))}
+function replay(sec){replayCharts(sec);sec.querySelectorAll('[data-fo]').forEach(e=>{e.style.transition='none';e.style.strokeDashoffset=e.dataset.c});
   sec.querySelectorAll('[data-fw]').forEach(e=>{e.style.transition='none';e.style.width='0%'});
   sec.querySelectorAll('[data-cnt]').forEach(e=>e.dataset.from=0);
   void sec.offsetWidth;sec.querySelectorAll('[data-fo],[data-fw]').forEach(e=>e.style.transition='');runAnims(sec)}
@@ -1170,10 +1186,29 @@ function checklist(ds,doses,mode){
     return`<div class="row tap ${on?'done':''} ${sk?'skipped':''}" data-act="occ" data-d="${ds}" data-id="${d.id}" data-drag="sch" data-did="${d.sid}">
       <button class="ck ${on?'on':''} ${sk?'sk':''} ${JUST===d.id?'just':''}" ${future||sk?'disabled':''} data-act="take" data-d="${ds}" data-id="${d.id}" aria-label="abhaken">${on?'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':sk?'<svg viewBox="0 0 24 24"><path d="M7 12h10"/></svg>':''}</button>
       ${thumb(it,38)}
-      <div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${d.time} · ${doseTxt(it,d.dose,d.unit)}${sk?' · <span class="orc">ausgelassen</span>':''}${d.moved?' · <span style="color:var(--tint)">verschoben vom '+short(d.moved)+'</span>':''}${accTxt(d.sid)}${it.qty<=0&&!on&&!sk?' · <span class="red">nicht an Lager</span>':''}</div></div>
+      <div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">${d.time} · ${doseTxt(it,d.dose,d.unit)}${sk?' · <span class="orc">ausgelassen</span>':''}${d.moved?' · <span style="color:var(--tint)">verschoben vom '+short(d.moved)+'</span>':''}${isInj(it)&&!sk?(()=>{const x=on&&injOf(ds,d.id);return on?(x?' · <span style="color:var(--tint)">'+siteName(x.site)+'</span>':''):' · <span style="color:var(--tint)">nächste Stelle: '+siteName(nextSite(it.id))+'</span>'})():''}${accTxt(d.sid)}${it.qty<=0&&!on&&!sk?' · <span class="red">nicht an Lager</span>':''}</div></div>
       <span class="ib more" aria-hidden="true">${ico('more')}</span></div>
     </div>`}).join(''),'Heute ist nichts geplant.');
 }
+
+/* ---------- Injektionsstellen: S.inj=[{id,ds,occ,stockId,site,t}], aktive Stellen S.sites ---------- */
+const SITES=[['po-l','Po links'],['po-r','Po rechts'],['os-l','Oberschenkel links'],['os-r','Oberschenkel rechts'],['sh-l','Schulter links'],['sh-r','Schulter rechts'],['ba-l','Bauch links'],['ba-r','Bauch rechts']];
+const siteName=k=>(SITES.find(x=>x[0]===k)||[k,k])[1];
+const sitesOn=()=>{const s=(S.sites&&S.sites.length?S.sites:['po-l','po-r','os-l','os-r','sh-l','sh-r']).filter(k=>SITES.some(x=>x[0]===k));return s.length?s:['po-l','po-r']};
+const isInj=it=>!!it&&it.form==='vial';
+const injOf=(ds,occ)=>(S.inj||[]).find(x=>x.ds===ds&&x.occ===occ);
+/* Vorschlag: aktive Stelle, die am längsten nicht benutzt wurde (nie benutzt = zuerst, in Reihenfolge) */
+function nextSite(stockId){const on=sitesOn(),last={};(S.inj||[]).filter(x=>!stockId||x.stockId===stockId).forEach(x=>{if(!last[x.site]||x.ds+x.t>last[x.site])last[x.site]=x.ds+x.t});
+  return on.slice().sort((a,b)=>(last[a]||'')<(last[b]||'')?-1:(last[a]||'')>(last[b]||'')?1:on.indexOf(a)-on.indexOf(b))[0]}
+function siteSheet(ds,occ){const it=stockById((schOf(occ.split('@')[0])||{}).stockId);if(!it)return;const cur=injOf(ds,occ),sug=nextSite(it.id),on=sitesOn();
+  const recent=(S.inj||[]).filter(x=>x.stockId===it.id&&!(x.ds===ds&&x.occ===occ)).sort((a,b)=>(b.ds+b.t).localeCompare(a.ds+a.t)).slice(0,4);
+  const grp=[['Po','po'],['Oberschenkel','os'],['Schulter','sh'],['Bauch','ba']].filter(([,k])=>on.some(x=>x.startsWith(k)));
+  openSheet('Injektionsstelle',`<p style="margin:0 4px 12px">Wo hast du ${esc(it.name)} gespritzt? ${cur?'':'<b style="color:var(--tint)">Vorschlag: '+siteName(sug)+'</b>'}</p>
+    <div class="site-g">${grp.map(([l,k])=>`<div class="site-r"><span>${l}</span>${['l','r'].map(sd=>{const key=k+'-'+sd;if(!on.includes(key))return'<i></i>';const sel=cur?cur.site===key:key===sug;
+      return`<button class="site-b ${sel?'on':''} ${!cur&&key===sug?'sug':''}" data-act="site-pick" data-d="${ds}" data-id="${occ}" data-v="${key}">${sd==='l'?'Links':'Rechts'}${!cur&&key===sug?'<small>Vorschlag</small>':''}</button>`}).join('')}</div>`).join('')}</div>
+    ${recent.length?`<div class="lbl">Zuletzt</div><div class="list">${recent.map(x=>`<div class="row"><div class="rc"><span class="rt f1">${siteName(x.site)}</span><span class="tv2">${dmy(x.ds)}</span></div></div>`).join('')}</div>`:''}
+    <div class="sh-act"><button class="btn ghost" data-act="site-cfg" data-d="${ds}" data-id="${occ}">Stellen anpassen</button>${cur?`<button class="btn ghost danger-t" data-act="site-clear" data-d="${ds}" data-id="${occ}">Entfernen</button>`:`<button class="btn ghost" data-act="site-later">Später</button>`}</div>
+    <div class="sf">Regelmässig wechseln schont das Gewebe. TestTrack schlägt immer die Stelle vor, die am längsten nicht dran war.</div>`)}
 
 /* ---------- Pausen, Auslassen, Verschieben ---------- */
 const schOf=id=>S.schedule.find(x=>x.id===id);
@@ -1209,7 +1244,7 @@ function weightChart(){
   const area=`M${pts[0][0]},${H-B} `+pts.map(p=>`L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')+` L${pts.at(-1)[0]},${H-B} Z`;
   const lab=[new Date(t0),new Date((t0+t1)/2),new Date(t1)].map((d,i)=>`<text x="${[L,(L+W-R)/2,W-R][i]}" y="${H-5}" text-anchor="${['start','middle','end'][i]}">${pad(d.getDate())}.${pad(d.getMonth()+1)}.</text>`).join('');
   return`<svg class="wchart" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8ec5ff" stop-opacity=".35"/><stop offset="1" stop-color="#8ec5ff" stop-opacity="0"/></linearGradient></defs>${g}${lab}
-    ${pts.length>1?`<path d="${area}" fill="url(#wg)" class="fadein"/><polyline class="draw" fill="none" stroke="#8ec5ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${line}" pathLength="1"/>`:''}
+    ${pts.length>1?`<path d="${area}" fill="url(#wg)" class="fadein"/><polyline data-dr="1" fill="none" stroke="#8ec5ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${line}" pathLength="1"/>`:''}
     ${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="#000" stroke="#8ec5ff" stroke-width="2"/>`).join('')}</svg>`;
 }
 function progressHtml(){
@@ -1264,7 +1299,7 @@ function barsSvg(bk,valKey,maxKey,col){const W=340,H=110,B=18,n=bk.length,gap=n>
   const max=Math.max(1,...bk.map(b=>Math.max(maxKey?b[maxKey]:0,b[valKey])));
   return`<svg class="stchart" viewBox="0 0 ${W} ${H+B}">`+bk.map((b,i)=>{const x=i*(bw+gap),hp=maxKey?b[maxKey]/max*H:0,hv=b[valKey]/max*H,r=Math.min(4,bw/2);
     return(maxKey?`<rect x="${x.toFixed(1)}" y="${(H-hp).toFixed(1)}" width="${bw.toFixed(1)}" height="${hp.toFixed(1)}" rx="${r}" fill="${b.pc||'rgba(235,235,245,.1)'}"/>`:'')+
-      (hv>0?`<rect class="grow" style="animation-delay:${(i*(n>14?.012:.04)).toFixed(2)}s" x="${x.toFixed(1)}" y="${(H-hv).toFixed(1)}" width="${bw.toFixed(1)}" height="${hv.toFixed(1)}" rx="${r}" fill="${b.c||col}"/>`:'')+
+      (hv>0?`<rect data-g="1" style="animation-delay:${(i*(n>14?.012:.04)).toFixed(2)}s" x="${x.toFixed(1)}" y="${(H-hv).toFixed(1)}" width="${bw.toFixed(1)}" height="${hv.toFixed(1)}" rx="${r}" fill="${b.c||col}"/>`:'')+
       (b.l?`<text x="${(x+bw/2).toFixed(1)}" y="${H+13}" text-anchor="middle">${b.l}</text>`:'')}).join('')+'</svg>'}
 function statsHtml(){
   const d=statData(statMode),pct=d.P?Math.round(d.T/d.P*100):0,lab={week:'diese Woche (Mo–So)',month:'diesen Monat',year:'dieses Jahr'}[statMode];
@@ -1319,11 +1354,24 @@ function sampleHistory(st){
     if(i>12){S.health.habitLog[ds]=S.health.habitLog[ds]||{};S.health.habitLog[ds][S.health.habits[0].id]=Math.round(R(4,12));S.health.habitLog[ds][S.health.habits[1].id]=Math.round(R(2,7))}
     else{S.health.habitLog[ds]=S.health.habitLog[ds]||{};S.health.habitLog[ds][S.health.habits[1].id]=Math.round(R(2,6))}
     if(i%6!==0)S.eat[ds]=S.meals.filter((m,k)=>(i+k)%7!==0).map(m=>({id:uid(),mealId:m.id,kcal:Math.round(m.kcal*(0.9+((i*13+m.kcal)%20)/100)),protein:m.protein,fat:m.fat,carbs:m.carbs,fiber:m.fiber}));}
+  {const rot=['po-l','po-r','os-l','os-r','sh-l','sh-r'];let k=0;S.inj=[];Object.keys(S.log).sort().forEach(ds=>Object.keys(S.log[ds]).forEach(occ=>{const s=schOf(occ.split('@')[0]),it=s&&stockById(s.stockId);if(it&&it.form==='vial')S.inj.push({id:uid(),ds,occ,stockId:it.id,site:rot[k++%rot.length],t:'08:05'})}))}
   S.health.habits[0].quit=iso(new Date(today.getFullYear(),today.getMonth(),today.getDate()-12));S.health.habits[0].price=0.45;S.health.habits[1].price=0.4;
   S.health.blood=[{id:uid(),date:iso(new Date(today.getFullYear(),today.getMonth(),today.getDate()-45)),lab:'Hausarzt',vals:[{n:'Testosteron gesamt',v:'24.1',u:'nmol/l',lo:'8.6',hi:'29'},{n:'Östradiol (E2)',v:'118',u:'pmol/l',lo:'41',hi:'159'},{n:'Hämatokrit',v:'47',u:'%',lo:'40',hi:'52'},{n:'Hämoglobin',v:'158',u:'g/l',lo:'135',hi:'175'},{n:'HDL',v:'1.1',u:'mmol/l',lo:'1',hi:''},{n:'LDL',v:'3.2',u:'mmol/l',lo:'',hi:'3'}]},
     {id:uid(),date:iso(new Date(today.getFullYear(),today.getMonth(),today.getDate()-5)),lab:'Hausarzt',vals:[{n:'Testosteron gesamt',v:'27.8',u:'nmol/l',lo:'8.6',hi:'29'},{n:'Östradiol (E2)',v:'171',u:'pmol/l',lo:'41',hi:'159'},{n:'Hämatokrit',v:'50',u:'%',lo:'40',hi:'52'},{n:'Hämoglobin',v:'166',u:'g/l',lo:'135',hi:'175'},{n:'HDL',v:'1.0',u:'mmol/l',lo:'1',hi:''},{n:'LDL',v:'3.4',u:'mmol/l',lo:'',hi:'3'}]}];
   S=sv;
 }
+
+/* ---------- Einführung (4 Folien): beim ersten Start über dem Onboarding, später in den Einstellungen ---------- */
+const INTRO=[['pill','var(--tint)','Willkommen bei <span>TestTrack</span>','Dein persönliches Cockpit für Körper und Gesundheit – alles in einer App.',['Training','Ernährung','Supplements','Gesundheit']],
+  ['dumbbell','#8ec5ff','Training & <span>Ernährung</span>','Trainingspläne mit Gewichten und Fortschritt. Kalorien und Makros – per Scanner oder Foto mit KI.',['Fortschritt in kg','Barcode-Scanner','Essen per Foto']],
+  ['syringe','#a59dff','Supplements & <span>Medikamente</span>','Einnahmeplan zum Abhaken, Lager mit Warnung vor dem Leerwerden, Injektionsstellen im Wechsel.',['Mitteilungen','Lager & Kosten','Injektionsstellen']],
+  ['spark','#ffd60a','Gesundheit & <span>KI</span>','Schlaf, Energie, Blutdruck und Blutwerte. Die KI liest Laborberichte und schreibt deinen Wochenrückblick.',['Blutwerte per Foto','Wochenrückblick','Arzt-Bericht']]];
+function showIntro(){if($('#intro'))return;const o=document.createElement('div');o.id='intro';
+  o.innerHTML=`<button class="in-skip" data-act="intro-close">Überspringen</button><div class="in-track" id="in-track">${INTRO.map(([ic,col,t,d,ch],i)=>`<section class="in-s">
+    <div class="in-ic" style="--c:${col}"><svg viewBox="0 0 24 24">${IC[ic]}</svg></div><h1>${t}</h1><p>${d}</p><div class="in-ch">${ch.map(x=>`<span>${x}</span>`).join('')}</div></section>`).join('')}</div>
+    <div class="in-ft"><div class="in-dots">${INTRO.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div><button class="btn primary full" id="in-next" data-act="intro-next">Weiter</button></div>`;
+  document.body.appendChild(o);const tr=$('#in-track');tr.addEventListener('scroll',()=>{const i=Math.round(tr.scrollLeft/tr.clientWidth);$$('#intro .in-dots i').forEach((x,k)=>x.classList.toggle('on',k===i));$('#in-next').textContent=i>=INTRO.length-1?"Los geht's":'Weiter'},{passive:true})}
+function closeIntro(){const o=$('#intro');if(!o)return;try{localStorage.setItem('testtrack-intro','1')}catch(e){}o.classList.add('out');setTimeout(()=>o.remove(),450)}
 function showOnboarding(fresh){
   const o=document.createElement('div');o.id='onb';
   o.innerHTML=`<div class="onb-in" id="onb1"><div class="onb-logo">${ico('pill')}</div><h1>Willkommen bei<br><span>TestTrack</span></h1>
@@ -1338,6 +1386,7 @@ function showOnboarding(fresh){
     <button class="btn primary full" style="margin-top:18px" data-act="o-go">Los geht's</button>
     <label class="onb-imp">${ico('download')}Ich habe eine Sicherung – Daten laden<input type="file" accept=".json,application/json" id="f-import" class="vh"></label></div>`;
   document.body.appendChild(o);document.body.classList.add('onb-open');
+  if(fresh&&!DEMO)showIntro();
 }
 function onbStep2(){const a=$('#onb1'),b=$('#onb2');if(!a||!b)return;a.hidden=true;b.hidden=false}
 function finishOnboarding(){
@@ -1369,7 +1418,8 @@ function burst(x,y,t0,main){let o='';const R=Math.random,
   return o}
 const unboot=()=>{const b=document.getElementById('boot');if(b)b.remove()};
 function splash(done){
-  if(S.splash===false||RM||/demo/.test(location.search)){unboot();done();return}
+  let la=0;try{la=+localStorage.getItem('testtrack-active')||0}catch(e){}
+  if(S.splash===false||RM||/demo/.test(location.search)||(!PRES&&Date.now()-la<10*60000)){unboot();done();return}
   const PCV=innerWidth>=900&&innerWidth>innerHeight;const sp=document.createElement('div');sp.id='splash';
   sp.innerHTML=`<div class="sp-imgw"><img src="${PCV?'splash-pc.jpg':'splash.jpg'}" alt=""></div><div class="sp-vig"></div><div class="sp-white" style="animation-delay:1s"></div><div class="sp-white w2" style="animation-delay:1.42s"></div><div class="sp-b"></div>
     <div class="sp-logo"><span>Test</span><b>Track</b></div>`;
@@ -1638,7 +1688,7 @@ function lineSvg(pts,col,lo,hi){if(!pts.length)return'';const W=340,H=150,L=34,R
   if(lo!==''&&hi!==''&&lo!==undefined&&hi!==undefined&&!isNaN(lo)&&!isNaN(hi))g=`<rect x="${L}" y="${Y(+hi)}" width="${W-L-R}" height="${Math.max(0,Y(+lo)-Y(+hi))}" fill="rgba(48,209,88,.1)"/>`+g;
   const P=pts.map(p=>[X(p[0]),Y(p[1])]);
   return`<svg class="wchart" viewBox="0 0 ${W} ${H}">${g}<text x="${L}" y="${H-5}">${short(pts[0][0])}</text><text x="${W-R}" y="${H-5}" text-anchor="end">${short(pts.at(-1)[0])}</text>
-    ${P.length>1?`<polyline class="draw" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${P.map(p=>p.map(x=>x.toFixed(1)).join(',')).join(' ')}" pathLength="1"/>`:''}${P.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="#000" stroke="${col}" stroke-width="2"/>`).join('')}</svg>`}
+    ${P.length>1?`<polyline data-dr="1" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${P.map(p=>p.map(x=>x.toFixed(1)).join(',')).join(' ')}" pathLength="1"/>`:''}${P.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="#000" stroke="${col}" stroke-width="2"/>`).join('')}</svg>`}
 
 /* ---------- PDF-Dokument (mehrseitig, ohne Internet) ---------- */
 const GR=[.45,.45,.47];
@@ -1955,7 +2005,8 @@ function renderHealth(){const ts=iso(new Date()),w=dayAgg('water',ts)||0,c=dayAg
     ${hRow('glucose','dropf','#ff9f0a','Nüchternblutzucker',metricSummary('glucose'))}${hRow('blood','dropf','#ff375f','Blutwerte',S.health.blood.length?S.health.blood.length+' Laborberichte · zuletzt '+dmy([...S.health.blood].sort((a,b)=>b.date.localeCompare(a.date))[0].date):'Labor-Ergebnisse erfassen')}</div>
   <div class="sh"><span>Gewohnheiten</span></div>
   <div class="list">${hRow('habits','flame','#ff9f0a','Sucht-Zähler',habSub)}</div>
-  <div class="list" style="margin-top:22px"><div class="row tap" data-act="health-pdf">${sq('share','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Gesundheitsbericht (PDF)</div><div class="rs">Alle Werte von diesem Monat</div></div>${CHEV}</div></div>
+  <div class="list" style="margin-top:22px"><div class="row tap" data-act="doctor">${sq('heart','var(--red)')}<div class="rc"><div class="f1"><div class="rt">Arzt-Bericht (PDF)</div><div class="rs">Alles Wichtige für den nächsten Termin</div></div>${CHEV}</div></div>
+    <div class="row tap" data-act="health-pdf">${sq('share','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Gesundheitsbericht (PDF)</div><div class="rs">Alle Werte von diesem Monat</div></div>${CHEV}</div></div>
     <div class="row tap" data-act="review">${sq('spark','var(--purple)')}<div class="rc"><div class="f1"><div class="rt">Wochenrückblick</div><div class="rs">Deine Woche auf einen Blick – mit KI</div></div>${CHEV}</div></div>
     <div class="row tap" data-act="corr">${sq('link','var(--indigo)')}<div class="rc"><div class="f1"><div class="rt">Zusammenhänge</div><div class="rs">Schlaf, Energie, Koffein und Training</div></div>${CHEV}</div></div>
     <div class="row tap" data-act="stats">${sq('chart','var(--teal)')}<div class="rc"><div class="f1"><div class="rt">Gesamtstatistik</div><div class="rs">Woche · Monat · Jahr</div></div>${CHEV}</div></div></div>
@@ -2036,7 +2087,7 @@ function scatterSvg(P,col,xl,yl){const W=340,H=170,L=30,R=10,T=10,B=30,xs=P.map(
   const g=[0,.5,1].map(f=>{const v=y0+(y1-y0)*f;return`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="rgba(235,235,245,.08)"/><text x="${L-5}" y="${(Y(v)+3.5).toFixed(1)}" text-anchor="end">${fr(v,0)}</text>`}).join('');
   return`<svg class="wchart" viewBox="0 0 ${W} ${H}">${g}<text x="${L}" y="${H-14}">${fr(x0+px,1)}</text><text x="${W-R}" y="${H-14}" text-anchor="end">${fr(x1-px,1)}</text><text x="${(L+W-R)/2}" y="${H-1}" text-anchor="middle">${xl} →</text>
     ${P.map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="4" fill="${col}" fill-opacity=".55"/>`).join('')}
-    <line class="draw" pathLength="1" x1="${X(x0+px).toFixed(1)}" y1="${Y(ic+sl*(x0+px)).toFixed(1)}" x2="${X(x1-px).toFixed(1)}" y2="${Y(ic+sl*(x1-px)).toFixed(1)}" stroke="#fff" stroke-width="2" stroke-dasharray="1" stroke-linecap="round"/></svg>`}
+    <line data-dr="1" pathLength="1" x1="${X(x0+px).toFixed(1)}" y1="${Y(ic+sl*(x0+px)).toFixed(1)}" x2="${X(x1-px).toFixed(1)}" y2="${Y(ic+sl*(x1-px)).toFixed(1)}" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`}
 function corrWord(r,up,down){if(r===null)return['Noch zu wenig Daten','var(--l3)'];const a=Math.abs(r);if(a<.2)return['Kaum ein Zusammenhang','var(--l2)'];
   return[(a>=.5?'Deutlich: ':a>=.3?'Erkennbar: ':'Leicht: ')+(r>0?up:down),a>=.3?'var(--green)':'var(--tint)']}
 function corrData(){const ts=iso(new Date()),days=[];for(let i=60;i>=0;i--)days.push(addDays(ts,-i));
@@ -2058,6 +2109,46 @@ function corrSheet(){const d=corrData(),N=5;
     ${cmp('Training → Energie am nächsten Tag',d.TE,'/10','#ffd60a',false)}
     ${cmp('Training → Schlaf in der Nacht danach',d.TS,'h','#a59dff',true)}
     <div class="sf">Ein Zusammenhang heisst nicht automatisch, dass das eine das andere verursacht. Je mehr Tage du einträgst, desto genauer wird es.</div>`);runAnims($('#sheet-c'))}
+
+/* ---------- Arzt-Bericht (PDF): Medikamente/Supplemente mit Einnahmetreue, Injektionen, Blutwerte, Blutdruck, Gewicht, Befinden ---------- */
+let drMonths=3;
+function doctorReport(months){const ts=iso(new Date()),from=addDays(ts,-Math.round(months*30.4)),inR=ds=>ds>=from&&ds<=ts,days=[];for(let d=from;d<=ts;d=addDays(d,1))days.push(d);
+  const pr=S.profile||{},lw=lastW(),doc=PdfDoc('Bericht für den Arzttermin',`${dmy(from)} – ${dmy(ts)} (${months} Monate)`);
+  doc.h2('Person');doc.kpis([['Alter',ageOf(pr.birth)??'–'],['Grösse',pr.height?pr.height+' cm':'–'],['Gewicht aktuell',lw?kg(lw.kg)+' kg':'–'],['BMI',lw&&pr.height?fr(lw.kg/((pr.height/100)**2),1):'–']]);
+  /* Pläne und Einnahmetreue */
+  const nm=new Date().getHours()*60+new Date().getMinutes(),rows=[];
+  S.schedule.forEach(s=>{const it=stockById(s.stockId);if(!it)return;if(s.end&&s.end<from)return;let P=0,T=0,K=0;
+    days.forEach(ds=>dosesFor(parse(ds)).filter(o=>o.sid===s.id).forEach(o=>{if(ds===ts&&!isTaken(ds,o.id)&&toMin(o.time)>nm)return;P++;if(isTaken(ds,o.id))T++;else if(isSkipped(ds,o.id))K++}));
+    rows.push([it.name+(it.kind==='Medizin'?' (Medikament)':''),doseTxt(it,s.dose,s.doseUnit),repeatLabel(s).replace(/<[^>]+>/g,'')+' · '+s.times.join(', '),s.end&&s.end<=ts?'beendet '+dmy(s.end):'aktiv',P?Math.round(T/P*100)+' % ('+T+'/'+P+')':'–'])});
+  doc.h2('Medikamente & Supplemente');doc.table([[40,'Präparat'],[175,'Dosis'],[270,'Rhythmus'],[410,'Status'],[480,'Einnahme']],rows);
+  /* Injektionen */
+  const injDays=[];days.forEach(ds=>dosesFor(parse(ds)).forEach(o=>{const it=stockById(o.stockId);if(it&&it.form==='vial'&&isTaken(ds,o.id)){const x=injOf(ds,o.id);injDays.push([dmy(ds),o.time,it.name,doseTxt(it,o.dose,o.unit),x?siteName(x.site):'–'])}}));
+  if(injDays.length){doc.h2('Injektionen');const st={};(S.inj||[]).filter(x=>inR(x.ds)).forEach(x=>st[x.site]=(st[x.site]||0)+1);
+    doc.kpis([['Injektionen',injDays.length],['Ø Abstand',injDays.length>1?fr(days.length/injDays.length,1)+' Tage':'–'],['Stellen genutzt',Object.keys(st).length||'–']]);
+    doc.table([[40,'Datum'],[120,'Zeit'],[170,'Präparat'],[300,'Dosis'],[430,'Stelle']],injDays.slice(-40))}
+  /* Blutwerte: bis 4 Befunde nebeneinander */
+  const bl=[...S.health.blood].filter(b=>b.date>=addDays(from,-365)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-4);
+  if(bl.length){doc.h2('Blutwerte');const names=[...new Set(bl.flatMap(b=>b.vals.map(v=>v.n)))],cx=[40,175,...bl.map((_,i)=>235+i*(320/bl.length))];
+    const flag=v=>{const x=nm2(v.v),lo=nm2(v.lo),hi=nm2(v.hi);return isNaN(x)?'':(!isNaN(hi)&&v.hi!==''&&x>hi?' hoch':!isNaN(lo)&&v.lo!==''&&x<lo?' tief':'')};
+    doc.table([[cx[0],'Wert'],[cx[1],'Referenz'],...bl.map((b,i)=>[cx[2+i],dmy(b.date)])],names.map(n=>{const ref=bl.map(b=>b.vals.find(v=>v.n===n)).filter(Boolean).at(-1)||{};
+      return[n,(ref.lo||ref.hi?(ref.lo||'')+'–'+(ref.hi||'')+' ':'')+(ref.u||''),...bl.map(b=>{const v=b.vals.find(y=>y.n===n);return v?v.v+flag(v):''})]}));
+    doc.note('«hoch» / «tief» = ausserhalb des Referenzbereichs des Labors. Labore: '+[...new Set(bl.map(b=>b.lab).filter(Boolean))].join(', '))}
+  /* Blutdruck */
+  const bps=S.bp.filter(b=>inR(b.ts.slice(0,10)));if(bps.length){const bs=bpStats(bps);doc.h2('Blutdruck');doc.kpis([['Messungen',bs.n],['Ø mmHg',bs.sys+'/'+bs.dia],['Ø Puls',bs.pulse||'–'],['Höchster',bs.max.sys+'/'+bs.max.dia]]);
+    doc.table([[40,'Datum'],[140,'Zeit'],[190,'mmHg'],[260,'Puls'],[310,'Notiz']],[...bps].sort((a,b)=>a.ts.localeCompare(b.ts)).slice(-25).map(b=>[dmy(b.ts.slice(0,10)),b.ts.slice(11,16),b.sys+'/'+b.dia,b.pulse||'',b.note||'']))}
+  /* Gewicht */
+  const ws=[...S.weights].filter(w=>inR(w.date)).sort((a,b)=>a.date.localeCompare(b.date));if(ws.length){doc.h2('Gewicht');const d=ws.at(-1).kg-ws[0].kg;
+    doc.kpis([['Start',kg(ws[0].kg)+' kg'],['Aktuell',kg(ws.at(-1).kg)+' kg'],['Veränderung',(d>0?'+':'')+fr(d,1)+' kg'],['Messungen',ws.length]])}
+  /* Befinden */
+  const av=(k,f)=>avgOf(days.map(ds=>dayAgg(k,ds,f))),sl=av('sleep'),en=av('mood','energy'),stv=av('mood','stress'),gl=av('glucose');
+  if(sl!==null||en!==null||gl!==null){doc.h2('Befinden (Durchschnitt)');doc.kpis([['Schlaf',sl!==null?fr(sl,1)+' h':'–'],['Energie',en!==null?fr(en,1)+'/10':'–'],['Stress',stv!==null?fr(stv,1)+'/10':'–'],['Nüchtern-BZ',gl!==null?fr(gl,1)+' mmol/l':'–']])}
+  doc.note('Selbst erfasste Daten aus der App TestTrack. Alle Angaben ohne Gewähr.');
+  return doc.done()}
+const nm2=v=>{const x=parseFloat(String(v??'').replace(',','.').replace(/[<>≤≥\s]/g,''));return x};
+function doctorSheet(){openSheet('Arzt-Bericht',`<p style="margin:0 4px 14px">Ein PDF mit allem Wichtigen für deinen Arzttermin: Medikamente & Supplemente mit Einnahmetreue, Injektionen mit Stellen, Blutwerte im Vergleich, Blutdruck, Gewicht und Befinden.</p>
+  <div class="lbl">Zeitraum</div><div class="seg" style="margin:0">${[1,3,6,12].map(m=>`<button class="${drMonths===m?'on':''}" data-act="dr-m" data-v="${m}">${m} ${m===1?'Monat':'Monate'}</button>`).join('')}</div>
+  <button class="btn primary wide" style="margin-top:18px" data-act="dr-pdf">${ico('share')}PDF erstellen</button>
+  <div class="sf">Tipp: Am Termin direkt am iPhone zeigen oder vorher per Mail an die Praxis schicken.</div>`)}
 
 /* ---------- Konto & Verbraucht ---------- */
 /* Wird ein Vial/eine Packung durch Einnahmen leer, landet es als Eintrag in «Verbraucht» */
@@ -2994,6 +3085,7 @@ function renderSettings(){
     <div class="row tap" data-act="edit-start">${sq('calendar','var(--tint)')}<div class="rc"><span class="rt f1">Trainingsstart</span><span class="tv2">${dmy(S.startDate)}</span>${CHEV}</div></div>
     <div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><span class="rt f1">Mitteilungen</span><span class="tv2">${pushOnHere()?'An':'Aus'}</span>${CHEV}</div></div>
     <div class="row tap" data-act="ai-open">${sq('camera','var(--purple)')}<div class="rc"><span class="rt f1">KI-Erkennung</span><span class="tv2">${aiProv(aiKey())?'Aktiv':'Aus'}</span>${CHEV}</div></div>
+    <div class="row tap" data-act="intro">${sq('info','var(--tint)')}<div class="rc"><span class="rt f1">Einführung ansehen</span>${CHEV}</div></div>
     ${PRES?'':`<div class="row tap" data-act="pres-on">${sq('play','var(--orange)')}<div class="rc"><div class="f1"><div class="rt">Präsentations-Modus</div><div class="rs">Beispieldaten zeigen – deine Daten bleiben geschützt</div></div>${CHEV}</div></div>`}
   </div>
   <div class="sh"><span>Daten & Sicherung</span></div>
@@ -3024,7 +3116,7 @@ function openSheet(title,html){
   const pr=body.querySelector('.sheet-actions .primary');
   if(pr){pr.className='nb strong';if(pr.textContent.length>11)pr.textContent='Weiter';$('#snav-r').appendChild(pr)}
   else{const cl=c.querySelector('.snav .nb');cl.textContent='Fertig';cl.className='nb strong';cl.before(document.createElement('span'));$('#snav-r').appendChild(cl)}
-  c.scrollTop=0;document.querySelector('main').style.transformOrigin='50% 50%';document.body.classList.add('open');
+  c.scrollTop=0;document.querySelector('main').style.transformOrigin='50% 50%';document.body.classList.add('open');replayCharts(body);
 }
 function closeSheet(){stopScan();document.body.classList.remove('open');pendingImg=undefined}
 /* «Davon schon verbraucht»: Einheiten passend zur Form; Umrechnung in Behälter */
@@ -3209,13 +3301,14 @@ const A={
     S.log[ds]=S.log[ds]||{};
     const L=S.log[ds][sid];
     if(L!==undefined){const u=typeof L==='object'?L:{u:L,a:{}};if(it){const b0=it.qty;it.qty=+(it.qty+u.u).toFixed(4);noteQty(it,b0,it.qty)}
-      Object.entries(u.a||{}).forEach(([aid,v])=>{const a=stockById(aid);if(a){const b0=a.qty;a.qty=+(a.qty+v).toFixed(4);noteQty(a,b0,a.qty)}});delete S.log[ds][sid]}
+      Object.entries(u.a||{}).forEach(([aid,v])=>{const a=stockById(aid);if(a){const b0=a.qty;a.qty=+(a.qty+v).toFixed(4);noteQty(a,b0,a.qty)}});delete S.log[ds][sid];if(S.inj)S.inj=S.inj.filter(x=>!(x.ds===ds&&x.occ===sid))}
     else{JUST=sid;const used=it?Math.min(it.qty,useC(it,s.dose,s.doseUnit)):0;if(it){const b0=it.qty;it.qty=+(it.qty-used).toFixed(4);noteQty(it,b0,it.qty)}
       const ua={};accOf(s).forEach(x=>{const a=stockById(x.id);const v=a.perUnit>0?Math.min(a.qty,x.n/a.perUnit):0;const b0=a.qty;a.qty=+(a.qty-v).toFixed(4);noteQty(a,b0,a.qty);ua[a.id]=v});
       S.log[ds][sid]=Object.keys(ua).length?{u:used,a:ua}:used;
       const newly=[it,...accOf(s).map(x=>stockById(x.id))].filter(x=>x&&isLow(x)&&!(window.__lowWarned||{})[x.id]);
       if(newly.length){window.__lowWarned=window.__lowWarned||{};newly.forEach(x=>window.__lowWarned[x.id]=1);const x=newly.find(y=>y.kind==='Zubehör')||newly[0],nm1=y=>y.kind==='Zubehör'?`noch ${fmt(Math.floor(pcsOf(y)+1e-9))} ${y.name}`:y.name;setTimeout(()=>toast(newly.length>1?'Bitte nachbestellen: '+newly.map(nm1).join(', '):(x.kind==='Zubehör'?`Nur noch ${fmt(Math.floor(pcsOf(x)+1e-9))} Stück «${x.name}» – bitte nachbestellen`:`«${x.name}» wird knapp – bitte nachbestellen`),()=>A.restock({dataset:{id:x.id}}),'Nachfüllen',6500),Object.keys(ua).length?4300:300)}
-      if(Object.keys(ua).length)setTimeout(()=>toast('Abgehakt · Zubehör abgezogen',()=>accAdjSheet(ds,sid),'Anpassen',4000),60)}
+      if(Object.keys(ua).length)setTimeout(()=>toast('Abgehakt · Zubehör abgezogen',()=>accAdjSheet(ds,sid),'Anpassen',4000),60);
+      if(isInj(it)&&S.siteAsk!==false)setTimeout(()=>{if(!document.body.classList.contains('open'))siteSheet(ds,sid)},450)}
     save();
   },
   'edit-start':()=>openSheet('Trainingsstart',`<label>Seit wann trainierst du?<input type="date" id="f-date" value="${S.startDate}" max="${iso(new Date())}"></label>
@@ -3528,6 +3621,7 @@ const A={
       <div class="r2" style="color:var(--tint)">${repeatLabel(s)}${pauseLabel(s)}${o.moved?' · verschoben vom '+short(o.moved):''}</div><div class="r2 oh-ed">Antippen zum Bearbeiten</div></div>${CHEV}</div>
     <div class="lbl">Diese Einnahme</div>
     <div class="list">
+      ${tk&&isInj(it)?(()=>{const x=injOf(ds,id);return`<div class="row tap" data-act="site-open" data-d="${ds}" data-id="${id}">${sq('syringe','var(--tint)')}<div class="rc"><div class="f1"><div class="rt">Injektionsstelle</div><div class="rs">${x?siteName(x.site):'Noch nicht eingetragen'}</div></div>${CHEV}</div></div>`})():''}
       ${tk?`${typeof (S.log[ds]||{})[id]==='object'?`<div class="row tap" data-act="acc-adj" data-d="${ds}" data-id="${id}">${sq('box','var(--tint)')}<div class="rc"><div class="f1"><div class="rt">Zubehör anpassen</div><div class="rs">Z.B. 2 Spritzen statt 1 verbraucht</div></div>${CHEV}</div></div>`:''}<div class="row"><div class="rc"><span class="mu">Bereits eingenommen – zum Ändern zuerst den Haken entfernen.</span></div></div>`:`
       <div class="row tap" data-act="occ-skip" data-d="${ds}" data-id="${id}">${sq('skip','var(--orange)')}<div class="rc"><div class="f1"><div class="rt">${sk?'Auslassen rückgängig':'Auslassen'}</div><div class="rs">${sk?'Wieder als offen markieren':'Vergessen oder bewusst weggelassen – nichts wird abgezogen'}</div></div></div></div>
       <div class="row tap" data-act="occ-move" data-d="${ds}" data-id="${id}">${sq('move','var(--tint)')}<div class="rc"><div class="f1"><div class="rt">Verschieben</div><div class="rs">Auf eine andere Zeit oder einen anderen Tag</div></div>${CHEV}</div></div>`}
@@ -3598,6 +3692,23 @@ const A={
   'sync-now':async()=>{const s=$('#sy-stat');if(s)s.textContent='Synchronisiere …';try{await syncPull();await syncPush()}catch(e){const st=syncSt();st.err=fbErr(e);syncSave(st)}syncLbl()},
   'sync-out':()=>syncOut(),
   review:()=>reviewSheet(lastWs()),
+  'intro-next':()=>{const tr=$('#in-track');if(!tr)return;const i=Math.round(tr.scrollLeft/tr.clientWidth);if(i>=INTRO.length-1)closeIntro();else tr.scrollTo({left:(i+1)*tr.clientWidth,behavior:'smooth'})},
+  'intro-close':()=>closeIntro(),
+  intro:()=>showIntro(),
+  doctor:()=>doctorSheet(),
+  'dr-m':b=>{drMonths=+b.dataset.v;doctorSheet()},
+  'dr-pdf':()=>{try{shareFile(doctorReport(drMonths),`Arzt-Bericht-${iso(new Date())}.pdf`,'application/pdf')}catch(e){alert('Das PDF konnte nicht erstellt werden.')}},
+  'site-open':b=>siteSheet(b.dataset.d,b.dataset.id),
+  'site-pick':b=>{const ds=b.dataset.d,occ=b.dataset.id,s=schOf(occ.split('@')[0]);S.inj=S.inj||[];let x=injOf(ds,occ);
+    if(x){x.site=b.dataset.v}else S.inj.push({id:uid(),ds,occ,stockId:s?s.stockId:'',site:b.dataset.v,t:new Date().toTimeString().slice(0,5)});closeSheet();save();toast('Injektionsstelle: '+siteName(b.dataset.v))},
+  'site-clear':b=>{S.inj=(S.inj||[]).filter(x=>!(x.ds===b.dataset.d&&x.occ===b.dataset.id));closeSheet();save()},
+  'site-later':()=>closeSheet(),
+  'site-cfg':b=>{const on=sitesOn();openSheet('Injektionsstellen',`<p style="margin:0 4px 12px">Welche Stellen nutzt du? Nur diese werden vorgeschlagen.</p>
+    ${SITES.map(([k,l])=>tog('sc-'+k,l,on.includes(k),'sc-t',`data-k="${k}"`)).join('')}
+    ${tog('sc-ask','Nach jeder Injektion fragen',S.siteAsk!==false)}
+    <div class="sheet-actions"><button class="btn primary" data-act="site-cfg-save" data-d="${b.dataset.d||''}" data-id="${b.dataset.id||''}">Sichern</button></div>`)},
+  'site-cfg-save':b=>{const L=$$('.sc-t').filter(x=>x.checked).map(x=>x.dataset.k);if(L.length<2){alert('Bitte mindestens zwei Stellen auswählen.');return}S.sites=L;S.siteAsk=$('#sc-ask').checked;save();
+    if(b.dataset.d&&b.dataset.id)siteSheet(b.dataset.d,b.dataset.id);else closeSheet()},
   corr:()=>corrSheet(),
   'rv-nav':b=>{if(b.disabled)return;const sc=0;reviewSheet(b.dataset.v)},
   'rv-ai':async b=>{const ws=b.dataset.w,key=aiKey();if(!aiProv(key))return;b.disabled=true;b.innerHTML='<span class="bspin"></span>Die KI schreibt …';
@@ -3899,6 +4010,9 @@ SCR().addEventListener('scroll',onScroll,{passive:true});onScroll();
 setTimeout(syncStart,1200);
 let lastDay=iso(new Date());
 setInterval(()=>{if(document.body.classList.contains('open'))return;if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}renderHome();renderMeals();runAnims()},60000);
+const markActive=()=>{try{localStorage.setItem('testtrack-active',String(Date.now()))}catch(e){}};
+setInterval(()=>{if(!document.hidden)markActive()},30000);addEventListener('pagehide',markActive);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)markActive()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render();mcMaybe();if(syncSt().uid&&Date.now()-syncPulledAt>15000)syncPull().then(n=>{if(n)toast('Daten aus dem Konto aktualisiert')}).then(syncPush).then(()=>pushUpload()).catch(()=>{})}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='push'&&!document.hidden){toast((d.title||'')+(d.body?' – '+d.body:''),null,null,6000);if(d.title&&/Einnahme|Injektion|Training|Morgen/.test(d.title))render()}});

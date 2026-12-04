@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v85**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v86**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -65,6 +65,10 @@
 - **Zusammenhänge** (v83): `corrSheet()` (letzte 60 Tage): Schlaf→Energie, Koffein(Vortag)→Schlaf, Schlaf→Stress (Streudiagramm `scatterSvg` + `pearson`), Training→Energie/Schlaf am Folgetag (Balken). Ab 5 Tagen. Demo-Daten sind dafür korreliert (`sampleHistory`).
 - **Mahlzeit per Foto** (v83): «Foto» in «Essen hinzufügen» (`#meal-photo`) → `mealPhoto(file)` → `MEAL_PROMPT` → füllt das «Neu eintragen»-Formular (pro Portion, editierbar) mit Hinweis `.ai-meal` (Bild, Bestandteile, Sicherheit). Ohne KI-Schlüssel Hinweis.
 - **Push-Mitteilungen** (v84): Einstellungen → «Mitteilungen» (Sheet `A.notif`, oben Push, unten optional Kalender-Datei). `pushEnable()` (nur mit Konto; iPhone nur als Home-Bildschirm-App, iOS ≥16.4) liest den VAPID-Schlüssel aus `users/{uid}/push/vapid` (fehlt er noch → «in 15 Min. nochmals»), abonniert damit und speichert `users/{uid}/push/sub_{dev}`; Gerätezustand in `localStorage['testtrack-push']` (`on`, `dev`). `buildPushPlan()` berechnet die nächsten 14 Tage (Einnahmen gruppiert pro Uhrzeit ohne bereits abgehakte, Vorabend Injektionen, Training, Morgen-Übersicht `n.morning`/`n.morningTime` inkl. Lager-Warnungen, Wiegetag, Blutdruck, Montag Wochenrückblick) → `users/{uid}/push/plan` (`pushUpload`, nach `save()` per `pushDirty`, beim Start und Zurückkehren). «Test senden» schreibt `push/test`. `sw.js`: `push` → `showNotification` + Nachricht an offene App (Toast), `notificationclick` öffnet die App. Abmelden meldet auch Push ab. Die Action merkt sich Gesendetes in `push/state`. Plan läuft 14 Tage – App mindestens alle 2 Wochen öffnen.
+- **Injektionsstellen** (v86): `SITES` (Po/Oberschenkel/Schulter/Bauch je links/rechts), aktive Stellen `S.sites` (`sitesOn()`), Verlauf `S.inj=[{id,ds,occ,stockId,site,t}]`. Nach dem Abhaken einer Vial-Einnahme öffnet `siteSheet(ds,occ)` (abschaltbar `S.siteAsk`), Vorschlag `nextSite()` = am längsten nicht benutzte Stelle. Checkliste zeigt «nächste Stelle» bzw. gewählte Stelle; Einnahme-Popup Zeile «Injektionsstelle» (`site-open`). Rückgängig entfernt den Eintrag. `site-cfg` = Stellen wählen.
+- **Arzt-Bericht** (v86): Gesundheit → «Arzt-Bericht (PDF)» (`doctorSheet`, Zeitraum 1/3/6/12 Monate `drMonths`) → `doctorReport(months)`: Person/BMI, Pläne mit Einnahmetreue, Injektionen mit Stellen, bis 4 Blutbefunde nebeneinander (hoch/tief), Blutdruck, Gewicht, Befinden. PDF-Schrift kann keine Pfeile – nur WinAnsi-Zeichen verwenden.
+- **Einführung** (v86): 4 Folien `INTRO`/`showIntro()` beim ersten Start über dem Onboarding (nicht im Demo), später Einstellungen → «Einführung ansehen». Flag `localStorage['testtrack-intro']`.
+- **Animationen** (v86): Diagramm-Balken (`data-g`) und Linien (`data-dr`) animieren nur noch über `replayCharts()` – beim Seitenwechsel (`replay`) und beim Öffnen eines Fensters (`openSheet`), nicht beim stillen Neuzeichnen (Entsperren, Minuten-Takt, Speichern). Splash wird übersprungen, wenn die App in den letzten 10 Min. aktiv war (`localStorage['testtrack-active']`, iOS lädt PWAs nach dem Entsperren teils neu); im Präsentations-Modus immer.
 - **Übersicht:**
   - Trainingskarte mit Wochenleiste Mo–So: hellblau = trainiert, **rot = verpasst**, **dunkelblau (#2f5bd3) = nachgeholt am Restday**.
   - Ringe für Supplements, Wasser und Kalorien.
@@ -124,6 +128,8 @@
 - Syntax prüfen:
   `node -e "const h=require('fs').readFileSync('index.html','utf8');[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(x=>new Function(x[1]));console.log('ok')"`
 - Schnelltest: `python3 tools/smoke.py` (öffnet alle Tabs und meldet JS-Fehler).
+- Gründlich: `python3 tools/crawl.py 390 home` (bzw. `training`, `meals`, `cal`, `health`, `settings`; Breite 1440 = PC) tippt jeden Knopf auf der Seite und in jedem geöffneten Fenster an und meldet JS-Fehler; pro Seite parallel im Hintergrund starten (dauert Minuten). `python3 tools/func_test.py` prüft wichtige Abläufe mit Werten (Abhaken, Wasser, Essen, Training, Blutdruck, PDFs …).
+- Neue Geräte zeigen zuerst die Einführung (`#intro`); in Tests vorher entfernen: `$('#intro').remove()`.
 
 ## Geplant / Ideen
 - **Login + Online-Sync mit Firebase** (gratis), damit iPhone und PC dieselben Daten haben.
