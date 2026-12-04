@@ -856,11 +856,15 @@ function buysSync(){S.buys=S.buys||[];const today=iso(new Date());
     else if(d<-0.004){let r=-d;for(let i=S.buys.length-1;i>=0&&r>0.004;i--){const b=S.buys[i];if(b.stockId!==it.id)continue;const k=Math.min(r,b.amt);b.amt=r2(b.amt-k);r=r2(r-k);if(b.amt<=0.004)S.buys.splice(i,1)}}
     it.bc=c;it.bn=bn});
   if(S.buys.length>2000)S.buys=S.buys.slice(-2000)}
+/* Zusammenfassung fürs Konto (wie Konto-Sheet) – CashTrack liest sie aus users/{uid}/tt/k_ttSum_0 */
+function ttSumCalc(){const val=it=>it.qty>0?Math.min(+it.cost||Infinity,it.qty*unitPrice(it)):0,total=r2(spentAll()),lager=r2(S.stock.filter(x=>x.qty>0).reduce((a,it)=>a+val(it),0));
+  const items=S.stock.map(x=>({n:x.name,k:x.kind||'',c:r2(+x.cost||0),m:r2(perWeek(x.id)*unitPrice(x)*30.44/7),q:x.qty>0?1:0})).filter(x=>x.c>0||x.m>0).sort((a,b)=>b.m-a.m||b.c-a.c);
+  return{total,lager,used:r2(Math.max(0,total-lager)),monthly:r2(items.reduce((a,x)=>a+x.m,0)),items,since:S.created||''}}
 function save(){
   if(window.__wipe)return;
   if(S.plans&&S.training){const ap=S.plans.find(x=>x.id===S.activePlan);if(ap)ap.days=JSON.parse(JSON.stringify(S.training))}
   S.stock.forEach(it=>{if(it.qty<=0){if(!it.emptiedAt)it.emptiedAt=iso(new Date())}else{delete it.emptiedAt;delete it.usedSeen}});
-  if(!syncSkip)buysSync();
+  if(!syncSkip){buysSync();try{S.ttSum=ttSumCalc()}catch(e){}}
   try{localStorage.setItem(KEY,JSON.stringify(S))}
   catch(e){alert('Der Speicher ist voll. Bitte Bilder entfernen oder kleinere Bilder verwenden.')}
   if(!syncSkip){syncDirty();pushDirty()}
@@ -3143,6 +3147,7 @@ function renderSettings(){
 }
 
 setTimeout(prefetchPdfjs,8000);
+setTimeout(()=>{try{const v=ttSumCalc();if(JSON.stringify(v)!==JSON.stringify(S.ttSum))save()}catch(e){}},2000);
 function render(){if(!S.foodsInit){S.foods=S.foods||[];(S.health.products||[]).forEach(p=>upsertFood(prodToFood(p)));S.foodsInit=1}if(!S.emptiedSync){S.stock.forEach(it=>syncEmptied(it));S.emptiedSync=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}renderHome();renderTraining();renderMeals();renderCal();renderHealth();renderBP();renderSettings();runAnims();setTimeout(()=>JUST=null,50)}
 
 /* ---------- Sheet (iOS Page Sheet mit Navigationsleiste) ---------- */

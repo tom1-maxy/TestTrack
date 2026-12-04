@@ -50,6 +50,8 @@ with sync_playwright() as p:
     C.evaluate("()=>syncSheet()");C.fill('#sy-em','j@x.ch');C.fill('#sy-pw','geheim1');C.evaluate("()=>syncAuth('login')");C.wait_for_timeout(2000)
     ok(C.evaluate("syncSt().uid")=='U1','CashTrack angemeldet')
     ok(C.evaluate("F.tx.filter(x=>x.src==='tt').length")==1,'Kauf aus TestTrack übernommen')
+    ok(C.evaluate("F.ttSum&&F.ttSum.total")==T.evaluate('r2(spentAll())') and C.evaluate('F.ttSum.monthly')==T.evaluate('S.ttSum.monthly'),'Gesundheits-Total und Kosten pro Monat übernommen')
+    ok(abs(C.evaluate('fixMonth()')-C.evaluate('F.ttSum.monthly'))<.01,'Monatskosten in den Fixkosten')
     C.evaluate("()=>A['tx-new']({dataset:{v:'out'}})");C.fill('#tx-amt','8.50');C.fill('#tx-note','Kebab');C.click('#snav-r .strong');C.wait_for_timeout(3500)
     ok(any(k.startswith('users/U1/fin/k_tx_') for k in STORE),'CashTrack-Daten online unter /fin')
     ok(not any(k.startswith('users/U1/tt/k_tx') for k in STORE),'TestTrack-Daten unberührt')

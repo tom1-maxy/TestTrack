@@ -16,8 +16,8 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v89**.
-   **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v1**) – nur hochzählen, wenn `finanz/` geändert wurde.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v90**.
+   **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v2**) – nur hochzählen, wenn `finanz/` geändert wurde.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -131,6 +131,7 @@
 - **Fixkosten:** `subsRun()` (bei jedem `render`) trägt fällige Zahlungen als Buchung ein (`id='s_'+subId+'_'+ds`), `upto` = bis wann erledigt. Neue Fixkosten zahlen erst ab dem 1. des laufenden Monats nach. `dueRest(m)` = noch fällig im Monat.
 - **Budget:** pro Kategorie + optional Gesamtbudget (`budTotal()`: sonst Summe der Kategorien). Farben wie TestTrack (orange ab 85 %, rot darüber). Karte «Budget überschritten» in der Übersicht.
 - **TestTrack → CashTrack:** TestTrack führt seit v89 `S.buys=[{id,ds,t,stockId,name,amt,n}]` (`buysSync()` in `save()`, Ausgangsstand `it.bc`/`it.bn` pro Artikel, in `migrate()` gesetzt; neue Artikel `bc:0`). Kosten-Erhöhung = Kauf, Senkung (Rückgängig) = letzte Käufe kürzen. CashTrack holt die Käufe mit `ttFetch()` aus `users/{uid}/tt/k_buys_*` (angemeldet) bzw. aus `localStorage['testtrack-v1']` (gleicher Browser) → `ttImport()`: Ausgabe «Gesundheit», `id='t_'+buyId`, ab `F.tt.from`; selbst gelöscht → `map[id]='x'` (kommt nicht wieder); selbst geändert → `edited`. Läuft beim Start, beim Zurückkehren (max. alle 15 s) und mit «Jetzt abgleichen».
+- **Gesundheits-Übersicht** (v90 / CashTrack v2): TestTrack speichert bei jedem `save()` `S.ttSum = ttSumCalc()` = `{total, lager, used, monthly, items:[{n,k,c,m,q}], since}` (gleiche Rechnung wie das Konto-Sheet). CashTrack holt es mit den Käufen (`k_ttSum_*`) → `F.ttSum`. Anzeige: Kachel «Gesundheit» (Übersicht), Fenster `healthSheet()`, Zeile «Supplements & Medizin» in den Fixkosten (`ttMonthly()`, zählt in `fixMonth()`, aber **keine Buchung** – gebucht werden nur echte Käufe, sonst doppelt).
 - **Konto & Sync:** gleicher Code wie TestTrack, aber `users/{uid}/fin/…` und `localStorage['finanz-sync']`. Im gleichen Browser (PC) verbindet CashTrack sich beim ersten Start automatisch mit dem TestTrack-Login (`F.autoTried`). **iPhone:** Home-Bildschirm-Apps haben je eigenen Speicher → in CashTrack einmal selbst anmelden. Abmelden löscht nur `finanz*`-Schlüssel (meldet Firebase aber auch für TestTrack im gleichen Browser ab).
 - **Demo/Präsentation:** `?demo` oder Einstellungen → Präsentations-Modus (`localStorage['finanz-pres']`) → `KEY='finanz-demo'`, Beispieldaten `sampleState()` (6 Monate, Lehrlingslohn, Abos, Budget, TestTrack-Käufe).
 - Test: `python3 tools/fin_sync_test.py` (Mock-Firebase, 3 Geräte). Für Screenshots `http://localhost:8771/finanz/index.html?demo`.
@@ -148,7 +149,8 @@
 
 ## Offen (Stand 04.12.2026, 17 Uhr)
 - **Push-Cron prüfen:** Bis 16:50 lief `push.yml` nur per `workflow_dispatch`, noch nie per `schedule`. Julian hat die Cron-Zeile um 16:30 selbst auf `'1-59/5 * * * *'` geändert (Commit «Update push.yml»), damit GitHub den Zeitplan seinem Konto zuordnet. Prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/workflows/push.yml/runs?per_page=5"`. Läuft weiterhin nichts per schedule: Alternative suchen (z.B. externer Cron, der `workflow_dispatch` auslöst). Manuell auslösen geht: `gh api -X POST repos/tom1-maxy/TestTrack/actions/workflows/push.yml/dispatches -f ref=main`.
-- **CashTrack** v1 live (04.12.2026). Ideen für danach: KI-Kassenzettel-Scan (Foto → Betrag/Kategorie, wie Mahlzeit-Foto), eigene Kategorien, Sparziele, Monats-PDF, Push «Budget fast aufgebraucht».
+- **Ziel mit CashTrack:** einfache Gesamtübersicht über die eigenen Finanzen, **alles manuell, nichts Heikles online** (keine Karten, Kontoauszüge, Bankanbindung). **Keine persönlichen Beträge in dieses Repo schreiben (öffentlich).** Vorgeschlagen, noch nicht bestätigt: 1. Lohn mit Brutto, Abzügen (AHV/IV/EO, ALV, BVG, NBU) → Netto automatisch, 13. Monatslohn. 2. Erspartes (Startbetrag) + Sparziele mit Prognose. 3. KI-Monatsrückblick «wo geht mein Geld hin». **Später eine Ziele-App** (gleiches Konto): Geld-Ziele lesen Erspartes/Sparziele aus `users/{uid}/fin` und haken sich automatisch ab.
+- **CashTrack** v2 live (04.12.2026). Weitere Ideen: KI-Kassenzettel-Scan (Foto → Betrag/Kategorie, wie Mahlzeit-Foto), eigene Kategorien, Sparziele, Monats-PDF, Push «Budget fast aufgebraucht».
 
 ## Geplant / Ideen
 - **Login + Online-Sync mit Firebase** (gratis), damit iPhone und PC dieselben Daten haben.

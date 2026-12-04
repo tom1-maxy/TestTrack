@@ -800,6 +800,7 @@ function sampleState(){let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;re
     for(let i=0;i<2;i++){const d=m+'-'+pad(1+Math.floor(rnd()*dim));if(d>t)continue;const h=HP[Math.floor(rnd()*HP.length)];st.tx.push({id:uid(),ds:d,amt:h[1],type:'out',cat:'health',note:h[0],src:'tt'})}}
   if(curMonth()===t.slice(0,7)){const d=addDays(t,-1);st.tx.push({id:uid(),ds:d>=curMonth()+'-01'?d:t,amt:44.9,type:'out',cat:'health',note:'Whey Protein 1 kg',src:'tt'})}
   st.tx.push({id:uid(),ds:addM(curMonth(),-1)+'-24',amt:100,type:'in',cat:'gift',note:'Götti'});
+  st.ttSum={total:1486.4,lager:212.3,used:1274.1,monthly:96.85,since:m0+'-01',items:[{n:'Testosteron Enantat',k:'Medizin',c:540,m:45},{n:'Whey Protein 1 kg',k:'Supplement',c:358.9,m:24.9},{n:'Kreatin 500 g',k:'Supplement',c:124.5,m:8.3},{n:'Omega-3',k:'Supplement',c:119.4,m:6.6},{n:'Vitamin D3',k:'Supplement',c:87,m:4.85},{n:'Spritzen 1 ml',k:'Zubehör',c:68,m:4.2},{n:'Magnesium',k:'Supplement',c:77.4,m:3}].map(x=>({...x,q:1}))};
   st.subs.forEach(s=>{s.upto=addDays(s.start,-1)});const keep=F;F=st;subsRun();F=keep;st.ttNew=0;return st}
 
 /* ---------- Abos & Fixkosten ---------- */
@@ -811,6 +812,9 @@ function subDates(s,from,to){const out=[];if(!s.start)return out;const end=s.end
   return out}
 const nextDate=s=>subDates(s,today(),addDays(today(),400))[0];
 const perMonth=s=>s.every==='y'?s.amt/12:s.every==='w'?s.amt*52/12:+s.amt;
+/* berechnete Kosten pro Monat aus TestTrack (Supplements, Medizin, Zubehör) – nur Planung, keine Buchung */
+const ttMonthly=()=>F.tt.on&&F.ttSum&&F.ttSum.monthly>0?+F.ttSum.monthly:0;
+const fixMonth=()=>F.subs.filter(s=>s.type==='out').reduce((a,s)=>a+perMonth(s),0)+ttMonthly();
 /* fällige Zahlungen automatisch als Buchung eintragen */
 function subsRun(){const t=today();let n=0;
   F.subs.forEach(s=>{const from=s.upto||addDays(s.start,-1);subDates(s,from,t).forEach(ds=>{const id='s_'+s.id+'_'+ds;if(F.tx.some(x=>x.id===id))return;
@@ -859,8 +863,8 @@ const phBtn=(act,label)=>`<button class="ph-a" data-act="${act}" aria-label="${l
 let txM=curMonth(),budM=curMonth(),txF='all';
 function renderHome(){const now=new Date(),m=curMonth(),S=sums(m),bt=budTotal(),due=dueRest(m),st=syncSt();
   const recent=[...F.tx].filter(x=>x.ds<=today()).sort((a,b)=>b.ds.localeCompare(a.ds)||(b.t||0)-(a.t||0)).slice(0,5);
-  const ov=overBudget(m),fix=F.subs.filter(s=>s.type==='out').reduce((a,s)=>a+perMonth(s),0),nx=F.subs.map(s=>({s,d:nextDate(s)})).filter(x=>x.d).sort((a,b)=>a.d.localeCompare(b.d))[0];
-  const hp=S.cat.health||0,ttN=txOf(m).filter(x=>x.src==='tt').length;
+  const ov=overBudget(m),fix=fixMonth(),nx=F.subs.map(s=>({s,d:nextDate(s)})).filter(x=>x.d).sort((a,b)=>a.d.localeCompare(b.d))[0];
+  const TS=F.ttSum;
   $('#home').innerHTML=`
   <div class="lt"><div><div class="lt-d">${DAYS[wd(now)]}, ${now.getDate()}. ${MONTHS[now.getMonth()]}</div><h1>Finanzen</h1></div>
     <div class="lt-r"><button class="gear" data-act="go" data-s="settings" aria-label="Einstellungen">${ico('gear')}</button></div></div>
@@ -884,9 +888,9 @@ function renderHome(){const now=new Date(),m=curMonth(),S=sums(m),bt=budTotal(),
       <div class="tl-s">${nx?'nächste: '+esc(nx.s.name)+' '+short(nx.d):'pro Monat'}</div></button>
     <button class="tl2" data-act="stats"><div class="tl-h" style="color:var(--teal)">${ico('chart')}<span>Verlauf</span>${CHEV}</div>
       <div class="fin-bars" style="margin-top:auto">${monthBars(6)}</div><div class="tl-s">Ausgaben · 6 Monate</div></button>
-    <button class="tl2" data-act="tt-open"><div class="tl-h" style="color:var(--tint)">${ico('pill')}<span>TestTrack</span>${CHEV}</div>
-      <div class="tl-b"><div class="tl-v">${money0(hp)}<small>CHF</small></div></div>
-      <div class="tl-s">${F.tt.on?(ttN===1?'1 Kauf':ttN+' Käufe')+' · '+mName(m):'Verbindung aus'}</div></button>
+    <button class="tl2" data-act="health"><div class="tl-h" style="color:var(--tint)">${ico('pill')}<span>Gesundheit</span>${CHEV}</div>
+      <div class="tl-b"><div class="tl-v">${TS?money0(TS.total):'–'}<small>${TS?'CHF':''}</small></div></div>
+      <div class="tl-s">${!F.tt.on?'Verbindung aus':TS?'ca. '+money0(TS.monthly)+' CHF pro Monat':'noch keine Daten aus TestTrack'}</div></button>
   </div>
   <div class="sh"><span>Letzte Buchungen</span>${recent.length?'<span class="tap" data-act="go" data-s="tx" style="color:var(--tint);text-transform:none;font-size:15px">Alle</span>':''}</div>
   ${recent.length?`<div class="list">${recent.map(txRow).join('')}</div>`:`<div class="list"><div class="empty-c">${ico('wallet')}<br>Noch keine Buchungen.<br>Tippe auf «Ausgabe» oder «Einnahme».</div></div>`}
@@ -917,7 +921,7 @@ function renderBudget(){const m=budM,S=sums(m),bt=budTotal(),B=budCats(),p=bt>0?
   ${rest.length?`<div class="sh"><span>Weitere Kategorien</span></div><div class="list">${rest.map(c=>`<div class="row tap" data-act="bud-edit" data-c="${c}">${catSq(c)}<div class="rc"><span class="rt f1">${esc(cat(c)[0])}</span><span class="tv2">Budget festlegen</span>${CHEV}</div></div>`).join('')}</div>`:''}
   <div class="sf">Ab 85 % wird der Balken orange, über 100 % rot. Das Budget gilt für jeden Monat.</div>`}
 
-function renderSubs(){const outs=F.subs.filter(s=>s.type==='out'),ins=F.subs.filter(s=>s.type==='in'),pm=outs.reduce((a,s)=>a+perMonth(s),0),pin=ins.reduce((a,s)=>a+perMonth(s),0),due=dueRest(curMonth());
+function renderSubs(){const outs=F.subs.filter(s=>s.type==='out'),ins=F.subs.filter(s=>s.type==='in'),pm=fixMonth(),ttm=ttMonthly(),pin=ins.reduce((a,s)=>a+perMonth(s),0),due=dueRest(curMonth());
   const row=s=>{const nx=nextDate(s),ended=s.end&&s.end<today();return`<div class="row tap" data-act="sub-edit" data-id="${s.id}">${catSq(s.cat)}<div class="rc"><div class="f1" style="min-width:0"><div class="rt">${esc(s.name)}</div>
     <div class="rs">${EVERY[s.every]}${ended?' · beendet':nx?' · nächste '+short(nx):''}</div></div><span class="amt ${s.type==='in'?'in':''}">${s.type==='in'?'+':'−'}${money(s.amt)}</span></div></div>`};
   const sorted=L=>[...L].sort((a,b)=>(nextDate(a)||'9').localeCompare(nextDate(b)||'9'));
@@ -925,11 +929,11 @@ function renderSubs(){const outs=F.subs.filter(s=>s.type==='out'),ins=F.subs.fil
   <div class="konto-hero" style="margin-top:10px"><div class="kh-l">Fixkosten pro Monat</div>
     <div class="kh-v"><small>CHF</small>${money0(Math.floor(pm))}<span class="kh-r">.${money(pm).slice(-2)}</span></div>
     <div class="kh-split"><div><span class="dotl" style="background:var(--tint)"></span>Pro Jahr<b>${money0(pm*12)}</b></div><div><span class="dotl" style="background:var(--orange)"></span>Noch fällig<b>${money(due.sum)}</b></div><div><span class="dotl" style="background:var(--green)"></span>Fixe Einnahmen<b>${money0(pin)}</b></div></div></div>
-  ${outs.length?`<div class="sh"><span>Ausgaben</span></div><div class="list">${sorted(outs).map(row).join('')}</div>`:''}
+  ${outs.length||ttm?`<div class="sh"><span>Ausgaben</span></div><div class="list">${sorted(outs).map(row).join('')}${ttm?`<div class="row tap" data-act="health">${catSq('health')}<div class="rc"><div class="f1" style="min-width:0"><div class="rt">Supplements & Medizin</div><div class="rs">berechnet aus TestTrack · pro Monat</div></div><span class="amt">−${money(ttm)}</span></div></div>`:''}</div>`:''}
   ${ins.length?`<div class="sh"><span>Einnahmen</span></div><div class="list">${sorted(ins).map(row).join('')}</div>`:''}
-  ${!F.subs.length?`<div class="list" style="margin-top:16px"><div class="empty-c">${ico('repeat')}<br>Noch keine Fixkosten.<br>Z.B. Handy-Abo, Fitness-Abo oder dein Lohn.</div></div>`:''}
+  ${!F.subs.length&&!ttm?`<div class="list" style="margin-top:16px"><div class="empty-c">${ico('repeat')}<br>Noch keine Fixkosten.<br>Z.B. Handy-Abo, Fitness-Abo oder dein Lohn.</div></div>`:''}
   <div class="row-btns" style="margin-top:12px"><button class="btn ghost" style="flex:1" data-act="sub-new">${ico('plus')}Fixkosten hinzufügen</button></div>
-  <div class="sf">Am Zahltag wird der Betrag automatisch als Buchung eingetragen.</div>`}
+  <div class="sf">Am Zahltag wird der Betrag automatisch als Buchung eingetragen.${ttm?' «Supplements & Medizin» ist eine Schätzung aus TestTrack – gebucht werden dort nur echte Käufe.':''}</div>`}
 
 function renderSettings(){const st=syncSt();
   $('#settings').innerHTML=`${pageHead('Einstellungen','',true)}
@@ -1022,6 +1026,20 @@ function statsSheet(){const m=curMonth(),S=sums(m),tot=S.out||1,cs=Object.entrie
   <div class="lbl" style="margin-top:22px!important">Ausgaben ${mName(m)} nach Kategorie</div>
   <div class="list">${cs.map(([c,v])=>`<div class="row bud">${catSq(c)}<div class="rc"><div class="bt"><span class="rt">${esc(cat(c)[0])}</span><span class="amt">${money(v)}</span></div><div class="bbar">${barI('st'+c,v/tot*100,cat(c)[3])}</div><div class="bs"><span>${Math.round(v/tot*100)} %</span></div></div></div>`).join('')||'<div class="empty-c">Noch keine Ausgaben in diesem Monat.</div>'}</div>`)}
 
+/* ---------- Gesundheit (aus TestTrack) ---------- */
+function healthSheet(){const T=F.ttSum,m=curMonth(),buys=txOf(m).filter(x=>x.src==='tt'),bs=buys.reduce((a,x)=>a+(+x.amt),0);
+  if(!F.tt.on||!T)return openSheet('Gesundheit',`<div class="empty-c">${ico('pill')}<br>${!F.tt.on?'Die Verbindung zu TestTrack ist ausgeschaltet.':'Noch keine Daten aus TestTrack.'}<br>Öffne TestTrack einmal (neueste Version) und melde dich in beiden Apps mit dem gleichen Konto an.</div>
+    <div class="sh-act"><button class="btn ghost" data-act="tt-open">Verbindung</button><button class="btn primary" data-act="tt-now2">Jetzt abgleichen</button></div>`);
+  const mon=(T.items||[]).filter(x=>x.m>0),top=[...(T.items||[])].filter(x=>x.c>0).sort((a,b)=>b.c-a.c);
+  openSheet('Gesundheit',`<div class="konto-hero"><div class="kh-l">Total für Gesundheit ausgegeben${T.since?' · seit '+dmy(T.since):''}</div>
+    <div class="kh-v"><small>CHF</small>${money0(Math.floor(T.total))}<span class="kh-r">.${money(T.total).slice(-2)}</span></div>
+    <div class="kh-split"><div><span class="dotl" style="background:var(--tint)"></span>Noch im Lager<b>${money(T.lager)}</b></div><div><span class="dotl" style="background:var(--indigo)"></span>Verbraucht<b>${money(T.used)}</b></div><div><span class="dotl" style="background:var(--l3)"></span>Pro Monat ca.<b>${money(T.monthly)}</b></div></div>
+    <div class="kbar"><i style="width:${T.total?T.lager/T.total*100:0}%;background:var(--tint)"></i><i style="width:${T.total?T.used/T.total*100:0}%;background:var(--indigo)"></i></div></div>
+  ${mon.length?`<div class="lbl">Kosten pro Monat (berechnet)</div><div class="list">${mon.map(x=>`<div class="row"><div class="rc"><div class="f1" style="min-width:0"><div class="rt">${esc(x.n)}</div><div class="rs">${esc(x.k||'')}</div></div><span class="amt">${money(x.m)}</span></div></div>`).join('')}</div>`:''}
+  <div class="lbl">Käufe im ${mName(m)}</div><div class="list">${buys.length?buys.sort((a,b)=>b.ds.localeCompare(a.ds)).map(txRow).join(''):`<div class="row"><div class="rc"><span class="mu">Noch keine Käufe in diesem Monat.</span></div></div>`}</div>
+  ${top.length?`<div class="lbl">Total pro Artikel</div><div class="list">${top.map(x=>`<div class="row"><div class="rc"><div class="f1" style="min-width:0"><div class="rt">${esc(x.n)}</div><div class="rs">${x.q?'noch im Lager':'aufgebraucht'}</div></div><span class="amt">${money(x.c)}</span></div></div>`).join('')}</div>`:''}
+  <div class="sf">Die Werte kommen aus deinem TestTrack-Lager${F.tt.last?' (abgeglichen '+agoTxt(F.tt.last)+')':''}. Als Ausgabe gebucht werden nur neue Käufe ab ${dmy(F.tt.from)}${bs?' – diesen Monat '+chf(bs):''}.</div>`)}
+
 /* ---------- Verbindung zu TestTrack ---------- */
 function ttSheet(msg){const n=Object.keys(F.tt.map).filter(k=>F.tt.map[k]===1).length;
   openSheet('TestTrack',`<p>Wenn du in TestTrack im Lager etwas kaufst oder nachfüllst (mit Preis), erscheint es hier automatisch als Ausgabe unter «Gesundheit».</p>
@@ -1035,10 +1053,11 @@ let ttBusy=false,ttAt=0;
 /* Käufe holen: im Konto (users/{uid}/tt) oder – im gleichen Browser – direkt aus TestTrack */
 async function ttFetch(){const st=syncSt();
   if(st.uid){await fbLoad();const u=FB.auth.currentUser||await fbUser();if(!u||u.uid!==st.uid)throw new Error('Bitte neu anmelden');
-    const m=await FB.fs.getDoc(FB.fs.doc(FB.db,'users',u.uid,'tt','meta'));if(!m.exists())return[];const r=((m.data()||{}).k||{}).buys;if(!r||r.del)return[];
-    const parts=await Promise.all(Array.from({length:r.n||1},(_,i)=>FB.fs.getDoc(FB.fs.doc(FB.db,'users',u.uid,'tt','k_buys_'+i))));
-    return JSON.parse(parts.map(p=>p.exists()?p.data().d:'').join('')||'[]')}
-  const T=JSON.parse(localStorage.getItem('testtrack-v1')||'null');return T?(T.buys||[]):null}
+    const m=await FB.fs.getDoc(FB.fs.doc(FB.db,'users',u.uid,'tt','meta'));if(!m.exists())return{buys:[],sum:null};const K=(m.data()||{}).k||{};
+    const get=async k=>{const r=K[k];if(!r||r.del)return null;const parts=await Promise.all(Array.from({length:r.n||1},(_,i)=>FB.fs.getDoc(FB.fs.doc(FB.db,'users',u.uid,'tt','k_'+k+'_'+i))));
+      return JSON.parse(parts.map(p=>p.exists()?p.data().d:'').join('')||'null')};
+    const[buys,sum]=await Promise.all([get('buys'),get('ttSum')]);return{buys:buys||[],sum}}
+  const T=JSON.parse(localStorage.getItem('testtrack-v1')||'null');return T?{buys:T.buys||[],sum:T.ttSum||null}:null}
 function ttImport(buys){let n=0,ch=0;const ids=new Set();
   buys.forEach(b=>{if(!b||!b.id||!(b.amt>0))return;ids.add(b.id);if(b.old||b.ds<F.tt.from||F.tt.map[b.id]==='x')return;const id='t_'+b.id,x=F.tx.find(t=>t.id===id);
     if(!x){F.tx.push({id,ds:b.ds,amt:r2(b.amt),type:'out',cat:'health',note:(b.name||'TestTrack-Kauf')+(b.n>1?' · '+b.n+'×':''),src:'tt',ref:b.id,t:b.t||Date.now()});F.tt.map[b.id]=1;n++}
@@ -1047,8 +1066,8 @@ function ttImport(buys){let n=0,ch=0;const ids=new Set();
   Object.keys(F.tt.map).forEach(k=>{if(F.tt.map[k]!==1||ids.has(k))return;const i=F.tx.findIndex(t=>t.id==='t_'+k&&!t.edited);if(i>=0){F.tx.splice(i,1);ch++}delete F.tt.map[k]});
   return{n,ch}}
 async function ttRun(manual){if(DEMO||!F.tt.on||ttBusy)return;if(!manual&&Date.now()-ttAt<15000)return;ttBusy=true;ttAt=Date.now();
-  try{const b=await ttFetch();if(b===null){if(manual)ttMsg('TestTrack ist auf diesem Gerät nicht eingerichtet. Melde dich in beiden Apps mit dem gleichen Konto an.');return}
-    const r=ttImport(b);F.tt.last=Date.now();if(r.n)F.ttNew=(F.ttNew||0)+r.n;save();
+  try{const res=await ttFetch();if(res===null){if(manual)ttMsg('TestTrack ist auf diesem Gerät nicht eingerichtet. Melde dich in beiden Apps mit dem gleichen Konto an.');return}
+    const r=ttImport(res.buys);F.tt.last=Date.now();if(res.sum)F.ttSum=res.sum;if(r.n)F.ttNew=(F.ttNew||0)+r.n;save();
     if(r.n&&!manual)toast((r.n===1?'1 Kauf':r.n+' Käufe')+' aus TestTrack übernommen');if(manual)ttMsg(r.n?(r.n===1?'1 neuer Kauf übernommen':r.n+' neue Käufe übernommen'):'Alles aktuell – keine neuen Käufe')}
   catch(e){console.warn('tt',e);if(manual)ttMsg(e&&e.message&&!e.code?e.message:fbErr(e))}finally{ttBusy=false}}
 const ttMsg=t=>{const e=$('#tt-msg');if(e)e.textContent=t;else toast(t,null,null,3000)};
@@ -1185,6 +1204,8 @@ const A={
   'sub-del':b=>{const s=F.subs.find(x=>x.id===b.dataset.id);if(!s||!confirm(`«${s.name}» löschen?\n\nBereits eingetragene Zahlungen bleiben in den Buchungen.`))return;F.subs=F.subs.filter(x=>x!==s);closeSheet();save()},
   stats:()=>statsSheet(),
   'tt-open':()=>ttSheet(),
+  health:()=>healthSheet(),
+  'tt-now2':async()=>{toast('Wird abgeglichen …');ttAt=0;await ttRun(true);if(F.ttSum)healthSheet()},
   'tt-seen':()=>{F.ttNew=0;save();txM=curMonth();txF='all';go('tx')},
   'tt-now':async()=>{ttMsg('Wird abgeglichen …');const on=$('#tt-on').checked,fr=$('#tt-from').value;F.tt.on=on;if(fr)F.tt.from=fr;if(!on){ttMsg('Verbindung ist aus.');return}await ttRun(true)},
   'tt-save':()=>{const on=$('#tt-on').checked,fr=$('#tt-from').value||F.tt.from,ch=fr<F.tt.from;F.tt.on=on;F.tt.from=fr;
