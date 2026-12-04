@@ -814,6 +814,7 @@ Object.values(S.log).forEach(day=>Object.keys(day).forEach(k=>{const sc=S.schedu
 }
 migrate();
 function save(){
+  if(window.__wipe)return;
   if(S.plans&&S.training){const ap=S.plans.find(x=>x.id===S.activePlan);if(ap)ap.days=JSON.parse(JSON.stringify(S.training))}
   S.stock.forEach(it=>{if(it.qty<=0){if(!it.emptiedAt)it.emptiedAt=iso(new Date())}else{delete it.emptiedAt;delete it.usedSeen}});
   try{localStorage.setItem(KEY,JSON.stringify(S))}
@@ -842,6 +843,20 @@ const fbErr=e=>({load:'Keine Verbindung zu Firebase – bitte Internet prüfen.'
 const agoTxt=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'gerade eben':m<60?'vor '+m+' Min.':m<1440?'vor '+Math.round(m/60)+' Std.':'am '+dmy(iso(new Date(t)))};
 function syncLabel(noMail){if(DEMO)return'Im Demo-Modus ausgeschaltet';const st=syncSt();if(!st.uid)return'Nicht angemeldet – Daten online sichern';return(noMail?'':esc(st.email||'')+' · ')+(st.err?'⚠︎ '+esc(st.err):st.last?'synchronisiert '+agoTxt(st.last):'verbunden')}
 function syncLbl(){const e=$('#sync-rs');if(e)e.innerHTML=syncLabel();const s=$('#sy-stat');if(s)s.innerHTML=syncLabel(1)}
+/* Abmelden: zuerst online sichern, dann alles auf diesem Gerät löschen (keine Spuren) */
+async function syncOut(){
+  if(!confirm('Abmelden?\n\nAlle Daten werden von diesem Gerät gelöscht. In deinem Konto bleiben sie gespeichert – nach dem Anmelden sind sie wieder da.\n\nNur Fotos/PDFs von Blutbildern auf diesem Gerät gehen verloren (die Werte bleiben).'))return;
+  toast('Wird online gesichert …');clearTimeout(syncT);
+  for(let i=0;i<40&&syncBusy;i++)await new Promise(r=>setTimeout(r,250));
+  try{await syncPush()}catch(e){}
+  const err=syncSt().err;
+  if(err&&!confirm('Die letzten Änderungen konnten nicht online gesichert werden ('+err+').\n\nTrotzdem abmelden und alles löschen? Diese Änderungen gehen dann verloren.'))return;
+  window.__wipe=true;clearTimeout(syncT);
+  try{await fbLoad();await FB.au.signOut(FB.auth)}catch(e){}
+  try{Object.keys(localStorage).filter(k=>/^testtrack/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  try{sessionStorage.clear()}catch(e){}
+  try{if(IDB.db){IDB.db.close();IDB.db=null}await new Promise(r=>{const q=indexedDB.deleteDatabase('testtrack-files');q.onsuccess=q.onerror=q.onblocked=()=>r()})}catch(e){}
+  location.replace(location.pathname)}
 function syncDirty(){if(DEMO||!syncSt().uid)return;clearTimeout(syncT);syncT=setTimeout(syncPush,2500)}
 async function syncPush(){if(DEMO)return;let st=syncSt();if(!st.uid)return;if(syncBusy){syncDirty();return}syncBusy=true;
   try{await fbLoad();const u=FB.auth.currentUser||await fbUser();if(!u||u.uid!==st.uid){st.err='Bitte neu anmelden';syncSave(st);return}
@@ -3367,8 +3382,7 @@ const A={
     try{await fbLoad();await FB.au.sendPasswordResetEmail(FB.auth,em);syMsg('E-Mail zum Zurücksetzen wurde gesendet (auch im Spam schauen).',true)}catch(e){syMsg(fbErr(e))}},
   'sync-pick':b=>{const u=window.__syncPend;if(!u)return;closeSheet();syncLink(u,b.dataset.v).catch(e=>toast(fbErr(e)))},
   'sync-now':async()=>{const s=$('#sy-stat');if(s)s.textContent='Synchronisiere …';try{await syncPull();await syncPush()}catch(e){const st=syncSt();st.err=fbErr(e);syncSave(st)}syncLbl()},
-  'sync-out':async()=>{if(!confirm('Abmelden? Deine Daten bleiben auf diesem Gerät, werden aber nicht mehr online gesichert.'))return;try{await fbLoad();await FB.au.signOut(FB.auth)}catch(e){}
-    localStorage.removeItem(SYNC_KEY);closeSheet();render();toast('Abgemeldet')},
+  'sync-out':()=>syncOut(),
   'mc-toggle':()=>{S.mcheck=S.mcheck===false;save()},
   'mc-open':()=>mcShow(),
   'mc-later':()=>{S.mcSkip=iso(new Date());save();mcClose();toast('Später eintragen – du findest es in der Übersicht')},

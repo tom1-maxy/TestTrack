@@ -49,7 +49,7 @@ with sync_playwright() as p:
     # Gerät B: frisch, Onboarding -> "Schon ein Konto? Anmelden"
     B,eB=newpage(b,'http://localhost:8771/index.html');B.wait_for_timeout(3500)
     print('B onboarding:',B.evaluate("()=>!!$('#onb')"))
-    B.click('#onb [data-act=sync-open]');B.wait_for_timeout(500)
+    B.click('#onb [data-act=sync-open] >> nth=0');B.wait_for_timeout(500)
     B.fill('#sy-em','julian@test.ch');B.fill('#sy-pw','falsch');B.click('[data-act=sync-login]');B.wait_for_timeout(800)
     print('B falsches PW:',B.evaluate("()=>$('#sy-msg').textContent"))
     B.fill('#sy-pw','geheim123');B.click('[data-act=sync-login]');B.wait_for_timeout(2500)
@@ -71,8 +71,12 @@ with sync_playwright() as p:
     C.click('[data-act=sync-pick][data-v=cloud]');C.wait_for_timeout(2500)
     print('C nach Cloud laden:',C.evaluate("()=>S.profile.name"),'| Sicherung vorhanden',C.evaluate("()=>!!localStorage.getItem(KEY+'-vor-sync')"))
     # Abmelden
-    C.evaluate("()=>A['sync-open']()");C.wait_for_timeout(500);C.screenshot(path='/tmp/s_c2.png');C.click('[data-act=sync-out]');C.wait_for_timeout(600)
-    print('C abgemeldet:',C.evaluate("()=>[syncSt().uid||null,S.profile.name]"))
+    C.evaluate("()=>{S.profile.name='C kurz vor Abmelden';save()}")
+    C.evaluate("()=>A['sync-open']()");C.wait_for_timeout(500);C.screenshot(path='/tmp/s_c2.png');C.click('[data-act=sync-out]');C.wait_for_timeout(3500)
+    print('C abgemeldet + geleert:',C.evaluate("()=>[Object.keys(localStorage).filter(k=>/^testtrack/.test(k)).filter(k=>k!=='testtrack-v1'||JSON.parse(localStorage[k]).profile.onboarded),S.stock.length,!!$('#onb')]"))
+    print('Letzte Änderung online:',json.loads(STORE[[k for k in STORE if 'k_profile' in k][0]]['d'])['name'])
+    C.click('#onb [data-act=sync-open] >> nth=0');C.wait_for_timeout(500);C.fill('#sy-em','julian@test.ch');C.fill('#sy-pw','geheim123');C.click('[data-act=sync-login]');C.wait_for_timeout(2500)
+    print('C wieder angemeldet:',C.evaluate("()=>[S.profile.name,S.stock.length,!!$('#onb')]"))
     # Demo: nichts
     D,eD=newpage(b,'http://localhost:8771/index.html?demo');print('Demo label:',D.evaluate("()=>syncLabel()"))
     print('Firestore-Dokumente:',sorted(STORE.keys())[:6],'...',len(STORE))
