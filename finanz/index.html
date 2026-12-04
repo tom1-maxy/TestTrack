@@ -913,37 +913,45 @@ function personSheet(id,focus){const p=(F.debts||[]).find(x=>x.id===id);if(!p)re
   <div class="lbl">Posten hinzufügen</div>
   <div class="dq"><input id="dq-amt" inputmode="decimal" placeholder="CHF" autocomplete="off"><input id="dq-note" placeholder="Wofür, z.B. Pizza" autocomplete="off"><button class="ph-a" data-act="dq-add" data-p="${p.id}" aria-label="hinzufügen">${ico('plus')}</button></div>
   ${srcSeg('dq-src',p.dir,p.src||'priv')}
+  <div class="lbl">${p.dir==='me'?'Zurückzahlen vom':'Rückzahlung geht aufs'}</div><div class="seg" id="dq-to" style="margin:0 0 22px">${[['priv','Privatkonto'],['spar','Sparkonto']].map(([k,t])=>`<button class="${(p.to||'priv')===k?'on':''}" data-act="to-pick" data-p="${p.id}" data-v="${k}">${t}</button>`).join('')}</div>
   <div class="lbl">Posten (${p.items.length})</div>
   <div class="list">${its.map(i=>`<div class="row ${i.paid?'dpaid':''}"><button class="dchk ${i.paid?'on':''}" data-act="debt-pay" data-p="${p.id}" data-i="${i.id}" aria-label="bezahlt">${ico('check')}</button><div class="rc"><div class="f1" style="min-width:0"><div class="rt">${esc(i.note||'Ohne Notiz')}</div>${i.paid||i.src==='spar'||i.src==='none'?`<div class="rs">${i.paid?'bezahlt':''}${i.src==='spar'?(i.paid?' · ':'')+'Sparkonto':''}${i.src==='none'&&!i.paid?'schon abgezogen':''}</div>`:''}</div><span class="amt">${money(i.amt)}</span><button class="ib del" data-act="debt-del" data-p="${p.id}" data-i="${i.id}" aria-label="löschen">${ico('trash')}</button></div></div>`).join('')||'<div class="row"><div class="rc"><span class="mu">Noch keine Posten.</span></div></div>'}</div>
   <div class="sf" style="margin-top:-14px">Kreis antippen = bezahlt. Die Rückzahlung wird automatisch gebucht.</div>
   ${o?`<div class="sh-act"><button class="btn ghost" data-act="debt-all" data-p="${p.id}">Alles bezahlt</button></div>`:''}
   <div class="sheet-actions"><button class="btn danger" data-act="debt-pdel" data-p="${p.id}">${esc(p.name)} löschen</button></div>`);
   if(focus)setTimeout(()=>{const i=$('#dq-amt');if(i)i.focus()},0)}
-function debtPay(p,i,on){const id='d_'+i.id;F.tx=F.tx.filter(x=>x.id!==id);if(on){i.paid=today();F.tx.push({id,ds:today(),amt:+i.amt,type:p.dir==='me'?'out':'in',cat:'debt',acc:i.src==='spar'?'spar':undefined,note:(p.dir==='me'?'Zurückbezahlt an ':'Rückzahlung von ')+p.name+(i.note?' · '+i.note:''),src:'debt',t:Date.now()})}else delete i.paid}
+function debtPay(p,i,on){const id='d_'+i.id;F.tx=F.tx.filter(x=>x.id!==id);if(on){i.paid=today();F.tx.push({id,ds:today(),amt:+i.amt,type:p.dir==='me'?'out':'in',cat:'debt',acc:(p.to?p.to==='spar':i.src==='spar')?'spar':undefined,note:(p.dir==='me'?'Zurückbezahlt an ':'Rückzahlung von ')+p.name+(i.note?' · '+i.note:''),src:'debt',t:Date.now()})}else delete i.paid}
 
 /* ---------- Sparziele: F.goals=[{id,name,target,saved0,start,end,auto,day,subId}] – Sparplan = regelmässige Ausgabe cat 'save' mit goal-ID ---------- */
 const monthsLeft=(from,end,day)=>{let n=0,d=parse(from);const e=parse(end);let x=new Date(d.getFullYear(),d.getMonth(),Math.min(day,daysIn(d.getFullYear(),d.getMonth())));if(x<d)x=new Date(d.getFullYear(),d.getMonth()+1,Math.min(day,daysIn(d.getFullYear(),d.getMonth()+1)));
   while(x<=e&&n<600){n++;x=new Date(x.getFullYear(),x.getMonth()+1,Math.min(day,daysIn(x.getFullYear(),x.getMonth()+1)))}return n};
-const goalSaved=g=>r2((+g.saved0||0)+F.tx.filter(x=>x.cat==='save'&&(x.goal===g.id||(g.subId&&x.ref===g.subId))).reduce((a,x)=>a+(+x.amt),0)-F.tx.filter(x=>x.cat==='fromsave'&&x.goal===g.id).reduce((a,x)=>a+(+x.amt),0));
+const goalSavedOwn=g=>r2((+g.saved0||0)+F.tx.filter(x=>x.cat==='save'&&(x.goal===g.id||(g.subId&&x.ref===g.subId))).reduce((a,x)=>a+(+x.amt),0)-F.tx.filter(x=>x.cat==='fromsave'&&x.goal===g.id).reduce((a,x)=>a+(+x.amt),0));
+/* gespart = eigene Einzahlungen bzw. ganzes Sparkonto (useSpar) + optional offene Schulden anderer (withDebts) */
+const goalSaved=g=>{let v=goalSavedOwn(g);if(g.useSpar){const b=balances().spar;if(b!==null)v=b}if(g.withDebts)v+=debtTot().they;return r2(v)};
 const goalRate=g=>{const rest=Math.max(0,g.target-goalSaved(g)),n=monthsLeft(today()>g.start?today():g.start,g.end,g.day||26);return n?r2(Math.ceil(rest/n*20)/20):rest};
 function goalsHome(){const G=F.goals||[];if(!G.length)return`<div class="debt-r tap" data-act="goal-new">${sq('spark','#ffd60a')}<div class="f1"><b>Sparziel</b><span>Z.B. Auto CHF 10'000 – mit Sparplan bis zu einem Datum.</span></div>${CHEV}</div>`;
   return`<div class="sh"><span>Sparziele</span><span class="tap" data-act="goal-new" style="color:var(--tint);text-transform:none;font-size:15px">+ Neu</span></div><div class="list">${G.map(g=>{const s=goalSaved(g),q=g.target?s/g.target:0,done=s>=g.target;
     return`<div class="row bud tap" data-act="goal-open" data-id="${g.id}">${sq(done?'check':'spark',done?'var(--green)':'#ffd60a')}<div class="rc"><div class="bt"><span class="rt">${esc(g.name)}</span><span class="amt">${money0(s)} <span style="color:var(--l2);font-size:13px">/ ${money0(g.target)}</span></span></div><div class="bbar">${barI('g'+g.id,q*100,done?'var(--green)':'#ffd60a')}</div>
-      <div class="bs"><span>${done?'Erreicht ✓':g.auto?'Sparplan '+money(goalRate(g))+' / Monat':'noch '+money(g.target-s)}</span><span>bis ${dmy(g.end)}</span></div></div></div>`}).join('')}</div>`}
+      <div class="bs"><span>${done?'Erreicht ✓':(g.auto?'Sparplan '+money(goalRate(g))+' / Monat':'noch '+money(g.target-s))+(g.withDebts&&debtTot().they?' · inkl. '+money0(debtTot().they)+' Schulden':'')}</span><span>bis ${dmy(g.end)}</span></div></div></div>`}).join('')}</div>`}
 function goalSheet(g){const ed=!!g;g=g||{name:'',target:'',saved0:'',start:today(),end:'',auto:true,day:26};
   openSheet(ed?esc(g.name):'Sparziel',`
   ${ed?'':`<div class="tl-chips" style="margin:0 0 14px">${[['Auto',10000],['Ferien',1500],['Notgroschen',3000],['Neues Handy',1000]].map(([n,v])=>`<button class="chip2" data-act="goal-tpl" data-n="${n}" data-v="${v}">${n}</button>`).join('')}</div>`}
-  <div class="amt-in"><span>ZIELBETRAG CHF</span><input id="tx-amt" inputmode="decimal" placeholder="10000" value="${g.target||''}" autocomplete="off"></div>
+  <div class="amt-in"><span>ZIELBETRAG CHF</span><input id="tx-amt" inputmode="decimal" placeholder="0" value="${g.target||''}" autocomplete="off"></div>
   <label>Name<input id="gl-name" placeholder="z.B. Auto" value="${esc(g.name)}" autocomplete="off"></label>
-  <label>Schon gespart<input id="gl-saved" inputmode="decimal" placeholder="0" value="${g.saved0||''}" autocomplete="off"></label>
+  ${tog('gl-spar','Ganzes Sparkonto ist für dieses Ziel',!!g.useSpar)}
+  <label id="gl-savedl">Schon gespart<input id="gl-saved" inputmode="decimal" placeholder="0" value="${g.saved0||''}" autocomplete="off"></label>
+  ${tog('gl-debts','Geld, das man mir schuldet, mitzählen',!!g.withDebts)}
   <label>Start<input type="date" id="gl-start" value="${g.start}"></label>
   <label>Ziel erreicht bis<input type="date" id="gl-end" value="${g.end}"></label>
   ${tog('gl-auto','Jeden Monat automatisch aufs Sparkonto',g.auto)}
   <label id="gl-dayl">Am Tag<select id="gl-day">${Array.from({length:28},(_,i)=>`<option value="${i+1}" ${+g.day===i+1?'selected':''}>${i+1}.</option>`).join('')}</select></label>
+  <div class="sf" id="gl-base" style="margin:-12px 4px 16px"></div>
   <div class="konto-hero" style="padding:14px 16px"><div class="kh-l">Sparplan</div><div id="gl-rate" style="font-family:var(--rd);font-size:24px;font-weight:700;margin-top:4px">–</div><div class="sf" id="gl-rs" style="padding:4px 0 0"></div></div>
   ${ed?`<div class="sh-act"><button class="btn ghost" data-act="goal-pay" data-id="${g.id}">${ico('plus')}Jetzt einzahlen</button></div>`:''}
   <div class="sheet-actions"><button class="btn primary" data-act="goal-save" data-id="${ed?g.id:''}">Sichern</button>${ed?`<button class="btn danger" data-act="goal-del" data-id="${g.id}">Ziel löschen</button>`:''}</div>`);
-  const calc=()=>{const t=num($('#tx-amt').value),sv=ed?goalSaved(g)-(+g.saved0||0)+num($('#gl-saved').value):num($('#gl-saved').value),st=$('#gl-start').value||today(),en=$('#gl-end').value,day=+$('#gl-day').value;
+  const calc=()=>{const useSp=$('#gl-spar').checked,bs=balances().spar,dt=$('#gl-debts').checked?debtTot().they:0,own=ed?goalSavedOwn(g)-(+g.saved0||0)+num($('#gl-saved').value):num($('#gl-saved').value),base=useSp&&bs!==null?bs:own,sv=base+dt;
+    $('#gl-savedl').style.display=useSp&&bs!==null?'none':'';$('#gl-base').innerHTML=(useSp&&bs!==null?'Sparkonto '+money(bs):'Gespart '+money(own))+(dt?' + Schulden '+money(dt):'')+' = <b style="color:var(--l1)">'+money(sv)+'</b>';
+    const t=num($('#tx-amt').value),st=$('#gl-start').value||today(),en=$('#gl-end').value,day=+$('#gl-day').value;
     if(!(t>0)||!en){$('#gl-rate').textContent='–';$('#gl-rs').textContent='Zielbetrag und Datum eingeben.';return}
     const n=monthsLeft(st>today()?st:today(),en,day),rest=Math.max(0,t-sv),r=n?Math.ceil(rest/n*20)/20:rest;
     $('#gl-rate').textContent=rest<=0?'Ziel schon erreicht ✓':'CHF '+money(r)+' pro Monat';$('#gl-rs').textContent=rest<=0?'':'Noch '+chf(rest)+' in '+n+(n===1?' Monat':' Monaten');$('#gl-dayl').style.display=$('#gl-auto').checked?'':'none'};
@@ -1408,7 +1416,7 @@ const A={
   'goal-tpl':b=>{$('#gl-name').value=b.dataset.n;$('#tx-amt').value=b.dataset.v;$$('.tl-chips .chip2').forEach(x=>x.classList.toggle('on',x===b));$('#tx-amt').dispatchEvent(new Event('input',{bubbles:true}))},
   'goal-save':b=>{const target=r2(num($('#tx-amt').value)),name=$('#gl-name').value.trim(),end=$('#gl-end').value,start=$('#gl-start').value||today();
     if(!(target>0)){alert('Bitte den Zielbetrag eingeben.');return}if(!name){alert('Bitte einen Namen eingeben.');$('#gl-name').focus();return}if(!end||end<=start){alert('Bitte ein Ziel-Datum nach dem Start wählen.');$('#gl-end').focus();return}
-    let g=F.goals.find(x=>x.id===b.dataset.id);const data={name,target,saved0:r2(num($('#gl-saved').value)),start,end,auto:$('#gl-auto').checked,day:+$('#gl-day').value};
+    let g=F.goals.find(x=>x.id===b.dataset.id);const data={name,target,saved0:r2(num($('#gl-saved').value)),start,end,auto:$('#gl-auto').checked,day:+$('#gl-day').value,useSpar:$('#gl-spar').checked||undefined,withDebts:$('#gl-debts').checked||undefined};
     if(g)Object.assign(g,data);else{g={id:uid(),...data};F.goals.push(g)}goalPlanSync(g);closeSheet();save();toast(g.auto?'Sparziel gesichert · '+money(goalRate(g))+' pro Monat':'Sparziel gesichert')},
   'goal-pay':b=>{const g=F.goals.find(x=>x.id===b.dataset.id);if(!g)return;const v=prompt('Wie viel legst du jetzt für «'+g.name+'» aufs Sparkonto? (CHF)','');const a=r2(num(v||''));if(!(a>0))return;
     F.tx.push({id:uid(),ds:today(),amt:a,type:'out',cat:'save',note:'Sparziel: '+g.name,goal:g.id,t:Date.now()});if(g.auto)goalPlanSync(g);closeSheet();save();toast(money(a)+' gespart für '+g.name)},
@@ -1421,6 +1429,7 @@ const A={
   'debt-save':()=>{const amt=r2(num($('#tx-amt').value));if(!(amt>0)){alert('Bitte einen Betrag eingeben.');return}const name=($('#db-name').value||'').trim();if(!name){alert('Bitte einen Namen eingeben.');$('#db-name').focus();return}
     const dir=($('#db-dir .on')||{dataset:{v:'they'}}).dataset.v,src=($('#db-src .on')||{dataset:{v:'priv'}}).dataset.v;let p=F.debts.find(x=>x.name.toLowerCase()===name.toLowerCase()&&x.dir===dir);if(!p){p={id:uid(),name,dir,items:[]};F.debts.push(p)}p.src=src;
     const it={id:uid(),amt,note:$('#db-note').value.trim(),ds:today(),src};p.items.push(it);debtLend(p,it);save();personSheet(p.id,1);toast('Gesichert – weitere Posten unten eintragen')},
+  'to-pick':b=>{const p=F.debts.find(x=>x.id===b.dataset.p);if(!p)return;p.to=b.dataset.v;$$('#dq-to button').forEach(x=>x.classList.toggle('on',x===b));save();toast(b.dataset.v==='spar'?'Rückzahlungen gehen aufs Sparkonto':'Rückzahlungen gehen aufs Privatkonto')},
   'dq-add':b=>{const p=F.debts.find(x=>x.id===b.dataset.p);if(!p)return;const amt=r2(num($('#dq-amt').value));if(!(amt>0)){$('#dq-amt').focus();return}const src=($('#dq-src .on')||{dataset:{v:'priv'}}).dataset.v;p.src=src;
     const it={id:uid(),amt,note:$('#dq-note').value.trim(),ds:today(),src};p.items.push(it);debtLend(p,it);save();personSheet(p.id,1);toast('+'+money(amt)+' · total '+money(dOpen(p)))},
   'debt-pay':b=>{const p=F.debts.find(x=>x.id===b.dataset.p),i=p&&p.items.find(x=>x.id===b.dataset.i);if(!i)return;const on=!i.paid;debtPay(p,i,on);save();personSheet(p.id);
