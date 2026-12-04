@@ -771,9 +771,10 @@ const CATS={
   abo:['Abos & Handy','Abos','phone','#64d2ff'],
   other:['Sonstiges','Sonstiges','more','#8e8e93'],
   salary:['Lohn','Lohn','wallet','#30d158'],
+  family:['Eltern & Familie','Familie','home','#f6c1e0'],
   gift:['Geschenk','Geschenk','gift','#ffd60a'],
   inother:['Andere Einnahme','Andere','coin','#86e3d6']};
-const OUT=['food','health','sport','transport','home','fun','shop','abo','other'],IN=['salary','gift','inother'];
+const OUT=['food','health','sport','transport','home','fun','shop','abo','other'],IN=['salary','family','gift','inother'];
 const cat=k=>CATS[k]||CATS.other;
 const catSq=k=>sq(cat(k)[2],cat(k)[3]);
 
@@ -946,7 +947,7 @@ function renderSubs(){const outs=F.subs.filter(s=>s.type==='out'),ins=F.subs.fil
     <div class="kh-split"><div><span class="dotl" style="background:var(--tint)"></span>Pro Jahr<b>${money0(pm*12)}</b></div><div><span class="dotl" style="background:var(--orange)"></span>Noch fällig<b>${money(due.sum)}</b></div><div><span class="dotl" style="background:var(--green)"></span>Fixe Einnahmen<b>${money0(pin)}</b></div></div></div>
   ${outs.length||ttm?`<div class="sh"><span>Ausgaben</span></div><div class="list">${sorted(outs).map(row).join('')}${ttm?`<div class="row tap" data-act="health">${catSq('health')}<div class="rc"><div class="f1" style="min-width:0"><div class="rt">Supplements & Medizin</div><div class="rs">berechnet aus TestTrack · pro Monat</div></div><span class="amt">−${money(ttm)}</span></div></div>`:''}</div>`:''}
   <div class="sh"><span>Lohn</span></div><div class="list">${sorted(ins.filter(isLohn)).map(row).join('')}<div class="row tap add" data-act="lohn-new"><div class="plus">${ico('plus')}</div><div class="rc"><span class="rt f1">${ins.some(isLohn)?'Weiteren Lohn hinzufügen':'Lohn eintragen'}</span></div></div></div>
-  ${ins.some(s=>!isLohn(s))?`<div class="sh"><span>Weitere Einnahmen</span></div><div class="list">${sorted(ins.filter(s=>!isLohn(s))).map(row).join('')}</div>`:''}
+  <div class="sh"><span>Weitere Einnahmen</span></div><div class="list">${sorted(ins.filter(s=>!isLohn(s))).map(row).join('')}<div class="row tap add" data-act="inc-new"><div class="plus">${ico('plus')}</div><div class="rc"><div class="f1"><div class="rt">Regelmässige Einnahme</div><div class="rs">z.B. Essensgeld, Taschengeld</div></div></div></div></div>
 
   <div class="row-btns" style="margin-top:12px"><button class="btn ghost" style="flex:1" data-act="sub-new">${ico('plus')}Fixkosten hinzufügen</button></div>
   <div class="sf">Am Zahltag wird der Betrag automatisch als Buchung eingetragen.${ttm?' «Supplements & Medizin» ist eine Schätzung aus TestTrack – gebucht werden dort nur echte Käufe.':''}</div>`}
@@ -1011,8 +1012,8 @@ function txSheet(x,type){const ed=!!x;x=x||{type:type||'out',cat:type==='in'?'sa
 const lastCat=type=>{const l=[...F.tx].filter(x=>x.type===type&&!x.src).sort((a,b)=>(b.t||0)-(a.t||0))[0];return l?l.cat:type==='in'?'salary':'food'};
 
 /* ---------- Abo / Fixkosten erfassen ---------- */
-function subSheet(s){const ed=!!s;s=s||{name:'',amt:'',type:'out',cat:'abo',every:'m',start:today(),end:''};txType=s.type;txCat=s.cat;
-  openSheet(ed?'Fixkosten':'Neue Fixkosten',`
+function subSheet(s,pre){const ed=!!s;s=s||Object.assign({name:'',amt:'',type:'out',cat:'abo',every:'m',start:today(),end:''},pre||{});txType=s.type;txCat=s.cat;
+  openSheet(s.type==='in'?(ed?'Einnahme':'Regelmässige Einnahme'):(ed?'Fixkosten':'Neue Fixkosten'),`
   <div class="seg" id="tx-type" style="margin:0 0 6px">${[['out','Ausgabe'],['in','Einnahme']].map(([v,t])=>`<button class="${s.type===v?'on':''}" data-act="tx-type" data-v="${v}">${t}</button>`).join('')}</div>
   <div class="amt-in"><span>CHF</span><input id="tx-amt" inputmode="decimal" placeholder="0.00" value="${s.amt!==''?(+s.amt).toFixed(2):''}" autocomplete="off"></div>
   <label>Name<input id="sb-name" placeholder="z.B. Handy-Abo" value="${esc(s.name)}" autocomplete="off"></label>
@@ -1242,6 +1243,7 @@ const A={
   'sub-new':()=>subSheet(null),
   'sub-edit':b=>{const s=F.subs.find(x=>x.id===b.dataset.id);if(s)(isLohn(s)?lohnSheet:subSheet)(s)},
   'lohn-new':()=>lohnSheet(null),
+  'inc-new':()=>{const d=new Date(),mo=iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+((7-wd(d))%7)));subSheet(null,{type:'in',cat:'family',every:'w',start:mo,name:'Essensgeld'})},
   'ded-add':()=>{$('#lo-ded').insertAdjacentHTML('beforeend',dedRow({n:'',v:'',u:'%'}));$('#lo-ded .ded-r:last-child .dd-n').focus()},
   'ded-del':b=>{b.closest('.ded-r').remove();loCalc()},
   'lohn-save':b=>{const amt=r2(num($('#tx-amt').value)),name=$('#sb-name').value.trim()||'Lohn',start=$('#sb-start').value,end=$('#sb-end').value||undefined,gross=r2(num($('#lo-gross').value));
