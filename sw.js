@@ -1,6 +1,6 @@
 // TestTrack Service Worker: macht die App offline-fähig.
 // Online wird immer die neueste Version geladen, offline die gespeicherte.
-const CACHE = 'testtrack-v93';
+const CACHE = 'testtrack-v94';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './splash.jpg', './splash-pc.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES).then(() => c.addAll(['./pdfjs.js', './pdfjs-worker.js']).catch(() => {})))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -11,6 +11,11 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   // Fremde Adressen (z.B. Lebensmittel-Datenbank) direkt ans Internet – nur Produktbilder werden offline gemerkt.
   if (new URL(e.request.url).origin !== location.origin && e.request.destination !== 'image') return;
+  // Startbild und Icons sofort aus dem Speicher (sonst erscheint das Bild beim Start verspätet = Flackern)
+  if (/\/(splash|splash-pc)\.jpg$|\/(icon-192|icon-512|apple-touch-icon)\.png$/.test(new URL(e.request.url).pathname)) {
+    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(n => { const c = n.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return n; })));
+    return;
+  }
   e.respondWith(
     fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))

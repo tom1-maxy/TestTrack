@@ -635,6 +635,11 @@ input::placeholder,textarea::placeholder{color:var(--l3)}
 .cat-g button.on{box-shadow:inset 0 0 0 2px var(--tint);color:var(--l1);background:rgba(142,197,255,.1)}
 .amt{font-family:var(--rd);font-weight:600;color:var(--l1);white-space:nowrap;font-size:17px;letter-spacing:0}
 .amt.in{color:var(--green)}
+.ded-l{background:var(--bg3);border-radius:10px;overflow:hidden}
+.ded-r{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;border-bottom:.5px solid var(--sep)}.ded-r:last-child{border-bottom:0}
+.sbody .ded-r input,.sbody .ded-r select{background:transparent!important;padding:8px 0!important;border-radius:0!important;font-size:16px!important}
+.sbody .ded-r .dd-n{flex:1;min-width:0;width:auto!important}.sbody .ded-r .dd-v{flex:none;width:64px!important;text-align:right}.sbody .ded-r .dd-u{width:auto!important;color:var(--tint)!important;padding-right:2px!important}
+.ded-r .dd-a{width:58px;text-align:right;font-size:13px;color:var(--l2);font-family:var(--rd)}.ded-r .ib{padding:2px}.ded-r .ib svg{width:18px;height:18px}
 .src{display:inline-block;font-size:11px;font-weight:600;color:var(--tint);background:var(--tint15);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .bbar{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin-top:7px}
 .bbar i{display:block;height:100%;border-radius:3px;transition:width .9s cubic-bezier(.2,.85,.25,1)}
@@ -814,8 +819,12 @@ const nextDate=s=>subDates(s,today(),addDays(today(),400))[0];
 const perMonth=s=>(s.every==='y'?s.amt/12:s.every==='w'?s.amt*52/12:+s.amt)*(s.l13?13/12:1);
 const isLohn=s=>s.type==='in'&&s.cat==='salary';
 /* Abzüge Schweiz (Vorschlag, mit Lohnabrechnung vergleichen): AHV/IV/EO 5.3 %, ALV 1.1 %, NBU je nach Betrieb */
-const DED=[['ahv','AHV/IV/EO','%',5.3],['alv','ALV','%',1.1],['nbu','NBU (Nichtberufsunfall)','%',''],['pk','Pensionskasse','CHF',''],['oth','Andere Abzüge','CHF','']];
-function netOf(gross,d){d=d||{};let n=+gross||0;DED.forEach(([k,,u])=>{const v=+d[k]||0;n-=u==='%'?gross*v/100:v});return r2(Math.max(0,n))}
+/* Abzüge frei wählbar: [{n:Name, v:Wert, u:'%'|'CHF'}]; Prozent-Abzüge werden wie auf der Lohnabrechnung auf 5 Rappen gerundet */
+const DED_DEF=[{n:'AHV/IV/EO',v:5.3,u:'%'},{n:'ALV',v:1.1,u:'%'},{n:'NBU',v:'',u:'%'},{n:'Krankentaggeld',v:'',u:'%'}];
+const r05=v=>Math.round(v*20)/20;
+const dedAmt=(gross,d)=>d.u==='%'?r05((+gross||0)*(+d.v||0)/100):(+d.v||0);
+const dedList=s=>Array.isArray(s.ded)?s.ded:s.ded&&Object.keys(s.ded).length?[['ahv','AHV/IV/EO','%'],['alv','ALV','%'],['nbu','NBU (Nichtberufsunfall)','%'],['pk','Pensionskasse','CHF'],['oth','Andere Abzüge','CHF']].filter(([k])=>s.ded[k]!==undefined&&s.ded[k]!=='').map(([k,n,u])=>({n,v:s.ded[k],u})):DED_DEF.map(d=>({...d}));
+function netOf(gross,list){return r2(Math.max(0,(+gross||0)-list.reduce((a,d)=>a+dedAmt(gross,d),0)))}
 /* berechnete Kosten pro Monat aus TestTrack (Supplements, Medizin, Zubehör) – nur Planung, keine Buchung */
 const ttMonthly=()=>F.tt.on&&F.ttSum&&F.ttSum.monthly>0?+F.ttSum.monthly:0;
 const fixMonth=()=>F.subs.filter(s=>s.type==='out').reduce((a,s)=>a+perMonth(s),0)+ttMonthly();
@@ -1016,23 +1025,26 @@ function subSheet(s){const ed=!!s;s=s||{name:'',amt:'',type:'out',cat:'abo',ever
   <div class="sheet-actions"><button class="btn primary" data-act="sub-save" data-id="${ed?s.id:''}">Sichern</button>${ed?`<button class="btn danger" data-act="sub-del" data-id="${s.id}">Fixkosten löschen</button>`:''}</div>`)}
 
 /* ---------- Lohn ---------- */
-function lohnSheet(s){const ed=!!s;s=s||{name:F.subs.some(isLohn)?'':'Lohn',gross:'',ded:{ahv:5.3,alv:1.1},amt:'',start:curMonth()+'-25',l13:false,end:''};const d=s.ded||{};
+const dedRow=d=>`<div class="ded-r"><input class="dd-n" placeholder="Abzug" value="${esc(d.n)}" autocomplete="off"><input class="dd-v" inputmode="decimal" placeholder="0" value="${d.v!==''&&d.v!==undefined?d.v:''}" autocomplete="off"><select class="dd-u"><option ${d.u==='%'?'selected':''}>%</option><option ${d.u==='CHF'?'selected':''}>CHF</option></select><span class="dd-a"></span><button type="button" class="ib del" data-act="ded-del" aria-label="entfernen">${ico('trash')}</button></div>`;
+const dedRead=()=>$$('#lo-ded .ded-r').map(r=>({n:r.querySelector('.dd-n').value.trim(),v:r.querySelector('.dd-v').value.trim()===''?'':num(r.querySelector('.dd-v').value),u:r.querySelector('.dd-u').value})).filter(d=>d.n||d.v!=='');
+function loCalc(){const g=num($('#lo-gross').value);$$('#lo-ded .ded-r').forEach(r=>{const d={v:num(r.querySelector('.dd-v').value),u:r.querySelector('.dd-u').value},a=dedAmt(g,d);r.querySelector('.dd-a').textContent=g>0&&a?'−'+money(a):''});
+  if(!(g>0))return;const L=dedRead(),n=netOf(g,L);$('#tx-amt').value=n.toFixed(2);$('#lo-hint').textContent='Brutto '+money(g)+' − Abzüge '+money(g-n)+' = Netto '+money(n)}
+function lohnSheet(s){const ed=!!s;s=s||{name:F.subs.some(isLohn)?'':'Lohn',gross:'',amt:'',start:curMonth()+'-25',l13:false,end:''};
   openSheet(ed?'Lohn':'Lohn eintragen',`
   <div class="amt-in"><span>NETTOLOHN PRO MONAT</span><input id="tx-amt" inputmode="decimal" placeholder="0.00" value="${s.amt!==''?(+s.amt).toFixed(2):''}" autocomplete="off"></div>
   <p style="text-align:center;margin-top:-10px" id="lo-hint">${s.gross>0?'aus Brutto berechnet':'Gib unten den Bruttolohn ein – oder direkt den Nettolohn oben.'}</p>
-  <label>Name<input id="sb-name" placeholder="z.B. Lehrlingslohn" value="${esc(s.name)}" autocomplete="off"></label>
+  <label>Name<input id="sb-name" placeholder="z.B. Lernendenlohn" value="${esc(s.name)}" autocomplete="off"></label>
   <label>Bruttolohn pro Monat (CHF)<input id="lo-gross" inputmode="decimal" placeholder="optional" value="${s.gross>0?(+s.gross).toFixed(2):''}" autocomplete="off"></label>
-  <div class="lbl">Abzüge</div>
-  ${DED.map(([k,l,u,def])=>`<label>${l} (${u})<input id="lo-${k}" class="lo-d" inputmode="decimal" placeholder="${u==='%'?'z.B. '+(def||'1.0'):'0'}" value="${d[k]!==undefined&&d[k]!==''?d[k]:''}" autocomplete="off"></label>`).join('')}
-  <p>Die Prozente sind Vorschläge – vergleiche sie mit deiner Lohnabrechnung.</p>
+  <div class="lbl">Abzüge – wie auf deiner Lohnabrechnung</div>
+  <div class="ded-l" id="lo-ded">${dedList(s).map(dedRow).join('')}</div>
+  <button class="btn ghost full" style="width:100%;margin-top:-12px" data-act="ded-add">${ico('plus')}Abzug hinzufügen</button>
+  <p>Nicht zutreffende Abzüge (z.B. Pensionskasse in der Lehre) einfach leer lassen oder löschen. Prozent-Abzüge werden auf 5 Rappen gerundet.</p>
   <label>Zahltag (ab)<input type="date" id="sb-start" value="${s.start}"></label>
   <label>Läuft bis<input type="date" id="sb-end" value="${s.end||''}"></label>
   ${tog('lo-13','13. Monatslohn (im Dezember)',s.l13)}
   <p>${ed?'Lohnerhöhung? Einfach hier ändern – es gilt ab der nächsten Zahlung, bisherige Buchungen bleiben.':'Der Nettolohn wird am Zahltag jeden Monat automatisch als Einnahme eingetragen.'}</p>
   <div class="sheet-actions"><button class="btn primary" data-act="lohn-save" data-id="${ed?s.id:''}">Sichern</button>${ed?`<button class="btn danger" data-act="sub-del" data-id="${s.id}">Lohn löschen</button>`:''}</div>`);
-  const calc=()=>{const g=num($('#lo-gross').value);if(!(g>0))return;const dd={};DED.forEach(([k])=>dd[k]=$('#lo-'+k).value);const n=netOf(g,dd);$('#tx-amt').value=n.toFixed(2);
-    $('#lo-hint').textContent='Brutto '+money(g)+' − Abzüge '+money(g-n)+' = Netto '+money(n)};
-  ['#lo-gross',...DED.map(([k])=>'#lo-'+k)].forEach(q=>$(q).addEventListener('input',calc))}
+  const box=$('#sheet-c');if(!box._lo){box._lo=1;box.addEventListener('input',ev=>{if(ev.target.closest('#lo-ded')||ev.target.id==='lo-gross')loCalc()});box.addEventListener('change',ev=>{if(ev.target.closest('#lo-ded'))loCalc()})}loCalc()}
 
 /* ---------- Budget festlegen ---------- */
 function budSheet(c){const tot=c==='total',v=tot?F.budget.total:budCats()[c],avg=tot?r2([1,2,3].reduce((a,k)=>a+sums(addM(curMonth(),-k)).out,0)/3):avgCat(c);
@@ -1230,9 +1242,11 @@ const A={
   'sub-new':()=>subSheet(null),
   'sub-edit':b=>{const s=F.subs.find(x=>x.id===b.dataset.id);if(s)(isLohn(s)?lohnSheet:subSheet)(s)},
   'lohn-new':()=>lohnSheet(null),
+  'ded-add':()=>{$('#lo-ded').insertAdjacentHTML('beforeend',dedRow({n:'',v:'',u:'%'}));$('#lo-ded .ded-r:last-child .dd-n').focus()},
+  'ded-del':b=>{b.closest('.ded-r').remove();loCalc()},
   'lohn-save':b=>{const amt=r2(num($('#tx-amt').value)),name=$('#sb-name').value.trim()||'Lohn',start=$('#sb-start').value,end=$('#sb-end').value||undefined,gross=r2(num($('#lo-gross').value));
     if(!(amt>0)){alert('Bitte den Nettolohn oder den Bruttolohn eingeben.');return}if(!start){alert('Bitte den Zahltag wählen.');return}if(end&&end<start){alert('«Läuft bis» liegt vor dem Zahltag.');return}
-    const ded={};DED.forEach(([k])=>{const v=$('#lo-'+k).value.trim();if(v!=='')ded[k]=num(v)});
+    const ded=dedRead();
     const s=F.subs.find(x=>x.id===b.dataset.id),data={name,amt,type:'in',cat:'salary',every:'m',start,end,gross:gross>0?gross:undefined,ded,l13:$('#lo-13').checked||undefined};
     if(s){const restart=s.start!==start;Object.assign(s,data);if(restart)s.upto=today()>=start?today():addDays(start,-1)}
     else{const ms=curMonth()+'-01';F.subs.push({id:uid(),...data,upto:addDays(start>ms?start:ms,-1)})}
