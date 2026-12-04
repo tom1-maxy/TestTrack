@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v82**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v83**.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api repos/tom1-maxy/TestTrack/actions/runs --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'`.
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -58,6 +58,11 @@
 ## Funktionen (Stand 03.12.2026)
 - **Start immer leer** (seit v79): Neue Geräte/Browser bekommen `emptyState()` (nur leere Mahlzeiten-Plätze). Kein «Mit Beispieldaten» mehr im Onboarding; nicht fertig eingerichteter Zustand wird beim Laden geleert. Beispieldaten (`defaults()`) nur noch mit `?demo`. Onboarding deckt am PC auch die Seitenleiste ab. **Onboarding in 2 Schritten** (v80): `#onb1` Anmelden / Konto erstellen (`sync-open`) / «Ohne Konto starten» (`onb-step` → `onbStep2()`), `#onb2` Profil (Grösse, Gewicht, Geburtsdatum, Sicherung laden). Nach Login mit leerem Konto geht es zu `#onb2`. Bereits eingerichtete Browser mit Beispieldaten: Einstellungen → «Alles löschen & leer starten».
 - **Statistik-Zeiträume = Kalender** (seit v82): überall Woche Mo–So, Monat ab dem 1., Jahr ab 1. Januar. `periodBounds(mode)`, `rangeOf(mode,full)` (ohne `full` nur bis heute für Kennzahlen, mit `full` inkl. kommende Tage für Diagramme), `yearMonths()`. Genutzt von `seriesOf`, `trData`, `statData`, Gesundheit, PDFs. Ernährung hatte schon eigene Kalender-Logik (`nuRange`).
+- **Präsentations-Modus** (v83): Einstellungen → «Präsentations-Modus» (`pres-on`) setzt `localStorage['testtrack-pres']='1'`; dann `PRES=true`, `DEMO=true` und `KEY='testtrack-demo'` (eigener Speicher, frische Beispieldaten, Sync aus, Splash an, keine Backup-Karte). «Präsentation beenden» (`pres-off`) oben in den Einstellungen. Auch `?demo` nutzt jetzt `testtrack-demo` – echte Daten (`testtrack-v1`) werden im Demo nie angefasst.
+- **Training mit Gewichten** (v83): `trainLogSheet` hat «Übungen & Gewichte» (`#tl-ex`, `tlExRow`, `tlx-add`/`tlx-del`), vorbelegt aus dem Plan (`planEx`) und letztem Gewicht (`lastEx`). Gespeichert `S.trainLog[ds].ex=[{n,s,r,kg}]`. Fortschritt `exProgress()`/`exProgRows()` in der Trainings-Statistik und als «Fortschritt» (Top 3) auf der Trainingsseite; Detail `ex-prog` mit `lineSvg`. Achtung: `exRow`/`ex-add` gehören zum Plan-Editor.
+- **Wochenrückblick** (v83): `weekFacts(ws)`, `localReview()` (ohne KI), `REVIEW_PROMPT` → `aiCall(key,[],…)`, gespeichert in `S.reviews[ws]={title,points,tip,t}`. Sheet `reviewSheet(ws)` mit KW-Navigation (`rv-nav`), Knopf `rv-ai`. Karte in der Übersicht, solange `S.reviewSeen!==lastWs()`. Zeile in Gesundheit.
+- **Zusammenhänge** (v83): `corrSheet()` (letzte 60 Tage): Schlaf→Energie, Koffein(Vortag)→Schlaf, Schlaf→Stress (Streudiagramm `scatterSvg` + `pearson`), Training→Energie/Schlaf am Folgetag (Balken). Ab 5 Tagen. Demo-Daten sind dafür korreliert (`sampleHistory`).
+- **Mahlzeit per Foto** (v83): «Foto» in «Essen hinzufügen» (`#meal-photo`) → `mealPhoto(file)` → `MEAL_PROMPT` → füllt das «Neu eintragen»-Formular (pro Portion, editierbar) mit Hinweis `.ai-meal` (Bild, Bestandteile, Sicherheit). Ohne KI-Schlüssel Hinweis.
 - **Übersicht:**
   - Trainingskarte mit Wochenleiste Mo–So: hellblau = trainiert, **rot = verpasst**, **dunkelblau (#2f5bd3) = nachgeholt am Restday**.
   - Ringe für Supplements, Wasser und Kalorien.

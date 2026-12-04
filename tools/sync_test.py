@@ -36,7 +36,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome')
     # Gerät A: Demo-Daten laden, dann als "echte" Daten (ohne ?demo) neu öffnen
     A,eA=newpage(b,'http://localhost:8771/index.html?demo')
-    A.evaluate("()=>{S.mcheck=false;S.splash=false;localStorage.setItem(KEY,JSON.stringify(S))}")
+    A.evaluate("()=>{S.mcheck=false;S.splash=false;localStorage.setItem('testtrack-v1',JSON.stringify(S))}")
     A.goto('http://localhost:8771/index.html');A.wait_for_timeout(1500)
     A.evaluate("()=>{go('settings')}");A.wait_for_timeout(500)
     print('A label:',A.evaluate("()=>$('#sync-rs').textContent"))
@@ -64,7 +64,7 @@ with sync_playwright() as p:
     print('A nach Neustart:',A.evaluate("()=>S.profile.name"),'| status',A.evaluate("()=>syncLabel()"))
     # Gerät C: hat eigene Daten -> Auswahl
     C,eC=newpage(b,'http://localhost:8771/index.html?demo')
-    C.evaluate("()=>{S.splash=false;S.mcheck=false;S.profile.name='C eigene';localStorage.setItem(KEY,JSON.stringify(S))}");C.goto('http://localhost:8771/index.html');C.wait_for_timeout(1500)
+    C.evaluate("()=>{S.splash=false;S.mcheck=false;S.profile.name='C eigene';localStorage.setItem('testtrack-v1',JSON.stringify(S))}");C.goto('http://localhost:8771/index.html');C.wait_for_timeout(1500)
     C.evaluate("()=>A['sync-open']()");C.wait_for_timeout(500);C.fill('#sy-em','julian@test.ch');C.fill('#sy-pw','geheim123');C.click('[data-act=sync-login]');C.wait_for_timeout(1500)
     print('C Auswahl:',C.evaluate("()=>document.querySelector('.sheet').innerText.slice(0,40)"))
     C.screenshot(path='/tmp/s_c1.png')
