@@ -433,6 +433,7 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .onb-logo svg{width:32px;height:32px;stroke-width:2}
 #onb h1{font-size:34px;line-height:1.15}#onb h1 span{color:var(--tint)}
 .onb-sub{color:var(--l2);font-size:16px;margin:10px 0 24px}
+body.onb-open .sheet-bg{z-index:96}body.onb-open .sheet{z-index:97}
 .onb-note{text-align:center;color:var(--l3);font-size:12px;margin-top:14px}
 .onb-open{overflow:hidden}
 #onb .fgroup{background:var(--bg2)}
@@ -785,8 +786,89 @@ function save(){
   S.stock.forEach(it=>{if(it.qty<=0){if(!it.emptiedAt)it.emptiedAt=iso(new Date())}else{delete it.emptiedAt;delete it.usedSeen}});
   try{localStorage.setItem(KEY,JSON.stringify(S))}
   catch(e){alert('Der Speicher ist voll. Bitte Bilder entfernen oder kleinere Bilder verwenden.')}
+  if(!syncSkip)syncDirty();
   render();
 }
+/* ================= Konto & Online-Sync (Firebase, Projekt high-test-apps) =================
+   Jeder Top-Level-Schlüssel von S liegt als JSON-Text in users/{uid}/tt/k_{key}_{i} (in Teilen à PART Zeichen),
+   users/{uid}/tt/meta hält pro Schlüssel {t: Zeitstempel, n: Teile, del}. Lokal bleibt localStorage die Quelle;
+   Sync-Zustand separat in localStorage['testtrack-sync'] (uid, email, h: Hashes, t: Zeitstempel, n: Teile). */
+const FB_CFG={apiKey:"AIzaSyD_tfqvT5zW3mX_zHocMwYqHiOCWlHX3CQ",authDomain:"high-test-apps.firebaseapp.com",projectId:"high-test-apps",storageBucket:"high-test-apps.firebasestorage.app",messagingSenderId:"870487910359",appId:"1:870487910359:web:2bfc5a5ba1198377f48d92"};
+const FB_URL='https://www.gstatic.com/firebasejs/10.12.2/',SYNC_KEY='testtrack-sync',PART=300000;
+let FB=null,fbP=null,syncT=null,syncBusy=false,syncSkip=false,syncPulledAt=0;
+const syncSt=()=>{try{const s=JSON.parse(localStorage.getItem(SYNC_KEY))||{};s.h=s.h||{};s.t=s.t||{};s.n=s.n||{};return s}catch(e){return{h:{},t:{},n:{}}}};
+const syncSave=st=>{try{localStorage.setItem(SYNC_KEY,JSON.stringify(st))}catch(e){}};
+const hashStr=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)+'.'+s.length};
+function fbLoad(){if(fbP)return fbP;fbP=Promise.all(['firebase-app','firebase-auth','firebase-firestore'].map(m=>import(FB_URL+m+'.js'))).then(([a,au,fs])=>{
+  const app=a.initializeApp(FB_CFG);FB={a,au,fs,app,auth:au.getAuth(app),db:fs.getFirestore(app)};return FB}).catch(e=>{fbP=null;throw{code:'load'}});return fbP}
+const fbUser=()=>new Promise(r=>{const un=FB.au.onAuthStateChanged(FB.auth,u=>{un();r(u)})});
+const metaRef=u=>FB.fs.doc(FB.db,'users',u,'tt','meta'),partRef=(u,k,i)=>FB.fs.doc(FB.db,'users',u,'tt','k_'+k+'_'+i);
+const fbErr=e=>({load:'Keine Verbindung zu Firebase – bitte Internet prüfen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/missing-email':'Bitte eine E-Mail-Adresse eingeben.','auth/missing-password':'Bitte ein Passwort eingeben.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.',
+  'auth/email-already-in-use':'Für diese E-Mail gibt es schon ein Konto – bitte «Anmelden».','auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/wrong-password':'E-Mail oder Passwort stimmt nicht.','auth/user-not-found':'E-Mail oder Passwort stimmt nicht.',
+  'auth/too-many-requests':'Zu viele Versuche – bitte kurz warten.','auth/network-request-failed':'Keine Internetverbindung.','permission-denied':'Kein Zugriff – Firebase-Regeln prüfen.','unavailable':'Server nicht erreichbar – später nochmals.'}[e&&e.code]||('Fehler: '+((e&&(e.code||e.message))||e)));
+const agoTxt=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'gerade eben':m<60?'vor '+m+' Min.':m<1440?'vor '+Math.round(m/60)+' Std.':'am '+dmy(iso(new Date(t)))};
+function syncLabel(noMail){if(DEMO)return'Im Demo-Modus ausgeschaltet';const st=syncSt();if(!st.uid)return'Nicht angemeldet – Daten online sichern';return(noMail?'':esc(st.email||'')+' · ')+(st.err?'⚠︎ '+esc(st.err):st.last?'synchronisiert '+agoTxt(st.last):'verbunden')}
+function syncLbl(){const e=$('#sync-rs');if(e)e.innerHTML=syncLabel();const s=$('#sy-stat');if(s)s.innerHTML=syncLabel(1)}
+function syncDirty(){if(DEMO||!syncSt().uid)return;clearTimeout(syncT);syncT=setTimeout(syncPush,2500)}
+async function syncPush(){if(DEMO)return;let st=syncSt();if(!st.uid)return;if(syncBusy){syncDirty();return}syncBusy=true;
+  try{await fbLoad();const u=FB.auth.currentUser||await fbUser();if(!u||u.uid!==st.uid){st.err='Bitte neu anmelden';syncSave(st);return}
+    const now=Date.now(),ch=[];for(const k of Object.keys(S)){if(S[k]===undefined)continue;const j=JSON.stringify(S[k]),hh=hashStr(j);if(st.h[k]!==hh)ch.push({k,j,hh,n:Math.max(1,Math.ceil(j.length/PART))})}
+    const dels=Object.keys(st.h).filter(k=>!(k in S));
+    if(!ch.length&&!dels.length){st.last=now;delete st.err;syncSave(st);return}
+    let b=FB.fs.writeBatch(FB.db),size=0,ops=0;const flush=async()=>{if(ops){await b.commit();b=FB.fs.writeBatch(FB.db);size=0;ops=0}},mk={};
+    for(const c of ch){for(let i=0;i<c.n;i++){const d=c.j.slice(i*PART,(i+1)*PART);if(size+d.length>3.5e6||ops>=400)await flush();b.set(partRef(st.uid,c.k,i),{d});size+=d.length;ops++}
+      for(let i=c.n;i<(st.n[c.k]||0);i++){b.delete(partRef(st.uid,c.k,i));ops++}mk[c.k]={t:now,n:c.n,del:false}}
+    for(const k of dels){for(let i=0;i<(st.n[k]||0);i++){b.delete(partRef(st.uid,k,i));ops++}mk[k]={t:now,n:0,del:true}}
+    b.set(metaRef(st.uid),{k:mk,u:now,dev:st.dev||''},{merge:true});ops++;await flush();
+    st=syncSt();ch.forEach(c=>{st.h[c.k]=c.hh;st.t[c.k]=now;st.n[c.k]=c.n});dels.forEach(k=>{delete st.h[k];st.t[k]=now;delete st.n[k]});st.last=now;delete st.err;syncSave(st)}
+  catch(e){const s2=syncSt();s2.err=fbErr(e);syncSave(s2);console.warn('sync push',e)}
+  finally{syncBusy=false;syncLbl()}}
+/* Änderungen aus dem Konto holen. force: alles laden; replace: Gerätedaten vollständig ersetzen */
+async function syncPull(force,replace){const st=syncSt();if(DEMO||!st.uid)return 0;await fbLoad();syncPulledAt=Date.now();
+  const m=await FB.fs.getDoc(metaRef(st.uid));if(!m.exists())return 0;const K=(m.data()||{}).k||{},base=replace?emptyState():S;let n=0;
+  for(const k of Object.keys(K)){const r=K[k];if(!force&&!(r.t>(st.t[k]||0)))continue;
+    if(!force&&S[k]!==undefined&&st.h[k]&&hashStr(JSON.stringify(S[k]))!==st.h[k])continue;
+    if(r.del){if(!replace)delete base[k];delete st.h[k];st.t[k]=r.t;n++;continue}
+    const parts=await Promise.all(Array.from({length:r.n||1},(_,i)=>FB.fs.getDoc(partRef(st.uid,k,i))));
+    const v=JSON.parse(parts.map(p=>p.exists()?p.data().d:'').join(''));base[k]=v;st.h[k]=hashStr(JSON.stringify(v));st.t[k]=r.t;st.n[k]=r.n||1;n++}
+  if(replace)S=base;st.last=Date.now();delete st.err;syncSave(st);
+  if(n){migrate();syncSkip=true;try{save()}finally{syncSkip=false}syncDirty()}return n}
+async function syncStart(){if(DEMO||!syncSt().uid)return;try{await fbLoad();const u=await fbUser();if(!u){const st=syncSt();st.err='Abgemeldet – bitte neu anmelden';syncSave(st);syncLbl();return}
+  const c=await syncPull();if(c)toast('Daten aus dem Konto aktualisiert');await syncPush()}catch(e){const st=syncSt();st.err=fbErr(e);syncSave(st);syncLbl()}}
+const localHas=()=>!!(S.stock.length||S.schedule.length||Object.keys(S.eat||{}).length||Object.keys(S.log||{}).length||Object.keys(S.trainLog||{}).length);
+/* nach Login/Registrierung: Gerät mit dem Konto verbinden */
+async function syncLink(user,choice){const old=syncSt(),st={uid:user.uid,email:user.email,dev:old.dev||uid(),h:{},t:{},n:{}};
+  const m=await FB.fs.getDoc(metaRef(user.uid)),K=m.exists()?((m.data()||{}).k||{}):{},rk=Object.keys(K).filter(k=>!K[k].del);
+  const onb=!!$('#onb'),has=!onb&&localHas();
+  if(rk.length&&has&&!choice){window.__syncPend=user;return syncChooseSheet()}
+  choice=choice||(rk.length?'cloud':'device');
+  try{localStorage.setItem(KEY+'-vor-sync',JSON.stringify(S))}catch(e){}
+  if(choice==='cloud'){syncSave(st);await syncPull(true,true)}else{rk.forEach(k=>st.h[k]='x');syncSave(st);syncBusy=false;await syncPush()}
+  const o=$('#onb');if(o&&S.profile&&S.profile.onboarded){o.classList.add('out');document.body.classList.remove('onb-open');setTimeout(()=>o.remove(),600)}
+  closeSheet();render();const e=syncSt().err;toast(e?e:choice==='cloud'?'Angemeldet – Daten aus dem Konto geladen':'Angemeldet – Daten werden online gesichert')}
+function syncChooseSheet(){openSheet('Welche Daten?',`<p>In deinem Konto sind schon Daten – und auf diesem Gerät auch. Was soll gelten?</p>
+  <div class="list"><div class="row tap" data-act="sync-pick" data-v="cloud">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Daten aus dem Konto laden</div><div class="rs">Ersetzt die Daten auf diesem Gerät</div></div>${CHEV}</div></div>
+  <div class="row tap" data-act="sync-pick" data-v="device">${sq('download','var(--green)')}<div class="rc"><div class="f1"><div class="rt">Dieses Gerät ins Konto übernehmen</div><div class="rs">Ersetzt die Daten im Konto</div></div>${CHEV}</div></div></div>
+  <div class="sf">Zur Sicherheit wird vorher eine Kopie der Gerätedaten gespeichert.</div>`)}
+function syncSheet(msg){const st=syncSt();
+  if(DEMO)return openSheet('Konto & Sync','<p>Im Demo-Modus ist das Konto ausgeschaltet, damit keine Beispieldaten online landen.</p>');
+  if(st.uid)return openSheet('Konto & Sync',`<div class="list"><div class="row">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">${esc(st.email||'')}</div><div class="rs" id="sy-stat">${syncLabel(1)}</div></div></div></div></div>
+    <p class="mu sm">Deine Daten werden bei jeder Änderung automatisch online gesichert. Auf einem anderen Gerät mit dem gleichen Konto anmelden – dann sind sie dort auch.</p>
+    <div class="sh-act"><button class="btn ghost" data-act="sync-out">Abmelden</button><button class="btn primary" data-act="sync-now">Synchronisieren</button></div>
+    <div class="sf">Fotos von Blutbildern bleiben nur auf diesem Gerät.</div>`);
+  openSheet('Konto & Sync',`<p class="mu sm">Mit einem Konto werden deine Daten online gesichert und sind auf allen Geräten gleich.</p>
+    <label>E-Mail<input id="sy-em" type="email" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name@mail.ch" value="${esc(st.email||'')}"></label>
+    <label>Passwort<input id="sy-pw" type="password" autocomplete="current-password" placeholder="mind. 6 Zeichen"></label>
+    <div id="sy-msg" class="sf" style="min-height:18px${msg?';color:var(--orange)':''}">${msg||''}</div>
+    <div class="sh-act"><button class="btn ghost" data-act="sync-reg">Registrieren</button><button class="btn primary" data-act="sync-login">Anmelden</button></div>
+    <button class="btn ghost full" style="margin-top:10px" data-act="sync-reset">Passwort vergessen?</button>`)}
+const syMsg=(t,ok)=>{const e=$('#sy-msg');if(e){e.textContent=t;e.style.color=ok?'var(--green)':'var(--orange)'}};
+async function syncAuth(kind){const em=($('#sy-em').value||'').trim(),pw=$('#sy-pw').value||'';syMsg('Verbinde …',true);
+  $$('.sh-act button').forEach(b=>b.disabled=true);
+  try{await fbLoad();const f=kind==='reg'?FB.au.createUserWithEmailAndPassword:FB.au.signInWithEmailAndPassword;const c=await f(FB.auth,em,pw);syMsg('Angemeldet – Daten werden abgeglichen …',true);await syncLink(c.user)}
+  catch(e){syMsg(fbErr(e));$$('.sh-act button').forEach(b=>b.disabled=false)}}
+addEventListener('online',()=>syncDirty());
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
 function activeOn(s,d,noPause){
@@ -830,6 +912,7 @@ const IC={
   box:'<path d="M12 3 20.5 7.5v9L12 21l-8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
   check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  cloud:'<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.2 4.7 4.7 0 0 0 7 18.5z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   gift:'<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/>',
   alert:'<path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/>',
@@ -1161,6 +1244,7 @@ function showOnboarding(fresh){
     <div class="fgroup"><label>Grösse<input id="o-h" inputmode="decimal" placeholder="cm"></label><label>Gewicht<input id="o-w" inputmode="decimal" placeholder="kg"></label><label>Geburtsdatum<input type="date" id="o-b" value="2005-01-01"></label></div>
     ${fresh?`<div class="seg" id="o-mode" data-v="empty" style="margin-top:18px"><button class="on" data-act="o-mode" data-v="empty">Leer starten</button><button data-act="o-mode" data-v="demo">Mit Beispieldaten</button></div>`:''}
     <button class="btn primary full" data-act="o-go">Los geht's</button>
+    ${DEMO?'':`<button class="btn ghost full" style="margin-top:10px" data-act="sync-open">Schon ein Konto? Anmelden</button>`}
     <label class="onb-imp">${ico('download')}Ich habe eine Sicherung – Daten laden<input type="file" accept=".json,application/json" id="f-import" class="vh"></label>
     <p class="onb-note">Deine Daten bleiben ausschliesslich auf diesem iPhone.</p></div>`;
   document.body.appendChild(o);document.body.classList.add('onb-open');
@@ -2427,7 +2511,7 @@ function drEnd(){if(!DR)return;const{card,ph,g}=DR;DR=null;DRBUSY=true;window.__
     const kind=card.dataset.drag,ids=[...new Set([...g.querySelectorAll(':scope>[data-drag]')].map(c=>c.dataset.did))],arr=kind==='sch'?S.schedule:S.stock,pos=[];
     arr.forEach((x,i)=>{if(ids.includes(x.id))pos.push(i)});const items=ids.map(id=>arr.find(x=>x.id===id));
     if(items.every(Boolean)&&items.length===pos.length&&(items.some((x,k)=>arr[pos[k]]!==x)||(kind==='sch'&&!S.schManual))){pos.forEach((p,k)=>arr[p]=items[k]);if(kind==='sch')S.schManual=true;
-      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){save()}
+      try{localStorage.setItem(KEY,JSON.stringify(S));syncDirty()}catch(e){save()}
       if(kind==='sch'){const st=SCR().scrollTop;renderCal();SCR().scrollTop=st}}},270)}
 function lpStart(e,x,y){const c=e.target.closest('#cal [data-drag]');if(!c||e.target.closest('button,input,select,a'))return;lpCancel();c.classList.add('sc-hold');LP={c,x,y,tm:setTimeout(()=>{c.classList.remove('sc-hold');LP=null;drStart(c,y)},450)}}
 function lpCancel(){if(LP){clearTimeout(LP.tm);LP.c.classList.remove('sc-hold');LP=null}}
@@ -2646,6 +2730,7 @@ function backupDue(){const t=iso(new Date());if(S.backupSnooze&&S.backupSnooze>t
   const ref=S.lastBackup||S.created||t;return(sod(new Date())-parse(ref))/864e5>=(S.lastBackup?28:3)}
 function renderSettings(){
   $('#settings').innerHTML=`${pageHead('Einstellungen','',true)}
+  <div class="list"><div class="row tap" data-act="sync-open">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Konto & Sync</div><div class="rs" id="sync-rs">${syncLabel()}</div></div>${CHEV}</div></div></div>
   <div class="list">
     <div class="row tap" data-act="progress">${sq('user','var(--indigo)')}<div class="rc"><div class="f1"><div class="rt">Profil & Fortschritt</div><div class="rs">${ageOf(S.profile.birth)??'–'} Jahre · ${S.profile.height||'–'} cm · ${lastW()?kg(lastW().kg)+' kg':'–'}</div></div>${CHEV}</div></div>
     <div class="row tap" data-act="stats">${sq('chart','var(--teal)')}<div class="rc"><span class="rt f1">Statistik</span>${CHEV}</div></div>
@@ -3238,6 +3323,15 @@ const A={
   'o-mode':b=>{$('#o-mode').dataset.v=b.dataset.v;$$('#o-mode button').forEach(x=>x.classList.toggle('on',x===b))},
   'o-go':finishOnboarding,
   'splash-toggle':()=>{S.splash=S.splash===false;save()},
+  'sync-open':()=>syncSheet(),
+  'sync-login':()=>syncAuth('login'),
+  'sync-reg':()=>syncAuth('reg'),
+  'sync-reset':async()=>{const em=($('#sy-em').value||'').trim();if(!em){syMsg('Bitte zuerst die E-Mail-Adresse eingeben.');return}
+    try{await fbLoad();await FB.au.sendPasswordResetEmail(FB.auth,em);syMsg('E-Mail zum Zurücksetzen wurde gesendet (auch im Spam schauen).',true)}catch(e){syMsg(fbErr(e))}},
+  'sync-pick':b=>{const u=window.__syncPend;if(!u)return;closeSheet();syncLink(u,b.dataset.v).catch(e=>toast(fbErr(e)))},
+  'sync-now':async()=>{const s=$('#sy-stat');if(s)s.textContent='Synchronisiere …';try{await syncPull();await syncPush()}catch(e){const st=syncSt();st.err=fbErr(e);syncSave(st)}syncLbl()},
+  'sync-out':async()=>{if(!confirm('Abmelden? Deine Daten bleiben auf diesem Gerät, werden aber nicht mehr online gesichert.'))return;try{await fbLoad();await FB.au.signOut(FB.auth)}catch(e){}
+    localStorage.removeItem(SYNC_KEY);closeSheet();render();toast('Abgemeldet')},
   'mc-toggle':()=>{S.mcheck=S.mcheck===false;save()},
   'mc-open':()=>mcShow(),
   'mc-later':()=>{S.mcSkip=iso(new Date());save();mcClose();toast('Später eintragen – du findest es in der Übersicht')},
@@ -3516,9 +3610,10 @@ if(DEMO&&!(S.profile&&S.profile.onboarded)){if(FRESH){sampleHistory(S);S.weights
 render();go('home');
 splash(()=>{if(!(S.profile&&S.profile.onboarded))showOnboarding(FRESH);else mcMaybe()});
 SCR().addEventListener('scroll',onScroll,{passive:true});onScroll();
+setTimeout(syncStart,1200);
 let lastDay=iso(new Date());
 setInterval(()=>{if(document.body.classList.contains('open'))return;if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}renderHome();renderMeals();runAnims()},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render();mcMaybe()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render();mcMaybe();if(syncSt().uid&&Date.now()-syncPulledAt>15000)syncPull().then(n=>{if(n)toast('Daten aus dem Konto aktualisiert')}).then(syncPush).catch(()=>{})}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
