@@ -1,6 +1,6 @@
 // TestTrack Service Worker: macht die App offline-fähig.
 // Online wird immer die neueste Version geladen, offline die gespeicherte.
-const CACHE = 'testtrack-v92';
+const CACHE = 'testtrack-v93';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './splash.jpg', './splash-pc.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES).then(() => c.addAll(['./pdfjs.js', './pdfjs-worker.js']).catch(() => {})))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

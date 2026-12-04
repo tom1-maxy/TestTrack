@@ -811,12 +811,17 @@ function subDates(s,from,to){const out=[];if(!s.start)return out;const end=s.end
   else{const step=s.every==='y'?12:1,day=st.getDate();for(let k=0;k<2400;k+=step){const dd=new Date(st.getFullYear(),st.getMonth()+k,1),x=iso(new Date(dd.getFullYear(),dd.getMonth(),Math.min(day,daysIn(dd.getFullYear(),dd.getMonth()))));if(x>end)break;if(x>from)out.push(x)}}
   return out}
 const nextDate=s=>subDates(s,today(),addDays(today(),400))[0];
-const perMonth=s=>s.every==='y'?s.amt/12:s.every==='w'?s.amt*52/12:+s.amt;
+const perMonth=s=>(s.every==='y'?s.amt/12:s.every==='w'?s.amt*52/12:+s.amt)*(s.l13?13/12:1);
+const isLohn=s=>s.type==='in'&&s.cat==='salary';
+/* Abzüge Schweiz (Vorschlag, mit Lohnabrechnung vergleichen): AHV/IV/EO 5.3 %, ALV 1.1 %, NBU je nach Betrieb */
+const DED=[['ahv','AHV/IV/EO','%',5.3],['alv','ALV','%',1.1],['nbu','NBU (Nichtberufsunfall)','%',''],['pk','Pensionskasse','CHF',''],['oth','Andere Abzüge','CHF','']];
+function netOf(gross,d){d=d||{};let n=+gross||0;DED.forEach(([k,,u])=>{const v=+d[k]||0;n-=u==='%'?gross*v/100:v});return r2(Math.max(0,n))}
 /* berechnete Kosten pro Monat aus TestTrack (Supplements, Medizin, Zubehör) – nur Planung, keine Buchung */
 const ttMonthly=()=>F.tt.on&&F.ttSum&&F.ttSum.monthly>0?+F.ttSum.monthly:0;
 const fixMonth=()=>F.subs.filter(s=>s.type==='out').reduce((a,s)=>a+perMonth(s),0)+ttMonthly();
 /* fällige Zahlungen automatisch als Buchung eintragen */
 function subsRun(){const t=today();let n=0;
+  F.subs.forEach(s=>{if(!s.l13)return;const from=s.upto||addDays(s.start,-1),y0=+s.start.slice(0,4);for(let y=y0;y<=+t.slice(0,4);y++){const ds=y+'-12-'+s.start.slice(8);if(ds<=from||ds>t||ds<s.start||(s.end&&ds>s.end))continue;const id='s_'+s.id+'_13_'+y;if(F.tx.some(x=>x.id===id))continue;F.tx.push({id,ds,amt:+s.amt,type:'in',cat:s.cat,note:s.name+' (13. Monatslohn)',src:'sub',ref:s.id});n++}});
   F.subs.forEach(s=>{const from=s.upto||addDays(s.start,-1);subDates(s,from,t).forEach(ds=>{const id='s_'+s.id+'_'+ds;if(F.tx.some(x=>x.id===id))return;
     F.tx.push({id,ds,amt:+s.amt,type:s.type,cat:s.cat,note:s.name,src:'sub',ref:s.id});n++});if(!s.upto||s.upto<t)s.upto=t});return n}
 function dueRest(m){const t=today(),end=m+'-'+pad(daysIn(+m.slice(0,4),+m.slice(5)-1));let sum=0,list=[];
@@ -870,6 +875,7 @@ function renderHome(){const now=new Date(),m=curMonth(),S=sums(m),bt=budTotal(),
     <div class="lt-r"><button class="gear" data-act="go" data-s="settings" aria-label="Einstellungen">${ico('gear')}</button></div></div>
   ${!DEMO&&!st.uid&&!F.welcomed?`<div class="welcome"><b>Willkommen bei CashTrack</b><p>Melde dich mit deinem TestTrack-Konto an. Dann sind deine Daten auf allen Geräten gleich und Käufe aus dem TestTrack-Lager kommen automatisch hierher.</p>
     <div class="sh-act"><button class="btn small ghost" data-act="welcome-x">Später</button><button class="btn small primary" data-act="sync-open">Anmelden</button></div></div>`:''}
+  ${!DEMO&&!F.subs.some(isLohn)&&!F.lohnX?`<button class="due-card tt-card" style="margin-bottom:10px" data-act="lohn-new">${ico('wallet')}<div class="f1"><b>Lohn eintragen</b><span>Brutto, Abzüge und Zahltag – danach kommt er jeden Monat automatisch.</span></div>${CHEV}</button>`:''}
   ${F.ttNew>0?`<button class="due-card tt-card" style="margin-bottom:10px" data-act="tt-seen">${ico('pill')}<div class="f1"><b>${F.ttNew===1?'1 Kauf':F.ttNew+' Käufe'} aus TestTrack übernommen</b><span>Automatisch als Ausgabe unter «Gesundheit» eingetragen.</span></div>${CHEV}</button>`:''}
   ${ov.length?`<button class="due-card ov" style="margin-bottom:10px" data-act="go" data-s="budget">${ico('alert')}<div class="f1"><b>Budget überschritten</b><span>${ov.map(o=>esc(cat(o.c)[1])+' (+'+money0(o.over)+')').join(', ')}</span></div>${CHEV}</button>`:''}
   <div class="konto-hero tap" data-act="go" data-s="tx">
@@ -923,15 +929,16 @@ function renderBudget(){const m=budM,S=sums(m),bt=budTotal(),B=budCats(),p=bt>0?
 
 function renderSubs(){const outs=F.subs.filter(s=>s.type==='out'),ins=F.subs.filter(s=>s.type==='in'),pm=fixMonth(),ttm=ttMonthly(),pin=ins.reduce((a,s)=>a+perMonth(s),0),due=dueRest(curMonth());
   const row=s=>{const nx=nextDate(s),ended=s.end&&s.end<today();return`<div class="row tap" data-act="sub-edit" data-id="${s.id}">${catSq(s.cat)}<div class="rc"><div class="f1" style="min-width:0"><div class="rt">${esc(s.name)}</div>
-    <div class="rs">${EVERY[s.every]}${ended?' · beendet':nx?' · nächste '+short(nx):''}</div></div><span class="amt ${s.type==='in'?'in':''}">${s.type==='in'?'+':'−'}${money(s.amt)}</span></div></div>`};
+    <div class="rs">${isLohn(s)?(s.gross>0?'brutto '+money0(s.gross)+' · netto':'netto')+(s.l13?' · 13. Monatslohn':''):EVERY[s.every]}${ended?' · beendet':nx?' · nächste '+short(nx):''}</div></div><span class="amt ${s.type==='in'?'in':''}">${s.type==='in'?'+':'−'}${money(s.amt)}</span></div></div>`};
   const sorted=L=>[...L].sort((a,b)=>(nextDate(a)||'9').localeCompare(nextDate(b)||'9'));
   $('#subs').innerHTML=`${pageHead('Fixkosten',phBtn('sub-new','Neue Fixkosten'))}
   <div class="konto-hero" style="margin-top:10px"><div class="kh-l">Fixkosten pro Monat</div>
     <div class="kh-v"><small>CHF</small>${money0(Math.floor(pm))}<span class="kh-r">.${money(pm).slice(-2)}</span></div>
     <div class="kh-split"><div><span class="dotl" style="background:var(--tint)"></span>Pro Jahr<b>${money0(pm*12)}</b></div><div><span class="dotl" style="background:var(--orange)"></span>Noch fällig<b>${money(due.sum)}</b></div><div><span class="dotl" style="background:var(--green)"></span>Fixe Einnahmen<b>${money0(pin)}</b></div></div></div>
   ${outs.length||ttm?`<div class="sh"><span>Ausgaben</span></div><div class="list">${sorted(outs).map(row).join('')}${ttm?`<div class="row tap" data-act="health">${catSq('health')}<div class="rc"><div class="f1" style="min-width:0"><div class="rt">Supplements & Medizin</div><div class="rs">berechnet aus TestTrack · pro Monat</div></div><span class="amt">−${money(ttm)}</span></div></div>`:''}</div>`:''}
-  ${ins.length?`<div class="sh"><span>Einnahmen</span></div><div class="list">${sorted(ins).map(row).join('')}</div>`:''}
-  ${!F.subs.length&&!ttm?`<div class="list" style="margin-top:16px"><div class="empty-c">${ico('repeat')}<br>Noch keine Fixkosten.<br>Z.B. Handy-Abo, Fitness-Abo oder dein Lohn.</div></div>`:''}
+  <div class="sh"><span>Lohn</span></div><div class="list">${sorted(ins.filter(isLohn)).map(row).join('')}<div class="row tap add" data-act="lohn-new"><div class="plus">${ico('plus')}</div><div class="rc"><span class="rt f1">${ins.some(isLohn)?'Weiteren Lohn hinzufügen':'Lohn eintragen'}</span></div></div></div>
+  ${ins.some(s=>!isLohn(s))?`<div class="sh"><span>Weitere Einnahmen</span></div><div class="list">${sorted(ins.filter(s=>!isLohn(s))).map(row).join('')}</div>`:''}
+
   <div class="row-btns" style="margin-top:12px"><button class="btn ghost" style="flex:1" data-act="sub-new">${ico('plus')}Fixkosten hinzufügen</button></div>
   <div class="sf">Am Zahltag wird der Betrag automatisch als Buchung eingetragen.${ttm?' «Supplements & Medizin» ist eine Schätzung aus TestTrack – gebucht werden dort nur echte Käufe.':''}</div>`}
 
@@ -1008,6 +1015,25 @@ function subSheet(s){const ed=!!s;s=s||{name:'',amt:'',type:'out',cat:'abo',ever
   <p>${ed?'Änderungen gelten für die nächsten Zahlungen. Bereits eingetragene Buchungen bleiben.':'«Läuft bis» leer lassen, wenn es kein Ende gibt. Zahlungen ab diesem Monat werden automatisch eingetragen.'}</p>
   <div class="sheet-actions"><button class="btn primary" data-act="sub-save" data-id="${ed?s.id:''}">Sichern</button>${ed?`<button class="btn danger" data-act="sub-del" data-id="${s.id}">Fixkosten löschen</button>`:''}</div>`)}
 
+/* ---------- Lohn ---------- */
+function lohnSheet(s){const ed=!!s;s=s||{name:F.subs.some(isLohn)?'':'Lohn',gross:'',ded:{ahv:5.3,alv:1.1},amt:'',start:curMonth()+'-25',l13:false,end:''};const d=s.ded||{};
+  openSheet(ed?'Lohn':'Lohn eintragen',`
+  <div class="amt-in"><span>NETTOLOHN PRO MONAT</span><input id="tx-amt" inputmode="decimal" placeholder="0.00" value="${s.amt!==''?(+s.amt).toFixed(2):''}" autocomplete="off"></div>
+  <p style="text-align:center;margin-top:-10px" id="lo-hint">${s.gross>0?'aus Brutto berechnet':'Gib unten den Bruttolohn ein – oder direkt den Nettolohn oben.'}</p>
+  <label>Name<input id="sb-name" placeholder="z.B. Lehrlingslohn" value="${esc(s.name)}" autocomplete="off"></label>
+  <label>Bruttolohn pro Monat (CHF)<input id="lo-gross" inputmode="decimal" placeholder="optional" value="${s.gross>0?(+s.gross).toFixed(2):''}" autocomplete="off"></label>
+  <div class="lbl">Abzüge</div>
+  ${DED.map(([k,l,u,def])=>`<label>${l} (${u})<input id="lo-${k}" class="lo-d" inputmode="decimal" placeholder="${u==='%'?'z.B. '+(def||'1.0'):'0'}" value="${d[k]!==undefined&&d[k]!==''?d[k]:''}" autocomplete="off"></label>`).join('')}
+  <p>Die Prozente sind Vorschläge – vergleiche sie mit deiner Lohnabrechnung.</p>
+  <label>Zahltag (ab)<input type="date" id="sb-start" value="${s.start}"></label>
+  <label>Läuft bis<input type="date" id="sb-end" value="${s.end||''}"></label>
+  ${tog('lo-13','13. Monatslohn (im Dezember)',s.l13)}
+  <p>${ed?'Lohnerhöhung? Einfach hier ändern – es gilt ab der nächsten Zahlung, bisherige Buchungen bleiben.':'Der Nettolohn wird am Zahltag jeden Monat automatisch als Einnahme eingetragen.'}</p>
+  <div class="sheet-actions"><button class="btn primary" data-act="lohn-save" data-id="${ed?s.id:''}">Sichern</button>${ed?`<button class="btn danger" data-act="sub-del" data-id="${s.id}">Lohn löschen</button>`:''}</div>`);
+  const calc=()=>{const g=num($('#lo-gross').value);if(!(g>0))return;const dd={};DED.forEach(([k])=>dd[k]=$('#lo-'+k).value);const n=netOf(g,dd);$('#tx-amt').value=n.toFixed(2);
+    $('#lo-hint').textContent='Brutto '+money(g)+' − Abzüge '+money(g-n)+' = Netto '+money(n)};
+  ['#lo-gross',...DED.map(([k])=>'#lo-'+k)].forEach(q=>$(q).addEventListener('input',calc))}
+
 /* ---------- Budget festlegen ---------- */
 function budSheet(c){const tot=c==='total',v=tot?F.budget.total:budCats()[c],avg=tot?r2([1,2,3].reduce((a,k)=>a+sums(addM(curMonth(),-k)).out,0)/3):avgCat(c);
   openSheet(tot?'Gesamtbudget':esc(cat(c)[1]),`
@@ -1028,7 +1054,7 @@ function statsSheet(){const m=curMonth(),S=sums(m),tot=S.out||1,cs=Object.entrie
 
 /* ---------- Gesundheit (aus TestTrack) ---------- */
 function healthSheet(){const T=F.ttSum,m=curMonth(),buys=txOf(m).filter(x=>x.src==='tt'),bs=buys.reduce((a,x)=>a+(+x.amt),0);
-  if(!F.tt.on||!T)return openSheet('Gesundheit',`<div class="empty-c">${ico('pill')}<br>${!F.tt.on?'Die Verbindung zu TestTrack ist ausgeschaltet.':'Noch keine Daten aus TestTrack.'}<br>Öffne TestTrack einmal (neueste Version) und melde dich in beiden Apps mit dem gleichen Konto an.</div>
+  if(!F.tt.on||!T)return openSheet('Gesundheit',`<div class="empty-c">${ico('pill')}<br>${!F.tt.on?'Die Verbindung zu TestTrack ist ausgeschaltet.':'Noch keine Daten aus TestTrack.'}</div><div class="sf" style="text-align:center">${ttStat()}</div>
     <div class="sh-act"><button class="btn ghost" data-act="tt-open">Verbindung</button><button class="btn primary" data-act="tt-now2">Jetzt abgleichen</button></div>`);
   const mon=(T.items||[]).filter(x=>x.m>0),top=[...(T.items||[])].filter(x=>x.c>0).sort((a,b)=>b.c-a.c);
   openSheet('Gesundheit',`<div class="konto-hero"><div class="kh-l">Total für Gesundheit ausgegeben${T.since?' · seit '+dmy(T.since):''}</div>
@@ -1041,11 +1067,16 @@ function healthSheet(){const T=F.ttSum,m=curMonth(),buys=txOf(m).filter(x=>x.src
   <div class="sf">Die Werte kommen aus deinem TestTrack-Lager${F.tt.last?' (abgeglichen '+agoTxt(F.tt.last)+')':''}. Als Ausgabe gebucht werden nur neue Käufe ab ${dmy(F.tt.from)}${bs?' – diesen Monat '+chf(bs):''}.</div>`)}
 
 /* ---------- Verbindung zu TestTrack ---------- */
+const ttStat=()=>{const st=syncSt();if(DEMO)return'';if(!st.uid)return'<span class="orc">CashTrack ist nicht angemeldet.</span> Einstellungen → Konto & Sync – mit dem gleichen Konto wie TestTrack.';
+  if(F.tt.st==='empty')return'<span class="orc">Im Konto '+esc(st.email||'')+' sind keine TestTrack-Daten.</span> Ist TestTrack mit genau diesem Konto angemeldet?';
+  if(F.tt.st==='old')return'<span class="orc">TestTrack ist noch die alte Version.</span> TestTrack ganz schliessen, neu öffnen (wenn nötig zweimal) und ca. 10 Sekunden offen lassen.';
+  if(F.ttSum)return'<span class="okc">Verbunden</span>'+(F.ttSum.t?' · Stand TestTrack '+agoTxt(F.ttSum.t):'');return F.tt.last?'':'Noch nicht abgeglichen.'};
 function ttSheet(msg){const n=Object.keys(F.tt.map).filter(k=>F.tt.map[k]===1).length;
   openSheet('TestTrack',`<p>Wenn du in TestTrack im Lager etwas kaufst oder nachfüllst (mit Preis), erscheint es hier automatisch als Ausgabe unter «Gesundheit».</p>
   ${tog('tt-on','Käufe übernehmen',F.tt.on)}
   <label>Übernehmen ab<input type="date" id="tt-from" value="${F.tt.from}"></label>
   <div class="list"><div class="row"><div class="rc"><div class="f1"><div class="rt">${n} ${n===1?'Kauf':'Käufe'} übernommen</div><div class="rs" id="tt-msg">${msg||(F.tt.last?'Zuletzt abgeglichen: '+new Date(F.tt.last).toLocaleString('de-CH',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Noch nie abgeglichen')}</div></div></div></div></div>
+  <div class="sf" id="tt-st" style="margin-top:-10px">${ttStat()}</div>
   <div class="sh-act"><button class="btn ghost" data-act="tt-now">Jetzt abgleichen</button></div>
   <div class="sf">Am iPhone braucht es dafür das gleiche Konto in beiden Apps (Einstellungen → Konto & Sync). Löschst du hier eine übernommene Buchung, kommt sie nicht wieder.</div>
   <div class="sheet-actions"><button class="btn primary" data-act="tt-save">Sichern</button></div>`)}
@@ -1053,10 +1084,10 @@ let ttBusy=false,ttAt=0;
 /* Käufe holen: im Konto (users/{uid}/tt) oder – im gleichen Browser – direkt aus TestTrack */
 async function ttFetch(){const st=syncSt();
   if(st.uid){await fbLoad();const u=FB.auth.currentUser||await fbUser();if(!u||u.uid!==st.uid)throw new Error('Bitte neu anmelden');
-    const m=await FB.fs.getDoc(FB.fs.doc(FB.db,'users',u.uid,'tt','meta'));if(!m.exists())return{buys:[],sum:null};const K=(m.data()||{}).k||{};
+    const m=await FB.fs.getDoc(FB.fs.doc(FB.db,'users',u.uid,'tt','meta'));if(!m.exists()){F.tt.st='empty';return{buys:[],sum:null}};const K=(m.data()||{}).k||{};
     const get=async k=>{const r=K[k];if(!r||r.del)return null;const parts=await Promise.all(Array.from({length:r.n||1},(_,i)=>FB.fs.getDoc(FB.fs.doc(FB.db,'users',u.uid,'tt','k_'+k+'_'+i))));
       return JSON.parse(parts.map(p=>p.exists()?p.data().d:'').join('')||'null')};
-    const[buys,sum]=await Promise.all([get('buys'),get('ttSum')]);return{buys:buys||[],sum}}
+    const[buys,sum]=await Promise.all([get('buys'),get('ttSum')]);F.tt.st=!Object.keys(K).length?'empty':!K.ttSum?'old':'ok';return{buys:buys||[],sum}}
   const T=JSON.parse(localStorage.getItem('testtrack-v1')||'null');return T?{buys:T.buys||[],sum:T.ttSum||null}:null}
 function ttImport(buys){let n=0,ch=0;const ids=new Set();
   buys.forEach(b=>{if(!b||!b.id||!(b.amt>0))return;ids.add(b.id);if(b.old||b.ds<F.tt.from||F.tt.map[b.id]==='x')return;const id='t_'+b.id,x=F.tx.find(t=>t.id===id);
@@ -1072,7 +1103,9 @@ async function ttRun(manual){if(DEMO||!F.tt.on||ttBusy)return;if(!manual&&Date.n
     if(before!==JSON.stringify([F.tx,F.ttSum,F.tt.map]))save();else try{localStorage.setItem(KEY,JSON.stringify(F))}catch(e){}
     if(r.n&&!manual)toast((r.n===1?'1 Kauf':r.n+' Käufe')+' aus TestTrack übernommen');if(manual)ttMsg(r.n?(r.n===1?'1 neuer Kauf übernommen':r.n+' neue Käufe übernommen'):'Alles aktuell – keine neuen Käufe')}
   catch(e){console.warn('tt',e);if(manual)ttMsg(e&&e.message&&!e.code?e.message:fbErr(e))}finally{ttBusy=false}}
-const ttMsg=t=>{const e=$('#tt-msg');if(e)e.textContent=t;else toast(t,null,null,3000)};
+const ttMsg=t=>{const e=$('#tt-msg');if(e)e.textContent=t;else toast(t,null,null,3000);const s=$('#tt-st');if(s)s.innerHTML=ttStat()};
+/* solange noch keine TestTrack-Daten da sind: alle 20 s nachfragen */
+setInterval(()=>{if(!DEMO&&F.tt.on&&!F.ttSum&&!document.hidden&&syncSt().uid)ttRun()},20000);
 
 /* ================= Konto & Online-Sync (Firebase, gleiches Projekt wie TestTrack) ================= */
 const FB_CFG={apiKey:"AIzaSyD_tfqvT5zW3mX_zHocMwYqHiOCWlHX3CQ",authDomain:"high-test-apps.firebaseapp.com",projectId:"high-test-apps",storageBucket:"high-test-apps.firebasestorage.app",messagingSenderId:"870487910359",appId:"1:870487910359:web:2bfc5a5ba1198377f48d92"};
@@ -1195,7 +1228,15 @@ const A={
   'bud-save':b=>{const c=b.dataset.c,v=r2(num($('#bd-amt').value));if(c==='total'){if(v>0)F.budget.total=v;else delete F.budget.total}else{if(v>0)F.budget.cats[c]=v;else delete F.budget.cats[c]}closeSheet();save()},
   'bud-clear':b=>{const c=b.dataset.c;if(c==='total')delete F.budget.total;else delete F.budget.cats[c];closeSheet();save()},
   'sub-new':()=>subSheet(null),
-  'sub-edit':b=>{const s=F.subs.find(x=>x.id===b.dataset.id);if(s)subSheet(s)},
+  'sub-edit':b=>{const s=F.subs.find(x=>x.id===b.dataset.id);if(s)(isLohn(s)?lohnSheet:subSheet)(s)},
+  'lohn-new':()=>lohnSheet(null),
+  'lohn-save':b=>{const amt=r2(num($('#tx-amt').value)),name=$('#sb-name').value.trim()||'Lohn',start=$('#sb-start').value,end=$('#sb-end').value||undefined,gross=r2(num($('#lo-gross').value));
+    if(!(amt>0)){alert('Bitte den Nettolohn oder den Bruttolohn eingeben.');return}if(!start){alert('Bitte den Zahltag wählen.');return}if(end&&end<start){alert('«Läuft bis» liegt vor dem Zahltag.');return}
+    const ded={};DED.forEach(([k])=>{const v=$('#lo-'+k).value.trim();if(v!=='')ded[k]=num(v)});
+    const s=F.subs.find(x=>x.id===b.dataset.id),data={name,amt,type:'in',cat:'salary',every:'m',start,end,gross:gross>0?gross:undefined,ded,l13:$('#lo-13').checked||undefined};
+    if(s){const restart=s.start!==start;Object.assign(s,data);if(restart)s.upto=today()>=start?today():addDays(start,-1)}
+    else{const ms=curMonth()+'-01';F.subs.push({id:uid(),...data,upto:addDays(start>ms?start:ms,-1)})}
+    closeSheet();const n=subsRun();save();toast(n?'Lohn gesichert · '+(n===1?'1 Zahlung':n+' Zahlungen')+' eingetragen':'Lohn gesichert')},
   'sub-save':b=>{const amt=r2(num($('#tx-amt').value)),name=$('#sb-name').value.trim(),start=$('#sb-start').value,end=$('#sb-end').value||undefined;
     if(!(amt>0)){alert('Bitte einen Betrag eingeben.');return}if(!name){alert('Bitte einen Namen eingeben.');$('#sb-name').focus();return}if(!start){alert('Bitte den Zahltag wählen.');return}
     if(end&&end<start){alert('«Läuft bis» liegt vor dem Zahltag.');return}

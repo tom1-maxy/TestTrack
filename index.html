@@ -860,11 +860,13 @@ function buysSync(){S.buys=S.buys||[];const today=iso(new Date());
 function ttSumCalc(){const val=it=>it.qty>0?Math.min(+it.cost||Infinity,it.qty*unitPrice(it)):0,total=r2(spentAll()),lager=r2(S.stock.filter(x=>x.qty>0).reduce((a,it)=>a+val(it),0));
   const items=S.stock.map(x=>({n:x.name,k:x.kind||'',c:r2(+x.cost||0),m:r2(perWeek(x.id)*unitPrice(x)*30.44/7),q:x.qty>0?1:0})).filter(x=>x.c>0||x.m>0).sort((a,b)=>b.m-a.m||b.c-a.c);
   return{total,lager,used:r2(Math.max(0,total-lager)),monthly:r2(items.reduce((a,x)=>a+x.m,0)),items,since:S.created||''}}
+/* nur bei echter Änderung neu setzen (mit Zeitstempel t) */
+function ttSumSet(){try{const v=ttSumCalc(),o=Object.assign({},S.ttSum||{});delete o.t;if(JSON.stringify(o)!==JSON.stringify(v)){v.t=Date.now();S.ttSum=v}}catch(e){}}
 function save(){
   if(window.__wipe)return;
   if(S.plans&&S.training){const ap=S.plans.find(x=>x.id===S.activePlan);if(ap)ap.days=JSON.parse(JSON.stringify(S.training))}
   S.stock.forEach(it=>{if(it.qty<=0){if(!it.emptiedAt)it.emptiedAt=iso(new Date())}else{delete it.emptiedAt;delete it.usedSeen}});
-  if(!syncSkip){buysSync();try{S.ttSum=ttSumCalc()}catch(e){}}
+  if(!syncSkip){buysSync();ttSumSet()}
   try{localStorage.setItem(KEY,JSON.stringify(S))}
   catch(e){alert('Der Speicher ist voll. Bitte Bilder entfernen oder kleinere Bilder verwenden.')}
   if(!syncSkip){syncDirty();pushDirty()}
@@ -3148,7 +3150,7 @@ function renderSettings(){
 }
 
 setTimeout(prefetchPdfjs,8000);
-setTimeout(()=>{try{const v=ttSumCalc();if(JSON.stringify(v)!==JSON.stringify(S.ttSum)&&!window.__wipe){S.ttSum=v;localStorage.setItem(KEY,JSON.stringify(S));syncDirty()}}catch(e){}},6000);
+
 function render(){if(!S.foodsInit){S.foods=S.foods||[];(S.health.products||[]).forEach(p=>upsertFood(prodToFood(p)));S.foodsInit=1}if(!S.emptiedSync){S.stock.forEach(it=>syncEmptied(it));S.emptiedSync=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}renderHome();renderTraining();renderMeals();renderCal();renderHealth();renderBP();renderSettings();runAnims();setTimeout(()=>JUST=null,50)}
 
 /* ---------- Sheet (iOS Page Sheet mit Navigationsleiste) ---------- */
@@ -4060,6 +4062,8 @@ document.addEventListener('change',async e=>{
 });
 
 if(DEMO&&!(S.profile&&S.profile.onboarded)){if(FRESH){sampleHistory(S);S.weights=sampleWeights(80)}S.profile=Object.assign(S.profile||{},{height:180,birth:'2000-01-01',onboarded:true});if(!S.weights.length)S.weights=sampleWeights(80)}
+/* Zusammenfassung für CashTrack gleich beim Start (wird mit dem ersten Abgleich gesendet) */
+if(!DEMO){ttSumSet();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 render();go('home');
 splash(()=>{if(!(S.profile&&S.profile.onboarded))showOnboarding(FRESH);else mcMaybe();setTimeout(syncStart,700)});
 SCR().addEventListener('scroll',onScroll,{passive:true});onScroll();
