@@ -1439,10 +1439,9 @@ function burst(x,y,t0,main){let o='';const R=Math.random,
   return o}
 const unboot=()=>{const b=document.getElementById('boot');if(b)b.remove()};
 function splash(done){
-  /* Überspringen nur, wenn die App vor weniger als 10 s noch offen war (iOS lädt nach kurzem Sperren teils neu).
-     Kein sessionStorage-Merker mehr: In der Home-Bildschirm-App behält iOS ihn auch nach «App ganz schliessen» → Splash kam nie mehr (v95). */
-  let la=0;try{la=+localStorage.getItem('testtrack-active')||0}catch(e){}
-  if(S.splash===false||RM||/demo/.test(location.search)||(!PRES&&Date.now()-la<10000)){unboot();done();return}
+  /* v96: Splash bei JEDEM Start der App (kein Überspringen per Zeit-/Session-Merker, kein «Bewegung reduzieren»-Abbruch mehr).
+     Aus nur über den Schalter in den Einstellungen (S.splash===false). Zusätzlich beim Zurückkehren nach ≥15 Min. (siehe visibilitychange). */
+  if(S.splash===false||/demo/.test(location.search)||$('#splash')){unboot();done();return}
   const PCV=innerWidth>=900&&innerWidth>innerHeight;const sp=document.createElement('div');sp.id='splash';
   sp.innerHTML=`<div class="sp-imgw"><img src="${PCV?'splash-pc.jpg':'splash.jpg'}" alt=""></div><div class="sp-vig"></div><div class="sp-white" style="animation-delay:1s"></div><div class="sp-white w2" style="animation-delay:1.42s"></div><div class="sp-b"></div>
     <div class="sp-logo"><span>Test</span><b>Track</b></div>`;
@@ -2393,7 +2392,7 @@ function libSearch(q){const L=S.foods||[],n=norm(q).trim(),w=n.split(/\s+/).filt
   return(w.length?L.filter(f=>w.every(x=>norm(f.name+' '+(f.brand||'')).includes(x))):L).slice().sort((a,b)=>(b.last||'').localeCompare(a.last||'')||(b.uses||0)-(a.uses||0)).slice(0,50)}
 const foodRow=f=>`<div class="row tap" data-act="food" data-id="${f.id}">${f.img?`<img class="fimg" src="${esc(f.img)}" alt="">`:sq(f.code?'barcode':'fork','var(--c-k)')}<div class="rc"><div class="f1"><div class="rt">${esc(f.name)}</div><div class="rs">${f.brand?esc(f.brand)+' · ':''}${hasV(f.per.kcal)?Math.round(f.per.kcal)+' kcal / '+baseLbl(f):'Nährwerte fehlen'}</div></div>${CHEV}</div></div>`;
 function libHtml(q){const r=libSearch(q),bs=(q||'').trim()?baseSearch(q,r):[],aiR=(q||'').trim().length>2?`<div class="row tap" data-act="ai-food-q">${sq('spark','var(--purple)')}<div class="rc"><div class="f1"><div class="rt">Mit KI schätzen</div><div class="rs">«${esc(q.trim().slice(0,60))}»</div></div>${CHEV}</div></div>`:'';if(r.length||bs.length)return r.map(foodRow).join('')+(bs.length?`<div class="row"><div class="rc"><span class="mu sm">Grundnahrungsmittel · Richtwerte</span></div></div>`+bs.map(b=>baseRow(b)).join(''):'')+aiR;if(aiR)return aiR;
-  return`<div class="row"><div class="rc"><span class="mu">${(S.foods||[]).length?'Nichts gefunden. Scanne den Barcode oder trag es neu ein.':'Noch keine Lebensmittel gespeichert. Alles, was du scannst oder neu einträgst, landet automatisch hier.'}</span></div></div>`}
+  return`<div class="row"><div class="rc"><span class="mu">${(S.foods||[]).length?'Nichts gefunden. Scanne den Barcode oder trag es neu ein.':'Noch keine Lebensmittel gespeichert. Beim Eintragen kannst du «In Meine Lebensmittel speichern» einschalten – dann landet es hier.'}</span></div></div>`}
 const mealOpts=sel=>mealsFor().map(m=>`<option value="${m.id}" ${m.id===sel?'selected':''}>${m.time} · ${esc(m.name)}</option>`).join('')+`<option value="" ${!sel?'selected':''}>Snacks & Sonstiges</option>`;
 function openFood(f,e){window.__food=f;window.__entry=e||null;const por=f.base==='portion',am=e&&e.amt?e.amt:(por?1:(f.serving||100)),
   mid=e?(e.mealId||''):(mealCtx!==null?mealCtx:curMealId()),missing=FKEYS.every(k=>!hasV(f.per[k]));
@@ -2405,6 +2404,7 @@ function openFood(f,e){window.__food=f;window.__entry=e||null;const por=f.base==
     <label>Menge (${por?'Portionen':f.unit})<input id="p-amt" inputmode="decimal" value="${fmt(am)}"></label>
     <div class="amt-q">${(por?[0.5,1,1.5,2]:[50,100,150,200,250]).map(v=>`<button type="button" data-act="p-amt" data-v="${v}">${fmt(v)} ${por?(v===1?'Portion':'Portionen'):f.unit}</button>`).join('')}${!por&&f.serving?`<button type="button" data-act="p-amt" data-v="${f.serving}">1 Portion (${fmt(f.serving)} ${f.unit})</button>`:''}</div>
     <label>Mahlzeit<select id="p-meal">${mealOpts(mid)}</select></label>
+    ${!e&&!(S.foods||[]).includes(f)?tog('p-keep','In «Meine Lebensmittel» speichern',false):''}
     <div class="chips" id="p-sum" style="margin:-8px 4px 18px"></div>
     ${f.code&&f.brand!=='eigene Angaben'?'<p>Quelle: Open Food Facts (offene Datenbank, Angaben ohne Gewähr).</p>':''}
     <div class="sheet-actions">${e?`<button class="btn danger" data-act="eat-del" data-id="${e.id}">Entfernen</button>`:''}<button class="btn primary" data-act="food-save">${e?'Sichern':'Eintragen'}</button></div>`);prodCalc()}
@@ -2427,7 +2427,7 @@ function addFoodSheet(){const m=mealCtx?S.meals.find(x=>x.id===mealCtx):null;
     <button class="ai-big" data-act="ai-food">${ico('spark')}<div class="f1"><b>Mit KI eintragen</b><span>Beschreib dein Essen – die KI schätzt Kalorien & Nährwerte</span></div>${CHEV}</button>
     <div class="add-a"><button class="btn ghost" data-act="scan">${ico('barcode')}Scannen</button><label class="btn ghost">${ico('camera')}Foto<input type="file" accept="image/*" capture="environment" id="meal-photo" class="vh"></label><button class="btn ghost" data-act="food-new">${ico('plus')}Neu</button></div>
     <div class="lbl">Meine Lebensmittel${(S.foods||[]).length?' ('+S.foods.length+')':''}</div><div class="list" id="lib-list">${libHtml('')}</div>
-    <p>Alles, was du scannst oder neu einträgst, wird hier automatisch gespeichert – auch offline durchsuchbar.</p>`)}
+    <p>Hier landen Lebensmittel, bei denen du «In Meine Lebensmittel speichern» einschaltest – auch offline durchsuchbar.</p>`)}
 
 
 /* ---------- Grundnahrungsmittel (offline, Richtwerte pro 100 g / 100 ml) ---------- */
@@ -3282,9 +3282,10 @@ const A={
   'food-save':()=>{const f=window.__food;prodCalc();const a=num($('#p-amt').value);if(!(a>0)){alert('Bitte die Menge angeben.');return}
     if($('.pn')&&!hasV(f.per.kcal)){alert('Bitte mindestens die Kalorien angeben.');return}
     const fac=f.base==='portion'?a:a/100,r=k=>hasV(f.per[k])?Math.round(+f.per[k]*fac*(k==='kcal'?1:10))/(k==='kcal'?1:10):'';
-    const ts=iso(new Date()),d={mealId:$('#p-meal').value||null,name:f.name,amt:a,unit:f.base==='portion'?'Portion':f.unit,foodId:f.id};if(f.code)d.code=f.code;FKEYS.forEach(k=>d[k]=r(k));
+    let ff=f;if($('#p-keep')&&$('#p-keep').checked){const{id,...rest}=f;ff=upsertFood(rest);window.__food=ff}
+    const ts=iso(new Date()),d={mealId:$('#p-meal').value||null,name:f.name,amt:a,unit:f.base==='portion'?'Portion':f.unit};if((S.foods||[]).includes(ff))d.foodId=ff.id;if(f.code)d.code=f.code;FKEYS.forEach(k=>d[k]=r(k));
     const e=window.__entry;if(e)Object.assign(e,d);else(S.eat[ts]=S.eat[ts]||[]).push({id:uid(),...d});
-    if((S.foods||[]).includes(f)){if(!e)f.uses=(f.uses||0)+1;f.last=new Date().toISOString()}
+    if((S.foods||[]).includes(ff)){if(!e)ff.uses=(ff.uses||0)+1;ff.last=new Date().toISOString()}
     mealCtx=d.mealId||'';closeSheet();save();if(curPage!=='meals')go('meals');toast((e?'Geändert: ':'Eingetragen: ')+f.name)},
   'food-new':()=>openSheet('Neu eintragen',`<label>Name<input id="fn-n" placeholder="z.B. Truthahn mit Spätzle"></label>
     <label>Nährwerte pro<select id="fn-b"><option value="portion">Portion (ganzes Gericht)</option><option value="100g">100 g</option><option value="100ml">100 ml</option></select></label>
@@ -3292,7 +3293,7 @@ const A={
     <div class="g2"><label>Kalorien (kcal)<input id="fn-kcal" inputmode="decimal"></label><label>Protein (g)<input id="fn-protein" inputmode="decimal"></label>
     <label>Fett (g)<input id="fn-fat" inputmode="decimal"></label><label>davon gesättigt (g)<input id="fn-satfat" inputmode="decimal"></label>
     <label>Kohlenhydrate (g)<input id="fn-carbs" inputmode="decimal"></label><label>davon Zucker (g)<input id="fn-sugar" inputmode="decimal"></label><label>Ballaststoffe (g)<input id="fn-fiber" inputmode="decimal"></label></div>
-    ${tog('fn-save','In «Meine Lebensmittel» speichern',true)}
+    ${tog('fn-save','In «Meine Lebensmittel» speichern',false)}
     <p>Danach wählst du die Menge und die Mahlzeit. Gespeichert findest du es später über die Suche wieder.</p>
     <div class="sheet-actions"><button class="btn primary" data-act="food-new-go">Weiter</button></div>`),
   'food-new-go':()=>{const name=$('#fn-n').value.trim();if(!name){alert('Bitte einen Namen eingeben.');return}const b=$('#fn-b').value,per={};
@@ -3408,7 +3409,7 @@ const A={
     const m=S.meals.find(x=>x.id===b.dataset.id);if(m)Object.assign(m,data);else S.meals.push({id:uid(),...data});closeSheet();save()},
   'meal-done':b=>{const m=S.meals.find(x=>x.id===b.dataset.meal);if(!m)return;const ts=iso(new Date()),e={id:uid(),mealId:m.id,name:m.desc||m.name};MAC.forEach(([k])=>e[k]=+m[k]>0?+m[k]:'');
     (S.eat[ts]=S.eat[ts]||[]).push(e);const inS=!!$('.meal-sum');save();if(inS)mealSheet(m.id);toast(m.name+' eingetragen',()=>{S.eat[ts]=eatList(ts).filter(x=>x!==e);save();if($('.meal-sum'))mealSheet(m.id)})},
-  'food-base':b=>{const x=baseFoods().find(y=>y.id===b.dataset.id);if(!x)return;const f=upsertFood(baseToFood(x));save();openFood(f)},
+  'food-base':b=>{const x=baseFoods().find(y=>y.id===b.dataset.id);if(!x)return;openFood({...baseToFood(x),id:'tmp'})},
   shakes:()=>shakesSheet(),
   'shake-new':()=>shakeBuilder({mode:'new'}),
   'shake-open':b=>{const s=SHK().find(x=>x.id===b.dataset.id);if(s)shakeBuilder({mode:'recipe',shakeId:s.id,name:s.name,items:cloneItems(s.items)})},
@@ -3930,7 +3931,7 @@ const A={
     const p=await offLookup(code);if(!document.body.classList.contains('open'))return;
     if(p.notFound||p.offline){openSheet('Produkt',`<div class="mcard"><div class="rt" style="font-weight:600">${p.offline?'Keine Internetverbindung':'Produkt nicht gefunden'}</div><div class="hf">${p.offline?'Für neue Produkte braucht der Scanner Internet. Du kannst die Nährwerte auch selbst eintragen.':'Der Barcode '+code+' ist (noch) nicht in Open Food Facts. Trag die Werte von der Verpackung selbst ein.'}</div></div>
       <div class="row-btns" style="margin-top:14px"><button class="btn primary" style="flex:1" data-act="prod-new" data-code="${code}">Werte eintragen</button><button class="btn ghost" style="flex:1" data-act="food-new">Ohne Barcode eintragen</button><button class="btn ghost" style="flex:1" data-act="scan">Nochmals scannen</button></div>`);return}
-    const ff=upsertFood(prodToFood(p));save();openFood(ff);return;
+    openFood({...prodToFood(p),id:'tmp'});return;
     window.__prod=p;const am=p.serving||100,mid=curMealId();
     openSheet('Produkt',`<div class="prod-h">${p.img?`<img src="${esc(p.img)}" alt="">`:`<div class="th sup" style="width:64px;height:64px;border-radius:14px">${'<svg viewBox="0 0 24 24">'+IC.fork+'</svg>'}</div>`}<div class="f1"><div class="rt" style="font-weight:600">${esc(p.name)}</div><div class="rs">${esc(p.brand||'')} · ${code}</div></div></div>
       ${NUTR.every(([k])=>p.per[k]===null)?`<div class="lbl">Nährwerte pro 100 ${p.unit}</div><div class="hint-c">Für dieses Produkt fehlen die Nährwerte in der Datenbank. Trag sie einmal von der Verpackung ab – TestTrack merkt sie sich für das nächste Mal.</div>
@@ -4079,7 +4080,8 @@ let lastDay=iso(new Date());
 setInterval(()=>{if(document.body.classList.contains('open'))return;if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}renderHome();renderMeals();runAnims()},60000);
 const markActive=()=>{try{localStorage.setItem('testtrack-active',String(Date.now()))}catch(e){}};
 setInterval(()=>{if(!document.hidden)markActive()},30000);addEventListener('pagehide',markActive);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)markActive()});
+let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();markActive();return}
+  if(hidAt&&Date.now()-hidAt>15*60000&&S.splash!==false&&!/demo/.test(location.search)&&S.profile&&S.profile.onboarded&&!$('#onb')&&!$('#splash'))splash(()=>{});hidAt=0});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render();mcMaybe();if(syncSt().uid&&Date.now()-syncPulledAt>15000)syncPull().then(n=>{if(n)toast('Daten aus dem Konto aktualisiert')}).then(syncPush).then(()=>pushUpload()).catch(()=>{})}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='push'&&!document.hidden){toast((d.title||'')+(d.body?' – '+d.body:''),null,null,6000);if(d.title&&/Einnahme|Injektion|Training|Morgen/.test(d.title))render()}});
