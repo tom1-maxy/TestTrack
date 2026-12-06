@@ -16,8 +16,8 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v97**.
-   **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v14**) – nur hochzählen, wenn `finanz/` geändert wurde.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v98**.
+   **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v15**) – nur hochzählen, wenn `finanz/` geändert wurde.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
    Schlägt der Lauf wegen eines GitHub-Fehlers (5xx) fehl: `gh run rerun <id> -R tom1-maxy/TestTrack`.
@@ -56,6 +56,7 @@
   - Zoom und Textauswahl sind deaktiviert.
   - Kamera: Der Live-Scanner hält den Stream 60 s offen, damit iOS nicht jedes Mal neu fragt.
   - **PC-Ansicht ab 900 px** (CSS-Block «PC / grosser Bildschirm», nur `@media (min-width:900px)`): `.nav` wird Seitenleiste links (236 px) mit `.nav-logo` und `.nav-set` (Einstellungen; am Handy ausgeblendet, Selektoren `body .nav …` wegen Spezifität), `main`/`.top` rechts daneben, Inhalt max. 720 px mittig, Sheets als zentrierter Dialog (opacity/visibility statt translateY), Hover-Effekte. Am iPhone ändert sich nichts.
+  - **Nur Hochformat** (v98, auch CashTrack v15): iOS ignoriert `"orientation":"portrait"` im Manifest und `screen.orientation.lock` (nur Android/PC). Darum `<div id="rot">` direkt nach `<body>`: per CSS nur bei `orientation:landscape` + `max-height:520px` + Touch sichtbar (z-index 400, alles andere `visibility:hidden`) → «Bitte hochkant halten». App-Zustand bleibt erhalten. iPad/PC nicht betroffen.
   - **Kein Aufblitzen beim Start:** `<div id="boot">` (schwarz, z-index 200) direkt nach `<body>` deckt ab dem ersten Bild ab; `splash()` entfernt es (`unboot()`), Sicherheits-Timeout 5 s.
 
 ## Funktionen (Stand 03.12.2026)

@@ -624,9 +624,20 @@ input::placeholder,textarea::placeholder{color:var(--l3)}
 .nav svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .nav button.on{color:var(--tint)}
 .foot{text-align:center;color:var(--l3);font-size:12px;margin:26px 0 8px}
+
+/* Hochformat erzwingen (v98): iOS ignoriert "orientation" im Manifest und erlaubt keine Sperre → am Handy quer = Hinweis statt gedrehter App */
+#rot{display:none}
+@media (orientation:landscape) and (max-height:520px) and (hover:none) and (pointer:coarse){
+  #rot{display:flex;position:fixed;inset:0;z-index:400;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}
+  #rot svg{width:64px;height:64px;stroke:#8ec5ff;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:rotTurn 2.4s ease-in-out infinite;margin-bottom:8px}
+  #rot b{color:#fff;font-size:19px;font-weight:600}#rot span{color:rgba(235,235,245,.6);font-size:15px}
+  body>*:not(#rot){visibility:hidden}
+}
+@keyframes rotTurn{0%,30%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
 </style>
 </head>
 <body>
+<div id="rot" aria-live="polite"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M11 18.5h2"/></svg><b>Bitte hochkant halten</b><span>TestTrack ist fürs Hochformat gemacht.</span></div>
 <div id="boot"></div>
 <script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},5000)</script>
 <header class="top"><div class="logo">Test<b>Track</b></div><div class="cur" id="cur">Übersicht</div></header>
@@ -4109,5 +4120,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='push'&&!document.hidden){toast((d.title||'')+(d.body?' – '+d.body:''),null,null,6000);if(d.title&&/Einnahme|Injektion|Training|Morgen/.test(d.title))render()}});
 </script>
+<script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock("portrait").catch(()=>{})}catch(e){}</script>
 </body>
 </html>
