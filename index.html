@@ -929,8 +929,25 @@ async function syncOut(){
   try{if(IDB.db){IDB.db.close();IDB.db=null}await new Promise(r=>{const q=indexedDB.deleteDatabase('testtrack-files');q.onsuccess=q.onerror=q.onblocked=()=>r()})}catch(e){}
   location.replace(location.pathname)}
 function syncDirty(){if(DEMO||!syncSt().uid)return;clearTimeout(syncT);syncT=setTimeout(syncPush,2500)}
+/* v99: Zusammenführen statt Überschreiben, wenn zwei Geräte denselben Schlüssel geändert haben.
+   Objekte: pro Unterschlüssel rekursiv. Listen mit id: Vereinigung (lokale Version gewinnt bei gleicher id). Sonst lokal. */
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
+  if(Array.isArray(a)&&Array.isArray(b)){if(a.every(x=>isObj(x)&&x.id!=null)&&b.every(x=>isObj(x)&&x.id!=null)){const ids=new Set(a.map(x=>x.id));return[...a.map(x=>{const r=b.find(y=>y.id===x.id);return r?syncMerge(x,r):x}),...b.filter(x=>!ids.has(x.id))]}
+    if(a.every(x=>typeof x!=='object')&&b.every(x=>typeof x!=='object'))return[...new Set([...a,...b])];return a}
+  if(isObj(a)&&isObj(b)){const o={...b};for(const k of Object.keys(a))o[k]=k in b?syncMerge(a[k],b[k]):a[k];return o}
+  return a}
+/* Sicherheitskopie vor jedem Übernehmen aus dem Konto (letzte 3), wiederherstellbar in «Konto & Sync» */
+function snapSave(why){try{const L=JSON.parse(localStorage.getItem(KEY+'-snap')||'[]');L.unshift({t:Date.now(),why,s:JSON.stringify(S)});while(L.length>3)L.pop();localStorage.setItem(KEY+'-snap',JSON.stringify(L))}
+  catch(e){try{localStorage.setItem(KEY+'-snap',JSON.stringify([{t:Date.now(),why,s:JSON.stringify(S)}]))}catch(e2){}}}
+async function syncFetchKey(uid0,k,r){const parts=await Promise.all(Array.from({length:r.n||1},(_,i)=>FB.fs.getDoc(partRef(uid0,k,i))));return JSON.parse(parts.map(p=>p.exists()?p.data().d:'').join('')||'null')}
 async function syncPush(){if(DEMO)return;let st=syncSt();if(!st.uid)return;if(syncBusy){syncDirty();return}syncBusy=true;
   try{await fbLoad();const u=FB.auth.currentUser||await fbUser();if(!u||u.uid!==st.uid){st.err='Bitte neu anmelden';syncSave(st);return}
+    {const m0=await FB.fs.getDoc(metaRef(st.uid)),K0=m0.exists()?((m0.data()||{}).k||{}):{};let merged=0;
+      for(const k of Object.keys(K0)){const r=K0[k];if(r.del||!(r.t>(st.t[k]||0))||S[k]===undefined)continue;
+        const lh=hashStr(JSON.stringify(S[k]));if(st.h[k]&&lh===st.h[k])continue;
+        if(!merged)snapSave('Zusammenführen');const rv=await syncFetchKey(st.uid,k,r);if(rv!=null)S[k]=syncMerge(S[k],rv);st.t[k]=r.t;merged++}
+      if(merged){syncSave(st);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}migrate();render()}}
     const now=Date.now(),ch=[];for(const k of Object.keys(S)){if(S[k]===undefined)continue;const j=JSON.stringify(S[k]),hh=hashStr(j);if(st.h[k]!==hh)ch.push({k,j,hh,n:Math.max(1,Math.ceil(j.length/PART))})}
     const dels=Object.keys(st.h).filter(k=>!(k in S));
     if(!ch.length&&!dels.length){st.last=now;delete st.err;syncSave(st);return}
@@ -946,10 +963,12 @@ async function syncPush(){if(DEMO)return;let st=syncSt();if(!st.uid)return;if(sy
 async function syncPull(force,replace){const st=syncSt();if(DEMO||!st.uid)return 0;await fbLoad();syncPulledAt=Date.now();
   const m=await FB.fs.getDoc(metaRef(st.uid));if(!m.exists())return 0;const K=(m.data()||{}).k||{},base=replace?emptyState():S;let n=0;
   for(const k of Object.keys(K)){const r=K[k];if(!force&&!(r.t>(st.t[k]||0)))continue;
-    if(!force&&S[k]!==undefined&&st.h[k]&&hashStr(JSON.stringify(S[k]))!==st.h[k])continue;
-    if(r.del){if(!replace)delete base[k];delete st.h[k];st.t[k]=r.t;n++;continue}
-    const parts=await Promise.all(Array.from({length:r.n||1},(_,i)=>FB.fs.getDoc(partRef(st.uid,k,i))));
-    const v=JSON.parse(parts.map(p=>p.exists()?p.data().d:'').join(''));base[k]=v;st.h[k]=hashStr(JSON.stringify(v));st.t[k]=r.t;st.n[k]=r.n||1;n++}
+    const localChanged=!force&&S[k]!==undefined&&st.h[k]&&hashStr(JSON.stringify(S[k]))!==st.h[k];
+    if(r.del){if(localChanged)continue;if(!replace)delete base[k];delete st.h[k];st.t[k]=r.t;n++;continue}
+    if(!n&&!replace)snapSave('Aus dem Konto übernommen');
+    const v=await syncFetchKey(st.uid,k,r);
+    if(localChanged){base[k]=syncMerge(S[k],v);st.t[k]=r.t;n++;continue}/* beide geändert: zusammenführen, Hash bleibt alt → wird danach hochgeladen */
+    base[k]=v;st.h[k]=hashStr(JSON.stringify(v));st.t[k]=r.t;st.n[k]=r.n||1;n++}
   if(replace)S=base;st.last=Date.now();delete st.err;syncSave(st);
   if(n){migrate();syncSkip=true;try{save()}finally{syncSkip=false}syncDirty()}return n}
 async function syncStart(){if(DEMO||!syncSt().uid)return;try{await fbLoad();const u=await fbUser();if(!u){const st=syncSt();st.err='Abgemeldet – bitte neu anmelden';syncSave(st);syncLbl();return}
@@ -972,6 +991,7 @@ function syncChooseSheet(){openSheet('Welche Daten?',`<p>In deinem Konto sind sc
 function syncSheet(msg){const st=syncSt();
   if(DEMO)return openSheet('Konto & Sync','<p>Im Demo-Modus ist das Konto ausgeschaltet, damit keine Beispieldaten online landen.</p>');
   if(st.uid)return openSheet('Konto & Sync',`<div class="list"><div class="row">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">${esc(st.email||'')}</div><div class="rs" id="sy-stat">${syncLabel(1)}</div></div></div></div></div>
+    ${(()=>{let L=[];try{L=JSON.parse(localStorage.getItem(KEY+'-snap')||'[]')}catch(e){}return L.length?`<div class="list" style="margin-top:10px"><div class="row tap" data-act="snap-list">${sq('undo','var(--orange)')}<div class="rc"><div class="f1"><div class="rt">Früheren Stand wiederherstellen</div><div class="rs">Falls nach dem Abgleich etwas fehlt</div></div>${CHEV}</div></div></div>`:''})()}
     <p class="mu sm">Deine Daten werden bei jeder Änderung automatisch online gesichert. Auf einem anderen Gerät mit dem gleichen Konto anmelden – dann sind sie dort auch.</p>
     <div class="sh-act"><button class="btn ghost" data-act="sync-out">Abmelden</button><button class="btn primary" data-act="sync-now">Synchronisieren</button></div>
     <div class="sf">Fotos von Blutbildern bleiben nur auf diesem Gerät.</div>`);
@@ -1022,6 +1042,7 @@ function repeatLabel(s){
   return r;
 }
 const IC={
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   chevl:'<path d="M15 5l-7 7 7 7"/>',
   play:'<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M10 8.2v5.6l4.6-2.8zM8 20.5h8M12 16.5v4"/>',
   spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
@@ -3776,6 +3797,11 @@ const A={
   'sync-now':async()=>{const s=$('#sy-stat');if(s)s.textContent='Synchronisiere …';try{await syncPull();await syncPush()}catch(e){const st=syncSt();st.err=fbErr(e);syncSave(st)}syncLbl()},
   'sync-out':()=>syncOut(),
   review:()=>reviewSheet(lastWs()),
+  'snap-list':()=>{let L=[];try{L=JSON.parse(localStorage.getItem(KEY+'-snap')||'[]')}catch(e){}
+    openSheet('Früherer Stand',`<p style="margin:0 4px 12px">TestTrack speichert vor jedem Abgleich mit dem Konto eine Kopie dieses Geräts. Wähl einen Stand – deine aktuellen Daten werden damit <b>zusammengeführt</b>, es geht nichts verloren.</p>
+      <div class="list">${L.map((x,i)=>{const d=new Date(x.t);return`<div class="row tap" data-act="snap-use" data-i="${i}"><div class="rc"><div class="f1"><div class="rt">${dayLbl(iso(d))}, ${pad(d.getHours())}:${pad(d.getMinutes())} Uhr</div><div class="rs">${esc(x.why||'')}</div></div>${CHEV}</div></div>`}).join('')}</div>`)},
+  'snap-use':b=>{let L=[];try{L=JSON.parse(localStorage.getItem(KEY+'-snap')||'[]')}catch(e){}const x=L[+b.dataset.i];if(!x)return;
+    if(!confirm('Diesen Stand mit deinen aktuellen Daten zusammenführen?'))return;try{const old=JSON.parse(x.s);for(const k of Object.keys(old))S[k]=syncMerge(S[k],old[k]);migrate();save();closeSheet();toast('Früherer Stand zusammengeführt')}catch(e){alert('Das hat nicht geklappt.')}},
   'tl-past':()=>{const t=iso(new Date()),st0=S.startDate||t;openSheet('Training nachtragen',`<p style="margin:0 4px 12px">Vergessen einzutragen? Wähl den Tag – du kannst auch Gewichte und Notizen nachtragen oder ein Training ändern.</p>
     <div class="list">${Array.from({length:14},(_,i)=>addDays(t,-i)).map(ds=>{const d=S.training[wd(parse(ds))],tl=S.trainLog[ds],miss=!d.rest&&!tl&&ds<t&&ds>=st0;
       return`<div class="row tap" data-act="tl-open" data-d="${ds}"><div class="rc"><div class="f1"><div class="rt">${dayLbl(ds)}${ds!==t&&ds>=addDays(t,-2)?' · '+short(ds):''}</div><div class="rs">${tl?'<span style="color:var(--green)">✓ '+esc(trTitle(ds)||'Trainiert')+'</span>':miss?'<span style="color:var(--red)">Verpasst · '+esc(d.title||'Training')+' geplant</span>':d.rest?'Restday':esc(d.title||'Training')+' geplant'}</div></div>${CHEV}</div></div>`}).join('')}</div>`)},
