@@ -16,7 +16,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v96**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v97**.
    **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v14**) – nur hochzählen, wenn `finanz/` geändert wurde.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
@@ -84,6 +84,7 @@
   - Frühstück, Mittagessen, Abendessen und eingefügte Mahlzeiten (`S.meals`: on all/train/rest/once, date/from/to). Ziele für Trainingstag und Restday.
   - Mit ✓ «wie geplant gegessen» abhaken.
   - Wasser in ml/cl/dl/l.
+  - **Nachtragen für vergangene Tage** (v97): globale Variable `DAY` (null = heute), `TD()` = gewählter Tag, `dayLbl(ds)` (Heute/Gestern/Vorgestern/Wochentag). Ernährung oben `.day-nav` (‹ Tag ›, `day-step`, bis 60 Tage zurück; Mitte `day-pick` = letzte 7 Tage + Datum) und orange Leiste «Zurück zu heute» (`day-today`). Alle Ess-Einträge (food-save, eat-save, meal-done, Shakes, Lager, prod-save), `mealSheet`, `eat-del`, Shake-Wasser (`eatWater`) und Wasser per `h-quick` auf der Ernährungsseite schreiben nach `TD()`. `go()` auf eine andere Seite setzt `DAY=null`. **Training:** Zeile «Training nachtragen» auf der Trainingsseite (`tl-past`, 14 Tage mit Status) → `tl-open` → `trainLogSheet(ds)`; in der Wochenleiste der Übersicht sind vergangene Tage antippbar. Gesundheits-Einträge hatten schon ein Datumsfeld, Supplements über den Kalender.
   - **Speichern in «Meine Lebensmittel» nur auf Wunsch** (v96): Schalter `fn-save` (Neu eintragen) und `p-keep` (Menge-Fenster, nur wenn das Lebensmittel noch nicht gespeichert ist) stehen standardmässig auf Aus. Scan-Treffer und Grunddatenbank öffnen eine temporäre Kopie (`id:'tmp'`), Eintrag ohne `foodId`; erst mit Schalter `upsertFood`. Shake-Zutaten werden weiterhin gespeichert.
   - Lebensmittel-Bibliothek `S.foods` plus **Offline-Grunddatenbank** `BASE_DB` mit ~220 Richtwerten. Open Food Facts für Barcodes.
   - **Shakes:** `S.shakes`, `S.shakePlan`; Baukasten `shakeBuilder`; nur heute, täglich oder Zeitraum; speichern, auslassen, aus dem Plan nehmen.
