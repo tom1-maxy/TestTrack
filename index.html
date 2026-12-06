@@ -473,6 +473,7 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 .rv-card h3{margin:8px 0 8px;font-size:21px}.rv-card ul{margin:0;padding-left:18px;color:var(--l1);font-size:15px;line-height:1.45}.rv-card li{margin:5px 0}
 .rv-tip{margin-top:12px;padding:11px 13px;border-radius:12px;background:rgba(142,197,255,.12);font-size:15px;line-height:1.4}.rv-tip b{display:block;color:var(--tint);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
 .bspin{display:inline-block;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spinr .8s linear infinite;margin-right:8px;vertical-align:-2px}@keyframes spinr{to{transform:rotate(360deg)}}
+.sync-warn.due-card{background:rgba(255,69,58,.13);border-color:rgba(255,69,58,.45);color:var(--red)}
 .due-card{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:rgba(165,157,255,.14);border:.5px solid rgba(165,157,255,.4);color:var(--indigo);cursor:pointer;animation:pulseB 2.4s ease-in-out infinite}
 .warn-card{margin-top:10px;background:rgba(255,159,10,.12);border:.5px solid rgba(255,159,10,.35);border-radius:14px;padding:12px 14px 6px}
 .wc-h{display:flex;align-items:center;gap:12px;color:var(--orange);margin-bottom:6px}.wc-h>svg{width:24px;height:24px}.wc-h b{display:block;color:var(--l1);font-size:16px}.wc-h span{font-size:13px;color:var(--l2)}
@@ -938,9 +939,25 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   if(isObj(a)&&isObj(b)){const o={...b};for(const k of Object.keys(a))o[k]=k in b?syncMerge(a[k],b[k]):a[k];return o}
   return a}
 /* Sicherheitskopie vor jedem Übernehmen aus dem Konto (letzte 3), wiederherstellbar in «Konto & Sync» */
+function snapAll(){let L=[];try{L=JSON.parse(localStorage.getItem(KEY+'-snap')||'[]')}catch(e){}const v=localStorage.getItem(KEY+'-vor-sync');if(v)L.push({t:0,why:'Stand vor der Anmeldung auf diesem Gerät',s:v});return L}
 function snapSave(why){try{const L=JSON.parse(localStorage.getItem(KEY+'-snap')||'[]');L.unshift({t:Date.now(),why,s:JSON.stringify(S)});while(L.length>3)L.pop();localStorage.setItem(KEY+'-snap',JSON.stringify(L))}
   catch(e){try{localStorage.setItem(KEY+'-snap',JSON.stringify([{t:Date.now(),why,s:JSON.stringify(S)}]))}catch(e2){}}}
 async function syncFetchKey(uid0,k,r){const parts=await Promise.all(Array.from({length:r.n||1},(_,i)=>FB.fs.getDoc(partRef(uid0,k,i))));return JSON.parse(parts.map(p=>p.exists()?p.data().d:'').join('')||'null')}
+/* v100: Online-Sicherungen (Verlauf). Ganzer Stand pro Gerät höchstens alle 3 Std.; letzte 3 Tage alle, danach 1 pro Tag und Gerät, max. 30 Tage.
+   users/{uid}/ttbak/meta = {l:{id:{t,dev,nm,n,len,del?}}}, Teile users/{uid}/ttbak/b_{id}_{i} */
+const bakMeta=u=>FB.fs.doc(FB.db,'users',u,'ttbak','meta'),bakRef=(u,id,i)=>FB.fs.doc(FB.db,'users',u,'ttbak','b_'+id+'_'+i);
+const devName=()=>{const u=navigator.userAgent;return/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Macintosh/.test(u)?'Mac':/Windows/.test(u)?'PC':'Browser'};
+async function bakMaybe(force){if(DEMO)return;const st=syncSt();if(!st.uid||(!force&&Date.now()-(st.bakT||0)<3*36e5))return;
+  try{await fbLoad();const j=JSON.stringify(S),n=Math.max(1,Math.ceil(j.length/PART)),now=Date.now(),d=new Date(),id=iso(d)+'_'+pad(d.getHours())+'_'+(st.dev||'x');
+    const m=await FB.fs.getDoc(bakMeta(st.uid)),L=m.exists()?((m.data()||{}).l||{}):{},upd={};
+    let b=FB.fs.writeBatch(FB.db),ops=0;const flush=async()=>{if(ops){await b.commit();b=FB.fs.writeBatch(FB.db);ops=0}};
+    for(let i=0;i<n;i++){b.set(bakRef(st.uid,id,i),{d:j.slice(i*PART,(i+1)*PART)});if(++ops>=8)await flush()}
+    upd[id]={t:now,dev:st.dev||'',nm:devName(),n,len:j.length};
+    const live=Object.entries(L).filter(([k,v])=>!v.del&&k!==id),last={};
+    live.forEach(([k,v])=>{const g=iso(new Date(v.t))+v.dev;if(!last[g]||last[g].t<v.t)last[g]={k,t:v.t}});
+    for(const[k,v]of live){const age=(now-v.t)/864e5;if(age<3||(age<30&&last[iso(new Date(v.t))+v.dev].k===k))continue;
+      for(let i=0;i<(v.n||1);i++){b.delete(bakRef(st.uid,k,i));if(++ops>=8)await flush()}upd[k]={del:true}}
+    b.set(bakMeta(st.uid),{l:upd},{merge:true});ops++;await flush();const s2=syncSt();s2.bakT=now;syncSave(s2)}catch(e){console.warn('backup',e)}}
 async function syncPush(){if(DEMO)return;let st=syncSt();if(!st.uid)return;if(syncBusy){syncDirty();return}syncBusy=true;
   try{await fbLoad();const u=FB.auth.currentUser||await fbUser();if(!u||u.uid!==st.uid){st.err='Bitte neu anmelden';syncSave(st);return}
     {const m0=await FB.fs.getDoc(metaRef(st.uid)),K0=m0.exists()?((m0.data()||{}).k||{}):{};let merged=0;
@@ -950,13 +967,13 @@ async function syncPush(){if(DEMO)return;let st=syncSt();if(!st.uid)return;if(sy
       if(merged){syncSave(st);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}migrate();render()}}
     const now=Date.now(),ch=[];for(const k of Object.keys(S)){if(S[k]===undefined)continue;const j=JSON.stringify(S[k]),hh=hashStr(j);if(st.h[k]!==hh)ch.push({k,j,hh,n:Math.max(1,Math.ceil(j.length/PART))})}
     const dels=Object.keys(st.h).filter(k=>!(k in S));
-    if(!ch.length&&!dels.length){st.last=now;delete st.err;syncSave(st);return}
+    if(!ch.length&&!dels.length){st.last=now;delete st.err;syncSave(st);setTimeout(bakMaybe,1500);return}
     let b=FB.fs.writeBatch(FB.db),size=0,ops=0;const flush=async()=>{if(ops){await b.commit();b=FB.fs.writeBatch(FB.db);size=0;ops=0}},mk={};
     for(const c of ch){for(let i=0;i<c.n;i++){const d=c.j.slice(i*PART,(i+1)*PART);if(size+d.length>3.5e6||ops>=400)await flush();b.set(partRef(st.uid,c.k,i),{d});size+=d.length;ops++}
       for(let i=c.n;i<(st.n[c.k]||0);i++){b.delete(partRef(st.uid,c.k,i));ops++}mk[c.k]={t:now,n:c.n,del:false}}
     for(const k of dels){for(let i=0;i<(st.n[k]||0);i++){b.delete(partRef(st.uid,k,i));ops++}mk[k]={t:now,n:0,del:true}}
     b.set(metaRef(st.uid),{k:mk,u:now,dev:st.dev||''},{merge:true});ops++;await flush();
-    st=syncSt();ch.forEach(c=>{st.h[c.k]=c.hh;st.t[c.k]=now;st.n[c.k]=c.n});dels.forEach(k=>{delete st.h[k];st.t[k]=now;delete st.n[k]});st.last=now;delete st.err;syncSave(st)}
+    st=syncSt();ch.forEach(c=>{st.h[c.k]=c.hh;st.t[c.k]=now;st.n[c.k]=c.n});dels.forEach(k=>{delete st.h[k];st.t[k]=now;delete st.n[k]});st.last=now;delete st.err;syncSave(st);setTimeout(bakMaybe,1500)}
   catch(e){const s2=syncSt();s2.err=fbErr(e);syncSave(s2);console.warn('sync push',e)}
   finally{syncBusy=false;syncLbl()}}
 /* Änderungen aus dem Konto holen. force: alles laden; replace: Gerätedaten vollständig ersetzen */
@@ -981,17 +998,21 @@ async function syncLink(user,choice){const old=syncSt(),st={uid:user.uid,email:u
   if(rk.length&&has&&!choice){window.__syncPend=user;return syncChooseSheet()}
   choice=choice||(rk.length?'cloud':'device');
   try{localStorage.setItem(KEY+'-vor-sync',JSON.stringify(S))}catch(e){}
-  if(choice==='cloud'){syncSave(st);await syncPull(true,true)}else{rk.forEach(k=>st.h[k]='x');syncSave(st);syncBusy=false;await syncPush()}
+  if(choice==='merge'){snapSave('Vor dem Zusammenführen');for(const k of rk){const v=await syncFetchKey(user.uid,k,K[k]);if(v!=null)S[k]=syncMerge(S[k],v);st.t[k]=K[k].t;st.h[k]='x'}
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}migrate();syncSave(st);syncBusy=false;await syncPush()}
+  else if(choice==='cloud'){syncSave(st);await syncPull(true,true)}else{rk.forEach(k=>st.h[k]='x');syncSave(st);syncBusy=false;await syncPush()}
   const o=$('#onb');if(o&&S.profile&&S.profile.onboarded){o.classList.add('out');document.body.classList.remove('onb-open');setTimeout(()=>o.remove(),600)}else if(o)onbStep2();
   closeSheet();render();const e=syncSt().err;toast(e?e:choice==='cloud'?'Angemeldet – Daten aus dem Konto geladen':'Angemeldet – Daten werden online gesichert')}
 function syncChooseSheet(){openSheet('Welche Daten?',`<p>In deinem Konto sind schon Daten – und auf diesem Gerät auch. Was soll gelten?</p>
-  <div class="list"><div class="row tap" data-act="sync-pick" data-v="cloud">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Daten aus dem Konto laden</div><div class="rs">Ersetzt die Daten auf diesem Gerät</div></div>${CHEV}</div></div>
+  <div class="list"><div class="row tap" data-act="sync-pick" data-v="merge">${sq('sync','var(--tint)')}<div class="rc"><div class="f1"><div class="rt">Beides zusammenführen</div><div class="rs">Empfohlen – nichts geht verloren</div></div>${CHEV}</div></div>
+  <div class="row tap" data-act="sync-pick" data-v="cloud">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Daten aus dem Konto laden</div><div class="rs">Ersetzt die Daten auf diesem Gerät</div></div>${CHEV}</div></div>
   <div class="row tap" data-act="sync-pick" data-v="device">${sq('download','var(--green)')}<div class="rc"><div class="f1"><div class="rt">Dieses Gerät ins Konto übernehmen</div><div class="rs">Ersetzt die Daten im Konto</div></div>${CHEV}</div></div></div>
   <div class="sf">Zur Sicherheit wird vorher eine Kopie der Gerätedaten gespeichert.</div>`)}
 function syncSheet(msg){const st=syncSt();
   if(DEMO)return openSheet('Konto & Sync','<p>Im Demo-Modus ist das Konto ausgeschaltet, damit keine Beispieldaten online landen.</p>');
   if(st.uid)return openSheet('Konto & Sync',`<div class="list"><div class="row">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">${esc(st.email||'')}</div><div class="rs" id="sy-stat">${syncLabel(1)}</div></div></div></div></div>
-    ${(()=>{let L=[];try{L=JSON.parse(localStorage.getItem(KEY+'-snap')||'[]')}catch(e){}return L.length?`<div class="list" style="margin-top:10px"><div class="row tap" data-act="snap-list">${sq('undo','var(--orange)')}<div class="rc"><div class="f1"><div class="rt">Früheren Stand wiederherstellen</div><div class="rs">Falls nach dem Abgleich etwas fehlt</div></div>${CHEV}</div></div></div>`:''})()}
+    <div class="list" style="margin-top:10px"><div class="row tap" data-act="bak-list">${sq('cloud','var(--green)')}<div class="rc"><div class="f1"><div class="rt">Online-Sicherungen</div><div class="rs">${syncSt().bakT?'Letzte '+agoTxt(syncSt().bakT):'Automatisch alle paar Stunden'}</div></div>${CHEV}</div></div>
+    ${snapAll().length?`<div class="row tap" data-act="snap-list">${sq('undo','var(--orange)')}<div class="rc"><div class="f1"><div class="rt">Früheren Stand auf diesem Gerät</div><div class="rs">Falls nach dem Abgleich etwas fehlt</div></div>${CHEV}</div></div>`:''}</div>
     <p class="mu sm">Deine Daten werden bei jeder Änderung automatisch online gesichert. Auf einem anderen Gerät mit dem gleichen Konto anmelden – dann sind sie dort auch.</p>
     <div class="sh-act"><button class="btn ghost" data-act="sync-out">Abmelden</button><button class="btn primary" data-act="sync-now">Synchronisieren</button></div>
     <div class="sf">Fotos von Blutbildern bleiben nur auf diesem Gerät.</div>`);
@@ -1055,6 +1076,7 @@ const IC={
   box:'<path d="M12 3 20.5 7.5v9L12 21l-8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
   check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  sync:'<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/>',
   cloud:'<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.2 4.7 4.7 0 0 0 7 18.5z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   gift:'<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/>',
@@ -2309,6 +2331,10 @@ const tile=(act,sp,col,icon,label,big,unit,sub,extra='',cls='',sub2='')=>`<butto
   <div class="tl-h" style="color:${col}">${ico(icon)}<span>${label}</span>${CHEV}</div>
   <div class="tl-b"><div class="tl-v">${big}${unit?`<small>${unit}</small>`:''}</div>${extra&&!sub2?extra:''}</div>
   ${sub2?`<div style="margin-top:8px">${extra}</div><div class="tl-s">${sub2}</div>`:''}<div class="tl-s">${sub}</div></button>`;
+const syncBootT=Date.now();
+function syncWarn(){if(DEMO)return'';const st=syncSt();if(!st.uid||Date.now()-syncBootT<30000)return'';const age=Date.now()-(st.last||0);
+  if(!(st.err&&age>10*6e4)&&!(age>12*36e5))return'';
+  return`<button class="due-card sync-warn" style="margin-bottom:10px" data-act="sync-open">${ico('cloud')}<div class="f1"><b>Online-Sicherung klappt nicht</b><span>${st.last?'Zuletzt gesichert '+agoTxt(st.last):'Noch nie gesichert'}${st.err?' – '+esc(st.err.replace(/\.$/,'')):''}. Tippe hier.</span></div>${CHEV}</button>`}
 function renderHome(){
   const now=new Date(),ts=iso(now),w=wd(now),t=S.training[w];
   const doses=dosesFor(now),done=doses.filter(d=>isTaken(ts,d.id)).length,dueN=doses.filter(d=>!isSkipped(ts,d.id)).length;
@@ -2324,6 +2350,7 @@ function renderHome(){
   <div class="lt"><div><div class="lt-d">${DAYS[w]}, ${now.getDate()}. ${MONTHS[now.getMonth()]}</div><h1>${greet(now)}</h1></div>
     <div class="lt-r"><button class="konto-btn" data-act="konto" aria-label="Konto">${ico('wallet')}<span><small>Konto</small>CHF ${spentAll().toFixed(0)}</span></button><button class="gear" data-act="go" data-s="settings" aria-label="Einstellungen">${ico('gear')}</button></div></div>
   ${S.created&&S.created<lastWs()&&S.reviewSeen!==lastWs()?`<button class="due-card rv-due" style="margin-bottom:10px" data-act="review">${ico('spark')}<div class="f1"><b>Dein Wochenrückblick ist da</b><span>KW ${isoWeek(parse(lastWs()))} – Training, Supplements, Schlaf und Ernährung.</span></div>${CHEV}</button>`:''}
+  ${syncWarn()}
   ${mcOpen()?`<button class="due-card" style="margin-bottom:10px" data-act="mc-open">${ico('sun')}<div class="f1"><b>Morgen-Check offen</b><span>Schlaf, Energie, Stress und Muskelkater eintragen.</span></div>${CHEV}</button>`:''}
   <div class="wk tap" data-act="train-stats">
     <div class="hh"><span class="k" style="color:var(--tint2)">${ico(t.rest?'moon':'dumbbell')}${t.rest?'Restday':'Training'}</span><span class="r">Statistik${CHEV}</span></div>
@@ -3797,10 +3824,18 @@ const A={
   'sync-now':async()=>{const s=$('#sy-stat');if(s)s.textContent='Synchronisiere …';try{await syncPull();await syncPush()}catch(e){const st=syncSt();st.err=fbErr(e);syncSave(st)}syncLbl()},
   'sync-out':()=>syncOut(),
   review:()=>reviewSheet(lastWs()),
-  'snap-list':()=>{let L=[];try{L=JSON.parse(localStorage.getItem(KEY+'-snap')||'[]')}catch(e){}
+  'snap-list':()=>{const L=snapAll();
     openSheet('Früherer Stand',`<p style="margin:0 4px 12px">TestTrack speichert vor jedem Abgleich mit dem Konto eine Kopie dieses Geräts. Wähl einen Stand – deine aktuellen Daten werden damit <b>zusammengeführt</b>, es geht nichts verloren.</p>
-      <div class="list">${L.map((x,i)=>{const d=new Date(x.t);return`<div class="row tap" data-act="snap-use" data-i="${i}"><div class="rc"><div class="f1"><div class="rt">${dayLbl(iso(d))}, ${pad(d.getHours())}:${pad(d.getMinutes())} Uhr</div><div class="rs">${esc(x.why||'')}</div></div>${CHEV}</div></div>`}).join('')}</div>`)},
-  'snap-use':b=>{let L=[];try{L=JSON.parse(localStorage.getItem(KEY+'-snap')||'[]')}catch(e){}const x=L[+b.dataset.i];if(!x)return;
+      <div class="list">${L.map((x,i)=>{const d=new Date(x.t);return`<div class="row tap" data-act="snap-use" data-i="${i}"><div class="rc"><div class="f1"><div class="rt">${x.t?dayLbl(iso(d))+', '+pad(d.getHours())+':'+pad(d.getMinutes())+' Uhr':'Ältere Kopie'}</div><div class="rs">${esc(x.why||'')}</div></div>${CHEV}</div></div>`}).join('')}</div>`)},
+  'bak-list':async()=>{const st=syncSt();openSheet('Online-Sicherungen','<p class="mu sm" id="bk-l">Lade …</p>');
+    try{await fbLoad();const m=await FB.fs.getDoc(bakMeta(st.uid)),L=Object.entries(m.exists()?((m.data()||{}).l||{}):{}).filter(([k,v])=>!v.del).sort((a,b)=>b[1].t-a[1].t);window.__bak=L;
+      const e=$('#bk-l');if(!e)return;e.outerHTML=L.length?`<p class="mu sm" style="margin:0 4px 12px">Dein ganzer Stand wird automatisch online gesichert (letzte 30 Tage). Antippen = mit deinen jetzigen Daten zusammenführen – es geht nichts verloren.</p>
+      <div class="list">${L.map(([k,v],i)=>{const d=new Date(v.t);return`<div class="row tap" data-act="bak-use" data-i="${i}"><div class="rc"><div class="f1"><div class="rt">${dayLbl(iso(d))}, ${pad(d.getHours())}:${pad(d.getMinutes())} Uhr</div><div class="rs">${esc(v.nm||'Gerät')}${v.dev===st.dev?' · dieses Gerät':''}</div></div>${CHEV}</div></div>`}).join('')}</div>`:'<p class="mu sm">Noch keine Online-Sicherung. Die erste entsteht automatisch beim nächsten Abgleich.</p>'}
+    catch(e){const el=$('#bk-l');if(el)el.textContent=fbErr(e)}},
+  'bak-use':async b=>{const x=(window.__bak||[])[+b.dataset.i];if(!x)return;if(!confirm('Diese Sicherung mit deinen jetzigen Daten zusammenführen?\n\nEinträge, die fehlen, kommen zurück. Nichts wird gelöscht.'))return;
+    try{const st=syncSt(),parts=await Promise.all(Array.from({length:x[1].n||1},(_,i)=>FB.fs.getDoc(bakRef(st.uid,x[0],i)))),old=JSON.parse(parts.map(p=>p.exists()?p.data().d:'').join(''));
+      snapSave('Vor dem Wiederherstellen');for(const k of Object.keys(old))S[k]=syncMerge(S[k],old[k]);migrate();save();closeSheet();toast('Sicherung zusammengeführt')}catch(e){alert('Das hat nicht geklappt: '+fbErr(e))}},
+  'snap-use':b=>{const L=snapAll(),x=L[+b.dataset.i];if(!x)return;
     if(!confirm('Diesen Stand mit deinen aktuellen Daten zusammenführen?'))return;try{const old=JSON.parse(x.s);for(const k of Object.keys(old))S[k]=syncMerge(S[k],old[k]);migrate();save();closeSheet();toast('Früherer Stand zusammengeführt')}catch(e){alert('Das hat nicht geklappt.')}},
   'tl-past':()=>{const t=iso(new Date()),st0=S.startDate||t;openSheet('Training nachtragen',`<p style="margin:0 4px 12px">Vergessen einzutragen? Wähl den Tag – du kannst auch Gewichte und Notizen nachtragen oder ein Training ändern.</p>
     <div class="list">${Array.from({length:14},(_,i)=>addDays(t,-i)).map(ds=>{const d=S.training[wd(parse(ds))],tl=S.trainLog[ds],miss=!d.rest&&!tl&&ds<t&&ds>=st0;
@@ -4140,7 +4175,7 @@ let lastDay=iso(new Date());
 setInterval(()=>{if(document.body.classList.contains('open'))return;if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}renderHome();renderMeals();runAnims()},60000);
 const markActive=()=>{try{localStorage.setItem('testtrack-active',String(Date.now()))}catch(e){}};
 setInterval(()=>{if(!document.hidden)markActive()},30000);addEventListener('pagehide',markActive);
-let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();markActive();return}
+let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();markActive();if(syncT&&!DEMO&&syncSt().uid){clearTimeout(syncT);syncT=null;syncPush()}return}
   if(hidAt&&Date.now()-hidAt>15*60000&&S.splash!==false&&!/demo/.test(location.search)&&S.profile&&S.profile.onboarded&&!$('#onb')&&!$('#splash'))splash(()=>{});hidAt=0});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render();mcMaybe();if(syncSt().uid&&Date.now()-syncPulledAt>15000)syncPull().then(n=>{if(n)toast('Daten aus dem Konto aktualisiert')}).then(syncPush).then(()=>pushUpload()).catch(()=>{})}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
