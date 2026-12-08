@@ -153,6 +153,12 @@
 - Test: `python3 tools/fin_sync_test.py` (Mock-Firebase, 3 Geräte). Für Screenshots `http://localhost:8771/finanz/index.html?demo`.
 - TestTrack hat in den Einstellungen die Zeile «CashTrack (Finanzen)» (Link `finanz/`). `sw.js` von TestTrack löscht beim Update nur noch `testtrack*`-Caches.
 
+## Claude trägt Essen ein (seit 08.12.2026, von Julian ausdrücklich gewünscht und freigegeben)
+- Julian nennt im Chat, was er gegessen hat (am besten mit Gramm). Claude schätzt die Nährwerte und trägt sie **direkt in sein Konto** ein.
+- Ablauf: JSON-Datei schreiben `{"e":[{"ds":"YYYY-MM-DD","meal":"Frühstück|Mittagessen|Abendessen|<Name einer eigenen Mahlzeit>|Snack","name":"Pasta Bolognese (250 g)","amt":1,"unit":"Portion","kcal":..,"protein":..,"fat":..,"satfat":..,"carbs":..,"sugar":..,"fiber":..,"salt":..}]}` (Werte für die ganze Portion), dann `node tools/push/claude_send.mjs add datei.json` → Ausgabe z.B. `success … Eingetragen: 2`. Löschen: `{"del":["<id>"]}` + `claude_send.mjs del` (ids selbst vergeben mit `"id":"c…"`, dann kann man sie später löschen). Prüfen: `claude_send.mjs check`.
+- Technik: `.github/workflows/claude.yml` (workflow_dispatch) → `tools/push/claude.mjs` mit Secret `FIREBASE_SA`. Nutzlast verschlüsselt (RSA-OAEP + AES-GCM, öffentlicher Schlüssel `tools/push/claude_pub.pem`, privater in Firestore `server/claude`), Logs ohne Inhalte. Ziel = zuletzt benutztes Konto mit TestTrack-Daten (`meta.u`). Schreibt `k_eat_*` in einer Transaktion, setzt `meta.k.eat.t` neu → Geräte holen es beim Öffnen/Zurückkehren (3-Wege-Merge). Einträge mit `src:'claude'`; Mahlzeit per Name/Alias (`claude_logic.mjs`, Test `node tools/push/test_claude.mjs`).
+- Mahlzeitennamen: Zmorge/Zmittag/Znacht werden erkannt. Datum = Schweizer Zeit beachten.
+
 ## Testen (in der Cloud-Sandbox)
 - Server starten: `cd <repo> && python3 -m http.server 8771`. App öffnen mit `http://localhost:8771/index.html?demo` (lädt Demo-Daten).
 - **Playwright (Python)** mit `executable_path='/usr/bin/google-chrome'`, Kontext mit `service_workers='block'`, Viewport 390×844.
