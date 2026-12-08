@@ -928,6 +928,7 @@ async function syncOut(){
   try{Object.keys(localStorage).filter(k=>/^testtrack/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
   try{sessionStorage.clear()}catch(e){}
   try{if(IDB.db){IDB.db.close();IDB.db=null}await new Promise(r=>{const q=indexedDB.deleteDatabase('testtrack-files');q.onsuccess=q.onerror=q.onblocked=()=>r()})}catch(e){}
+  try{const db=await BASE.p;if(db)db.close();await new Promise(r=>{const q=indexedDB.deleteDatabase('testtrack-syncbase');q.onsuccess=q.onerror=q.onblocked=()=>r()})}catch(e){}
   location.replace(location.pathname)}
 function syncDirty(){if(DEMO||!syncSt().uid)return;clearTimeout(syncT);syncT=setTimeout(syncPush,2500)}
 /* v99: Zusammenführen statt Überschreiben, wenn zwei Geräte denselben Schlüssel geändert haben.
@@ -937,6 +938,23 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   if(Array.isArray(a)&&Array.isArray(b)){if(a.every(x=>isObj(x)&&x.id!=null)&&b.every(x=>isObj(x)&&x.id!=null)){const ids=new Set(a.map(x=>x.id));return[...a.map(x=>{const r=b.find(y=>y.id===x.id);return r?syncMerge(x,r):x}),...b.filter(x=>!ids.has(x.id))]}
     if(a.every(x=>typeof x!=='object')&&b.every(x=>typeof x!=='object'))return[...new Set([...a,...b])];return a}
   if(isObj(a)&&isObj(b)){const o={...b};for(const k of Object.keys(a))o[k]=k in b?syncMerge(a[k],b[k]):a[k];return o}
+  return a}
+/* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
+   Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
+const APPV=101,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
+async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
+async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
+function merge3(base,a,b){if(base===undefined)return syncMerge(a,b);if(a===undefined)return jeq(b,base)?undefined:b;if(b===undefined)return jeq(a,base)?undefined:a;
+  if(jeq(a,b)||jeq(b,base))return a;if(jeq(a,base))return b;
+  if(isObj(a)&&isObj(b)){const B=isObj(base)?base:{},o={};for(const k of new Set([...Object.keys(b),...Object.keys(a)])){const v=merge3(k in B?B[k]:undefined,a[k],b[k]);if(v!==undefined)o[k]=v}return o}
+  if(Array.isArray(a)&&Array.isArray(b)){const Bs=Array.isArray(base)?base:[],idd=x=>x.every(y=>isObj(y)&&y.id!=null);
+    if(idd(a)&&idd(b)&&idd(Bs)){const mA=new Map(a.map(x=>[x.id,x])),mB=new Map(b.map(x=>[x.id,x])),m0=new Map(Bs.map(x=>[x.id,x]));
+      const first=jeq(a.map(x=>x.id),Bs.map(x=>x.id))?b:a,second=first===a?b:a,ids=[...first.map(x=>x.id),...second.filter(x=>!(first===a?mA:mB).has(x.id)).map(x=>x.id)];
+      return[...new Set(ids)].map(id=>merge3(m0.get(id),mA.get(id),mB.get(id))).filter(x=>x!==undefined)}
+    if(a.every(x=>typeof x!=='object')&&b.every(x=>typeof x!=='object')){const s0=new Set(Bs),sa=new Set(a),sb=new Set(b);return[...new Set([...b,...a])].filter(x=>!(s0.has(x)&&(!sa.has(x)||!sb.has(x))))}
+    if(a.length===b.length&&Bs.length===a.length)return a.map((x,i)=>{const v=merge3(Bs[i],x,b[i]);return v===undefined?x:v});
+    return a}
   return a}
 /* Sicherheitskopie vor jedem Übernehmen aus dem Konto (letzte 3), wiederherstellbar in «Konto & Sync» */
 function snapAll(){let L=[];try{L=JSON.parse(localStorage.getItem(KEY+'-snap')||'[]')}catch(e){}const v=localStorage.getItem(KEY+'-vor-sync');if(v)L.push({t:0,why:'Stand vor der Anmeldung auf diesem Gerät',s:v});return L}
@@ -958,12 +976,18 @@ async function bakMaybe(force){if(DEMO)return;const st=syncSt();if(!st.uid||(!fo
     for(const[k,v]of live){const age=(now-v.t)/864e5;if(age<3||(age<30&&last[iso(new Date(v.t))+v.dev].k===k))continue;
       for(let i=0;i<(v.n||1);i++){b.delete(bakRef(st.uid,k,i));if(++ops>=8)await flush()}upd[k]={del:true}}
     b.set(bakMeta(st.uid),{l:upd},{merge:true});ops++;await flush();const s2=syncSt();s2.bakT=now;syncSave(s2)}catch(e){console.warn('backup',e)}}
+async function bakRemote(){const st=syncSt();const m=await FB.fs.getDoc(metaRef(st.uid)),K=m.exists()?((m.data()||{}).k||{}):{},o={};
+  for(const k of Object.keys(K))if(!K[k].del){const v=await syncFetchKey(st.uid,k,K[k]);if(v!==null)o[k]=v}
+  const keep=S;try{S=o;await bakMaybe(true)}finally{S=keep}}
+async function devList(){const e=$('#sy-devs');if(!e)return;try{await fbLoad();const st=syncSt(),m=await FB.fs.getDoc(metaRef(st.uid)),D=m.exists()?((m.data()||{}).d||{}):{};
+  const L=Object.entries(D).sort((a,b)=>b[1].t-a[1].t);if(!L.length||!$('#sy-devs'))return;
+  $('#sy-devs').innerHTML=`<div class="list" style="margin-top:10px">${L.map(([id,x])=>`<div class="row">${sq(/iPhone|Android/.test(x.nm)?'phone':'monitor','var(--gray)')}<div class="rc"><div class="f1"><div class="rt">${esc(x.nm||'Gerät')}${id===st.dev?' · dieses Gerät':''}</div><div class="rs">Zuletzt abgeglichen ${agoTxt(x.t)}${(x.v||0)<APPV?' · <span style="color:var(--orange)">alte Version – App neu öffnen</span>':''}</div></div></div></div>`).join('')}</div>`}catch(e){}}
 async function syncPush(){if(DEMO)return;let st=syncSt();if(!st.uid)return;if(syncBusy){syncDirty();return}syncBusy=true;
   try{await fbLoad();const u=FB.auth.currentUser||await fbUser();if(!u||u.uid!==st.uid){st.err='Bitte neu anmelden';syncSave(st);return}
     {const m0=await FB.fs.getDoc(metaRef(st.uid)),K0=m0.exists()?((m0.data()||{}).k||{}):{};let merged=0;
-      for(const k of Object.keys(K0)){const r=K0[k];if(r.del||!(r.t>(st.t[k]||0))||S[k]===undefined)continue;
+      for(const k of Object.keys(K0)){const r=K0[k];if(r.del||r.t===st.t[k]||S[k]===undefined)continue;
         const lh=hashStr(JSON.stringify(S[k]));if(st.h[k]&&lh===st.h[k])continue;
-        if(!merged)snapSave('Zusammenführen');const rv=await syncFetchKey(st.uid,k,r);if(rv!=null)S[k]=syncMerge(S[k],rv);st.t[k]=r.t;merged++}
+        if(!merged)snapSave('Zusammenführen');const rv=await syncFetchKey(st.uid,k,r);if(rv!=null){S[k]=merge3(await baseGet(k),S[k],rv);await baseSet({[k]:JSON.stringify(rv)})}st.t[k]=r.t;merged++}
       if(merged){syncSave(st);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}migrate();render()}}
     const now=Date.now(),ch=[];for(const k of Object.keys(S)){if(S[k]===undefined)continue;const j=JSON.stringify(S[k]),hh=hashStr(j);if(st.h[k]!==hh)ch.push({k,j,hh,n:Math.max(1,Math.ceil(j.length/PART))})}
     const dels=Object.keys(st.h).filter(k=>!(k in S));
@@ -972,20 +996,21 @@ async function syncPush(){if(DEMO)return;let st=syncSt();if(!st.uid)return;if(sy
     for(const c of ch){for(let i=0;i<c.n;i++){const d=c.j.slice(i*PART,(i+1)*PART);if(size+d.length>3.5e6||ops>=400)await flush();b.set(partRef(st.uid,c.k,i),{d});size+=d.length;ops++}
       for(let i=c.n;i<(st.n[c.k]||0);i++){b.delete(partRef(st.uid,c.k,i));ops++}mk[c.k]={t:now,n:c.n,del:false}}
     for(const k of dels){for(let i=0;i<(st.n[k]||0);i++){b.delete(partRef(st.uid,k,i));ops++}mk[k]={t:now,n:0,del:true}}
-    b.set(metaRef(st.uid),{k:mk,u:now,dev:st.dev||''},{merge:true});ops++;await flush();
+    b.set(metaRef(st.uid),{k:mk,u:now,dev:st.dev||'',d:{[st.dev||'x']:{nm:devName(),t:now,v:APPV}}},{merge:true});ops++;await flush();
+    await baseSet(Object.fromEntries(ch.map(c=>[c.k,c.j])));
     st=syncSt();ch.forEach(c=>{st.h[c.k]=c.hh;st.t[c.k]=now;st.n[c.k]=c.n});dels.forEach(k=>{delete st.h[k];st.t[k]=now;delete st.n[k]});st.last=now;delete st.err;syncSave(st);setTimeout(bakMaybe,1500)}
   catch(e){const s2=syncSt();s2.err=fbErr(e);syncSave(s2);console.warn('sync push',e)}
   finally{syncBusy=false;syncLbl()}}
 /* Änderungen aus dem Konto holen. force: alles laden; replace: Gerätedaten vollständig ersetzen */
 async function syncPull(force,replace){const st=syncSt();if(DEMO||!st.uid)return 0;await fbLoad();syncPulledAt=Date.now();
   const m=await FB.fs.getDoc(metaRef(st.uid));if(!m.exists())return 0;const K=(m.data()||{}).k||{},base=replace?emptyState():S;let n=0;
-  for(const k of Object.keys(K)){const r=K[k];if(!force&&!(r.t>(st.t[k]||0)))continue;
+  for(const k of Object.keys(K)){const r=K[k];if(!force&&r.t===st.t[k])continue;
     const localChanged=!force&&S[k]!==undefined&&st.h[k]&&hashStr(JSON.stringify(S[k]))!==st.h[k];
     if(r.del){if(localChanged)continue;if(!replace)delete base[k];delete st.h[k];st.t[k]=r.t;n++;continue}
     if(!n&&!replace)snapSave('Aus dem Konto übernommen');
     const v=await syncFetchKey(st.uid,k,r);
-    if(localChanged){base[k]=syncMerge(S[k],v);st.t[k]=r.t;n++;continue}/* beide geändert: zusammenführen, Hash bleibt alt → wird danach hochgeladen */
-    base[k]=v;st.h[k]=hashStr(JSON.stringify(v));st.t[k]=r.t;st.n[k]=r.n||1;n++}
+    if(localChanged){base[k]=merge3(await baseGet(k),S[k],v);await baseSet({[k]:JSON.stringify(v)});st.t[k]=r.t;n++;continue}/* beide geändert: zusammenführen, Hash bleibt alt → wird danach hochgeladen */
+    base[k]=v;const vj=JSON.stringify(v);await baseSet({[k]:vj});st.h[k]=hashStr(vj);st.t[k]=r.t;st.n[k]=r.n||1;n++}
   if(replace)S=base;st.last=Date.now();delete st.err;syncSave(st);
   if(n){migrate();syncSkip=true;try{save()}finally{syncSkip=false}syncDirty()}return n}
 async function syncStart(){if(DEMO||!syncSt().uid)return;try{await fbLoad();const u=await fbUser();if(!u){const st=syncSt();st.err='Abgemeldet – bitte neu anmelden';syncSave(st);syncLbl();return}
@@ -1010,12 +1035,15 @@ function syncChooseSheet(){openSheet('Welche Daten?',`<p>In deinem Konto sind sc
   <div class="sf">Zur Sicherheit wird vorher eine Kopie der Gerätedaten gespeichert.</div>`)}
 function syncSheet(msg){const st=syncSt();
   if(DEMO)return openSheet('Konto & Sync','<p>Im Demo-Modus ist das Konto ausgeschaltet, damit keine Beispieldaten online landen.</p>');
-  if(st.uid)return openSheet('Konto & Sync',`<div class="list"><div class="row">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">${esc(st.email||'')}</div><div class="rs" id="sy-stat">${syncLabel(1)}</div></div></div></div></div>
+  if(st.uid){setTimeout(devList,60);return openSheet('Konto & Sync',`<div class="list"><div class="row">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">${esc(st.email||'')}</div><div class="rs" id="sy-stat">${syncLabel(1)}</div></div></div></div></div>
     <div class="list" style="margin-top:10px"><div class="row tap" data-act="bak-list">${sq('cloud','var(--green)')}<div class="rc"><div class="f1"><div class="rt">Online-Sicherungen</div><div class="rs">${syncSt().bakT?'Letzte '+agoTxt(syncSt().bakT):'Automatisch alle paar Stunden'}</div></div>${CHEV}</div></div>
     ${snapAll().length?`<div class="row tap" data-act="snap-list">${sq('undo','var(--orange)')}<div class="rc"><div class="f1"><div class="rt">Früheren Stand auf diesem Gerät</div><div class="rs">Falls nach dem Abgleich etwas fehlt</div></div>${CHEV}</div></div>`:''}</div>
-    <p class="mu sm">Deine Daten werden bei jeder Änderung automatisch online gesichert. Auf einem anderen Gerät mit dem gleichen Konto anmelden – dann sind sie dort auch.</p>
+    <div id="sy-devs"></div>
+    <div class="list" style="margin-top:10px"><div class="row tap" data-act="sync-get">${sq('cloud','var(--blue)')}<div class="rc"><div class="f1"><div class="rt">Alles vom Konto holen</div><div class="rs">Dieses Gerät bekommt genau den Stand im Konto</div></div>${CHEV}</div></div>
+    <div class="row tap" data-act="sync-put">${sq('download','var(--orange)')}<div class="rc"><div class="f1"><div class="rt">Dieses Gerät ist richtig</div><div class="rs">Ersetzt den Stand im Konto mit diesem Gerät</div></div>${CHEV}</div></div></div>
+    <p class="mu sm">Deine Daten werden bei jeder Änderung automatisch abgeglichen – Einträge von allen Geräten werden zusammengeführt. Vor den zwei Knöpfen oben wird immer eine Online-Sicherung gemacht.</p>
     <div class="sh-act"><button class="btn ghost" data-act="sync-out">Abmelden</button><button class="btn primary" data-act="sync-now">Synchronisieren</button></div>
-    <div class="sf">Fotos von Blutbildern bleiben nur auf diesem Gerät.</div>`);
+    <div class="sf">Fotos von Blutbildern bleiben nur auf diesem Gerät.</div>`)}
   openSheet('Konto & Sync',`<p class="mu sm">Mit einem Konto werden deine Daten online gesichert und sind auf allen Geräten gleich.</p>
     <label>E-Mail<input id="sy-em" type="email" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name@mail.ch" value="${esc(st.email||'')}"></label>
     <label>Passwort<input id="sy-pw" type="password" autocomplete="current-password" placeholder="mind. 6 Zeichen"></label>
@@ -1077,6 +1105,8 @@ const IC={
   check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   sync:'<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/>',
+  phone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+  monitor:'<rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/>',
   cloud:'<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.2 4.7 4.7 0 0 0 7 18.5z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   gift:'<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/>',
@@ -3821,6 +3851,12 @@ const A={
   'sync-reset':async()=>{const em=($('#sy-em').value||'').trim();if(!em){syMsg('Bitte zuerst die E-Mail-Adresse eingeben.');return}
     try{await fbLoad();await FB.au.sendPasswordResetEmail(FB.auth,em);syMsg('E-Mail zum Zurücksetzen wurde gesendet (auch im Spam schauen).',true)}catch(e){syMsg(fbErr(e))}},
   'sync-pick':b=>{const u=window.__syncPend;if(!u)return;closeSheet();syncLink(u,b.dataset.v).catch(e=>toast(fbErr(e)))},
+  'sync-get':async()=>{if(!confirm('Alles vom Konto holen?\n\nDieses Gerät bekommt genau den Stand im Konto. Vorher wird dieses Gerät online gesichert (Online-Sicherungen).'))return;
+    toast('Wird geholt …');try{await bakMaybe(true);snapSave('Vor «Alles vom Konto holen»');await syncPull(true,true);closeSheet();render();toast('Stand aus dem Konto geladen')}catch(e){alert(fbErr(e))}},
+  'sync-put':async()=>{if(!confirm('Dieses Gerät ist richtig?\n\nDer Stand im Konto wird durch dieses Gerät ersetzt – auch auf den anderen Geräten. Vorher wird das Konto online gesichert.'))return;
+    toast('Wird hochgeladen …');try{const st=syncSt();await fbLoad();const m=await FB.fs.getDoc(metaRef(st.uid)),K=m.exists()?((m.data()||{}).k||{}):{};
+      await bakRemote();for(const k of Object.keys(K)){st.t[k]=K[k].t;st.h[k]='x'}Object.keys(S).forEach(k=>st.h[k]='x');syncSave(st);await syncPush();
+      const e=syncSt().err;closeSheet();toast(e?e:'Konto hat jetzt den Stand dieses Geräts')}catch(e){alert(fbErr(e))}},
   'sync-now':async()=>{const s=$('#sy-stat');if(s)s.textContent='Synchronisiere …';try{await syncPull();await syncPush()}catch(e){const st=syncSt();st.err=fbErr(e);syncSave(st)}syncLbl()},
   'sync-out':()=>syncOut(),
   review:()=>reviewSheet(lastWs()),
