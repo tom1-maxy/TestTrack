@@ -13,5 +13,6 @@ const last = () => JSON.parse(gh(['api', R + '/runs?per_page=1', '--jq', '.workf
 const before = last().id;
 gh(['api', '-X', 'POST', R + '/dispatches', '-f', 'ref=main', '-f', 'inputs[mode]=' + mode, '-f', 'inputs[payload]=' + payload]);
 let r; for (let i = 0; i < 60; i++) { await new Promise(s => setTimeout(s, 5000)); r = last(); if (r.id !== before && r.status === 'completed') break; }
-const log = gh(['run', 'view', String(r.id), '-R', 'tom1-maxy/TestTrack', '--log']).split('\n').filter(l => /Eingetragen:|Gelöscht:|Zugriff ok|Konten mit Daten|fehlgeschlagen|Secret fehlt/.test(l)).map(l => l.replace(/^.*Z /, ''));
+let log = [];
+for (let i = 0; i < 6 && !log.some(l => /Eingetragen|Gelöscht|Zugriff|fehlgeschlagen|fehlt/.test(l)); i++) { if (i) await new Promise(s => setTimeout(s, 5000)); try { log = gh(['run', 'view', String(r.id), '-R', 'tom1-maxy/TestTrack', '--log']).split('\n').filter(l => /Eingetragen:|Gelöscht:|Zugriff ok|Konten mit Daten|fehlgeschlagen|Secret fehlt/.test(l)).map(l => l.replace(/^.*Z /, '')); } catch (e) {} }
 console.log(r.conclusion, log.join(' | '));
