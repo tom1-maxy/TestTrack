@@ -1,0 +1,31 @@
+name: Claude-Eintrag
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'key | check | add | del'
+        default: check
+      payload:
+        description: 'verschlüsselt (base64)'
+        default: ''
+concurrency:
+  group: claude
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/push
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: cd tools/push && npm install --no-audit --no-fund --loglevel=error
+      - name: Ausführen
+        run: node tools/push/claude.mjs
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          MODE: ${{ inputs.mode }}
+          PAYLOAD: ${{ inputs.payload }}
