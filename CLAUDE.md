@@ -13,6 +13,7 @@
 - Nach jedem Release sagen: «App ganz schliessen und neu öffnen (wenn nötig zweimal).»
 - Bei reinen Fragen («nur eine Frage, nichts ändern») nur antworten, nichts bauen.
 - Ehrlich sagen, was nur simuliert getestet wurde (z.B. KI-Antworten, iPhone-Eigenheiten).
+- **Neuer Chat, wenn dieser zu voll wird** (Julian, 09.12.2026, ausdrücklich gewünscht): Sobald der Chat lang wird (viele Runden, grosse Dateien/Logs gelesen, Zusammenfassung des Verlaufs), legt Claude **von sich aus, ohne zu fragen** einen neuen Chat an: `create_trigger` mit `run_once_at` = in ca. 2 Min., Name **«TestTrack TT.MM.JJ»** (z.B. «TestTrack 9.12.26»; gibt es den Namen heute schon: «TestTrack 9.12.26 (2)»). Prompt = Übergabe wie beim letzten Mal: Repo klonen/auf `main` aktualisieren, CLAUDE.md lesen, Stand des Tages (heutige Essens-Einträge mit ids, offene Aufgaben), dann nur kurze Begrüssung per SendUserMessage und warten. Danach im alten Chat kurz sagen: «Neuer Chat ‹TestTrack …› ist bereit, bitte dort weitermachen.» Vorher Wichtiges (Regeln, Stand) in CLAUDE.md festhalten und pushen.
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
