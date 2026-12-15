@@ -21,6 +21,20 @@ if (!metas.length) process.exit(1);
 const uid = metas[0].uid, base = `users/${uid}/tt`;
 const readKey = async (tx, meta, k) => { const r = (meta.k || {})[k]; if (!r || r.del) return null; const parts = await Promise.all(Array.from({ length: r.n || 1 }, (_, i) => tx.get(db.doc(`${base}/k_${k}_${i}`)))); return JSON.parse(parts.map(p => p.exists ? p.data().d : '').join('') || 'null'); };
 if (mode === 'check') { const m = (await db.doc(`${base}/meta`).get()).data() || {}; console.log('Zugriff ok. Schlüssel im Konto:', Object.keys(m.k || {}).length); process.exit(0); }
+// list: Übersicht verschlüsselt mit einem Einweg-Schlüssel aus der Nutzlast zurückgeben (Log nur Geheimtext)
+const decP = () => { const x = JSON.parse(Buffer.from(process.env.PAYLOAD || '', 'base64').toString());
+  const key = crypto.privateDecrypt({ key: K.priv, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, Buffer.from(x.k, 'base64'));
+  const dc = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(x.iv, 'base64')); dc.setAuthTag(Buffer.from(x.tag, 'base64'));
+  return JSON.parse(Buffer.concat([dc.update(Buffer.from(x.d, 'base64')), dc.final()]).toString()); };
+if (mode === 'list') { let Q; try { Q = decP(); } catch (e) { console.log('Entschlüsseln fehlgeschlagen'); process.exit(1); }
+  const meta = (await db.doc(`${base}/meta`).get()).data() || {}, out = {};
+  for (const k of Q.keys || ['eat']) out[k] = await db.runTransaction(tx => readKey(tx, meta, k));
+  const key = crypto.randomBytes(32), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const d = Buffer.concat([c.update(JSON.stringify(out)), c.final()]);
+  const ek = crypto.publicEncrypt({ key: Q.pub, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, key);
+  const blob = Buffer.from(JSON.stringify({ k: ek.toString('base64'), iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), d: d.toString('base64') })).toString('base64');
+  for (let i = 0; i < blob.length; i += 3000) console.log('LIST' + String(i / 3000).padStart(4, '0') + ' ' + blob.slice(i, i + 3000));
+  console.log('Liste ok'); process.exit(0); }
 // Nutzlast entschlüsseln
 let P;
 try { const x = JSON.parse(Buffer.from(process.env.PAYLOAD || '', 'base64').toString());

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'key | check | add | del'
+        description: 'key | check | add | del | list'
         default: check
       payload:
         description: 'verschlüsselt (base64)'
