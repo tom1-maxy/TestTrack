@@ -16,6 +16,8 @@ export function applyEntries(eat, meals, entries) {
   for (const e of entries) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.ds || '') || !e.name || !(+e.kcal >= 0)) continue;
     const d = { id: e.id || 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), mealId: findMeal(meals, e.meal, e.ds), name: String(e.name).slice(0, 120), amt: +e.amt || 1, unit: e.unit || 'Portion', src: 'claude' };
+    if (e.kind === 'shake') { d.kind = 'shake'; d.mealId = null; d.shakeId = null; d.planId = null; d.items = Array.isArray(e.items) ? e.items.slice(0, 30) : [];
+      if (!d.items.length) { const per = {}; for (const k of FKEYS) per[k] = e[k] === undefined || e[k] === '' ? '' : +e[k] / ((+e.amt || 1)); d.items = [{ name: String(e.name).slice(0, 120), unit: 'Portion', per, por: [{ l: 'Portion', g: 100 }], amt: +e.amt || 1, pu: 'Portion' }]; } }
     for (const k of FKEYS) d[k] = e[k] === undefined || e[k] === '' || e[k] === null ? '' : Math.round(+e[k] * (k === 'kcal' ? 1 : 10)) / (k === 'kcal' ? 1 : 10);
     (eat[e.ds] = eat[e.ds] || []);
     if (eat[e.ds].some(x => x.id === d.id)) continue;
