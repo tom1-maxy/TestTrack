@@ -941,7 +941,7 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   return a}
 /* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
    Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
-const APPV=101,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+const APPV=102,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
 function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
 async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
 async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
@@ -3323,8 +3323,8 @@ function syncRep(){const v=$('#rep').dataset.v;
   $('#start-l').textContent=v==='once'?'Datum':'Start';
   if(v!=='once')$('#end-wrap').style.display=$('#f-endmode').value==='date'?'':'none'}
 const macroFields=m=>`<div class="g2"><label>Kalorien (kcal)<input id="f-kcal" inputmode="decimal" value="${esc(m.kcal)}"></label><label>Protein (g)<input id="f-prot" inputmode="decimal" value="${esc(m.protein)}"></label>
-  <label>Fett (g)<input id="f-fat" inputmode="decimal" value="${esc(m.fat)}"></label><label>Kohlenhydrate (g)<input id="f-carb" inputmode="decimal" value="${esc(m.carbs)}"></label><label>Ballaststoffe (g)<input id="f-fib" inputmode="decimal" value="${esc(m.fiber??'')}"></label></div>`;
-const readMacros=()=>{const r=id=>{const v=$(id).value.trim();return v?Math.round(num(v)):''};return{kcal:r('#f-kcal'),protein:r('#f-prot'),fat:r('#f-fat'),carbs:r('#f-carb'),fiber:r('#f-fib')}};
+  <label>Fett (g)<input id="f-fat" inputmode="decimal" value="${esc(m.fat)}"></label><label>davon gesättigt (g)<input id="f-satfat" inputmode="decimal" value="${esc(m.satfat??'')}"></label><label>Kohlenhydrate (g)<input id="f-carb" inputmode="decimal" value="${esc(m.carbs)}"></label><label>davon Zucker (g)<input id="f-sugar" inputmode="decimal" value="${esc(m.sugar??'')}"></label><label>Ballaststoffe (g)<input id="f-fib" inputmode="decimal" value="${esc(m.fiber??'')}"></label></div>`;
+const readMacros=()=>{const r=(id,d)=>{const el=$(id),v=el?el.value.trim():'';return v?(d?Math.round(num(v)*10)/10:Math.round(num(v))):''};return{kcal:r('#f-kcal'),protein:r('#f-prot',1),fat:r('#f-fat',1),satfat:r('#f-satfat',1),carbs:r('#f-carb',1),sugar:r('#f-sugar',1),fiber:r('#f-fib',1)}};
 const imgPrev=(src,name)=>thumb({img:src,name:name||'?',kind:($('#f-kind')||{}).value,form:'caps'},64);
 function readImg(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const mx=320,sc=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
 /* iOS-Fehler: Nach dem Tippen (Tastatur) bleibt der Bildschirm in Home-Bildschirm-Apps manchmal zu klein -> Leiste rutscht hoch. Hier wird neu gemessen. */
@@ -3400,11 +3400,11 @@ const A={
   'food-new-go':()=>{const name=$('#fn-n').value.trim();if(!name){alert('Bitte einen Namen eingeben.');return}const b=$('#fn-b').value,per={};
     FKEYS.forEach(k=>{const el=$('#fn-'+k),v=el?el.value.trim():'';per[k]=v===''?null:num(v)});if(!hasV(per.kcal)&&!hasV(per.protein)){alert('Bitte mindestens Kalorien oder Protein eingeben.');return}
     let f={name,brand:'',base:b,unit:b==='100ml'?'ml':b==='100g'?'g':'Portion',serving:0,per};if($('#fn-save').checked){f=upsertFood(f);save()}else f.id='tmp';openFood(f)},
-  'eat-edit':b=>{const ts=iso(new Date()),e=eatList(ts).find(x=>x.id===b.dataset.id);if(!e)return;if(e.kind==='shake'){shakeBuilder({mode:'entry',entryId:e.id,name:e.name,shakeId:e.shakeId,planId:e.planId,items:cloneItems(e.items||[])});return}const f=e.foodId&&(S.foods||[]).find(x=>x.id===e.foodId);
+  'eat-edit':b=>{const ts=TD(),e=eatList(ts).find(x=>x.id===b.dataset.id);if(!e)return;if(e.kind==='shake'){shakeBuilder({mode:'entry',entryId:e.id,name:e.name,shakeId:e.shakeId,planId:e.planId,items:cloneItems(e.items||[])});return}const f=e.foodId&&(S.foods||[]).find(x=>x.id===e.foodId);
     if(f){openFood(f,e);return}
     openSheet('Eintrag bearbeiten',`<label>Was?<input id="f-ename" value="${esc(e.name||'')}"></label>${macroFields(e)}<label>Mahlzeit<select id="p-meal">${mealOpts(e.mealId||'')}</select></label>
       <div class="sheet-actions"><button class="btn danger" data-act="eat-del" data-id="${e.id}">Entfernen</button><button class="btn primary" data-act="eat-upd" data-id="${e.id}">Sichern</button></div>`)},
-  'eat-upd':b=>{const ts=iso(new Date()),e=eatList(ts).find(x=>x.id===b.dataset.id);Object.assign(e,readMacros(),{name:$('#f-ename').value.trim(),mealId:$('#p-meal').value||null});closeSheet();save()},
+  'eat-upd':b=>{const ts=TD(),e=eatList(ts).find(x=>x.id===b.dataset.id);Object.assign(e,readMacros(),{name:$('#f-ename').value.trim(),mealId:$('#p-meal').value||null});closeSheet();save()},
   'stock-use':()=>{const L=stockUsable().slice().sort((a,b)=>(['g','ml'].includes(b.contentUnit)?1:0)-(['g','ml'].includes(a.contentUnit)?1:0));
     openSheet('Aus dem Lager',`<p class="mu sm">Was hast du genommen? Die Menge wird vom Lager abgezogen.</p><div class="list">${L.map(it=>`<div class="row tap" data-act="stock-use2" data-id="${it.id}">${thumb(it,34)}<div class="rc"><div class="f1"><div class="rt">${esc(it.name)}</div><div class="rs">Noch ${fmt(r2(pcsOf(it)))} ${uLabel(it.contentUnit,2)}</div></div>${CHEV}</div></div>`).join('')}</div>
     <div class="sh-act"><button class="btn ghost" data-act="stock-back">Zurück</button></div>`)},
