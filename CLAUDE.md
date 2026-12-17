@@ -162,7 +162,7 @@
 - **Einträge lesen:** `claude.mjs` Modus `list`: Nutzlast `{pub,keys:['eat','goals',…]}` mit Einweg-RSA-Schlüssel, Antwort verschlüsselt als Hex in `LIST0000…`-Zeilen im Log (hex, weil GitHub Base64 von Secrets maskiert). Aufruf: `node tools/push/claude_list.mjs eat goals training` (im Scratch-Ordner ausführen, schreibt `data.json` – nie ins Repo!).
 - **Als Shake eintragen:** `"kind":"shake"` im Eintrag → erscheint unter «Shakes» (eine Zutat mit den Gesamtwerten, in der App bearbeitbar).
 - Mahlzeitennamen: Zmorge/Zmittag/Znacht werden erkannt. Datum = Schweizer Zeit beachten.
-- **Geplante Aufgabe «Mittagsmenü eintragen»** (Mo–Fr 11:10, `trig_01HW8jRq1uZE1GUCAZAU33yH`): holt das Menü aus dem PDF auf https://www.betriebsrestaurants-migros.ch/landingpages/abb/info-menuplan (Restaurant Torondo), fragt Julian, welches er gegessen hat, und trägt es ein. **Julian nimmt immer eine extra grosse Portion** (Hauptbestandteile ca. 1.5×) – nur wenn er nichts anderes sagt. «2 Teller» = 2 normale Teller.
+- **Geplante Aufgabe «Mittagsmenü eintragen»** (Mo–Fr 11:10, `trig_01HW8jRq1uZE1GUCAZAU33yH`): holt das Menü aus dem PDF auf https://www.betriebsrestaurants-migros.ch/landingpages/abb/info-menuplan (Restaurant Torondo), fragt Julian, welches er gegessen hat, und trägt es ein. **Julian nimmt immer eine extra grosse Portion** (Hauptbestandteile ca. 1.5×) – nur wenn er nichts anderes sagt. «Extremst/extrem gross» = 2×. **Dessert (auch Tagesdessert zum Menü) nie eintragen**, ausser er sagt es ausdrücklich (17.12.2026). «2 Teller» = 2 normale Teller.
 
 ## Testen (in der Cloud-Sandbox)
 - Server starten: `cd <repo> && python3 -m http.server 8771`. App öffnen mit `http://localhost:8771/index.html?demo` (lädt Demo-Daten).
