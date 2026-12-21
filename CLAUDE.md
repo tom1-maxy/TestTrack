@@ -17,7 +17,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v102**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v103**.
    **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v15**) – nur hochzählen, wenn `finanz/` geändert wurde.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
@@ -82,6 +82,7 @@
   - Mehrere Pläne, ein aktiver Plan.
   - «Training abschliessen» öffnet `trainLogSheet(ds)`: Titel, Chips und Notizen. Gespeichert in `S.trainLog[ds]={t,note,extra?}`.
   - Statistik Woche (Kalenderwoche Mo–So) / Monat / Jahr, plus PDF.
+  - **Trainiert = Trainingstag** (v103): `dayType(ds)` gibt 'train' zurück, wenn `S.trainLog[ds]` existiert (auch an einem Restday) → Ernährungsziele, Mahlzeiten-Plan und Shakes für Trainingstage gelten dann. Ein geplanter Trainingstag ohne Training bleibt Trainingstag.
 - **Ernährung:**
   - Frühstück, Mittagessen, Abendessen und eingefügte Mahlzeiten (`S.meals`: on all/train/rest/once, date/from/to). Ziele für Trainingstag und Restday.
   - Mit ✓ «wie geplant gegessen» abhaken.
@@ -158,7 +159,7 @@
 - Julian nennt im Chat, was er gegessen hat (am besten mit Gramm). Claude schätzt die Nährwerte und trägt sie **direkt in sein Konto** ein.
 - Ablauf: JSON-Datei schreiben `{"e":[{"ds":"YYYY-MM-DD","meal":"Frühstück|Mittagessen|Abendessen|<Name einer eigenen Mahlzeit>|Snack","name":"Pasta Bolognese (250 g)","amt":1,"unit":"Portion","kcal":..,"protein":..,"fat":..,"satfat":..,"carbs":..,"sugar":..,"fiber":..,"salt":..}]}` (Werte für die ganze Portion), dann `node tools/push/claude_send.mjs add datei.json` → Ausgabe z.B. `success … Eingetragen: 2`. Löschen: `{"del":["<id>"]}` + `claude_send.mjs del` (ids selbst vergeben mit `"id":"c…"`, dann kann man sie später löschen). Prüfen: `claude_send.mjs check`.
 - Technik: `.github/workflows/claude.yml` (workflow_dispatch) → `tools/push/claude.mjs` mit Secret `FIREBASE_SA`. Nutzlast verschlüsselt (RSA-OAEP + AES-GCM, öffentlicher Schlüssel `tools/push/claude_pub.pem`, privater in Firestore `server/claude`), Logs ohne Inhalte. Ziel = zuletzt benutztes Konto mit TestTrack-Daten (`meta.u`). Schreibt `k_eat_*` in einer Transaktion, setzt `meta.k.eat.t` neu → Geräte holen es beim Öffnen/Zurückkehren (3-Wege-Merge). Einträge mit `src:'claude'`; Mahlzeit per Name/Alias (`claude_logic.mjs`, Test `node tools/push/test_claude.mjs`).
-- **Ausgleich (Julian, 15.12.2026, wichtig):** Sagt Julian «Rest ausgleichen / aufs Ziel auffüllen», nur die **Differenz** bis zum Tagesziel eintragen (Ziel Trainingstag/Restday aus `goals`, Tagesart aus `training[wd]`, Mo=0) – **nie einen ganzen Tag** zusätzlich. Liegt der Tag schon über dem Ziel: nichts eintragen. Name «Ausgleich bis Tagesziel (nicht einzeln erfasst)», Mahlzeit «Snack». Tage ganz ohne Einträge bleiben leer (zählen in der Statistik nicht). Am 15.12. korrigiert: 04.12. «Ganz tag» gelöscht, 05.12. → `c20261205aus` (492), 06.12. → `c20261206aus` (2751).
+- **Ausgleich (Julian, 15.12.2026, wichtig):** Sagt Julian «Rest ausgleichen / aufs Ziel auffüllen», nur die **Differenz** bis zum Tagesziel eintragen (Ziel Trainingstag/Restday aus `goals`, Tagesart: Training eingetragen in `trainLog[ds]` = Trainingstag, sonst aus `training[wd]`, Mo=0 – seit v103) – **nie einen ganzen Tag** zusätzlich. Liegt der Tag schon über dem Ziel: nichts eintragen. Name «Ausgleich bis Tagesziel (nicht einzeln erfasst)», Mahlzeit «Snack». Tage ganz ohne Einträge bleiben leer (zählen in der Statistik nicht). Am 15.12. korrigiert: 04.12. «Ganz tag» gelöscht, 05.12. → `c20261205aus` (492), 06.12. → `c20261206aus` (2751).
 - **Einträge lesen:** `claude.mjs` Modus `list`: Nutzlast `{pub,keys:['eat','goals',…]}` mit Einweg-RSA-Schlüssel, Antwort verschlüsselt als Hex in `LIST0000…`-Zeilen im Log (hex, weil GitHub Base64 von Secrets maskiert). Aufruf: `node tools/push/claude_list.mjs eat goals training` (im Scratch-Ordner ausführen, schreibt `data.json` – nie ins Repo!).
 - **Als Shake eintragen:** `"kind":"shake"` im Eintrag → erscheint unter «Shakes» (eine Zutat mit den Gesamtwerten, in der App bearbeitbar).
 - Mahlzeitennamen: Zmorge/Zmittag/Znacht werden erkannt. Datum = Schweizer Zeit beachten.

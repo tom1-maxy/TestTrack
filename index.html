@@ -783,7 +783,8 @@ const MCOL={kcal:'var(--c-k)',protein:'var(--c-p)',fat:'var(--c-f)',carbs:'var(-
 const chipsOf=m=>{const c=[['kcal','',' kcal'],['protein','P ',' g'],['fat','F ',' g'],['carbs','KH ',' g'],['fiber','BS ',' g']].filter(([k])=>m[k]).map(([k,a,b])=>`<span class="chip"><i style="background:${MCOL[k]}"></i>${a}${m[k]}${b}</span>`).join('');return c?`<div class="chips">${c}</div>`:''};
 const macroTxt=o=>[o.kcal?o.kcal+' kcal':'',o.protein?'P '+o.protein+' g':'',o.fat?'F '+o.fat+' g':'',o.carbs?'KH '+o.carbs+' g':'',o.fiber?'BS '+o.fiber+' g':''].filter(Boolean).join(' · ');
 /* Trainingstag oder Restday – kommt aus dem Trainingsplan */
-const dayType=(d=new Date())=>S.training[wd(typeof d==='string'?parse(d):d)].rest?'rest':'train';
+/* trainiert (Training eingetragen) = Trainingstag, auch an einem Restday → Ernährungsziele passen sich an */
+const dayType=(d=new Date())=>{const x=typeof d==='string'?parse(d):d;return (S.trainLog&&S.trainLog[iso(x)])||!S.training[wd(x)].rest?'train':'rest'};
 const DT={train:'Trainingstag',rest:'Restday'};
 /* einmalige Mahlzeiten (on:'once') gelten nur an ihrem Datum */
 const mealsFor=(t=dayType(),ds=iso(new Date()))=>S.meals.filter(m=>m.on==='once'?m.date===ds:((!m.on||m.on==='all'||m.on===t)&&!(ds&&m.from&&ds<m.from)&&!(ds&&m.to&&ds>m.to))).sort((a,b)=>a.time.localeCompare(b.time));
@@ -941,7 +942,7 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   return a}
 /* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
    Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
-const APPV=102,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+const APPV=103,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
 function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
 async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
 async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
