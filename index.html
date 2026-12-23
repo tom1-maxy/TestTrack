@@ -512,7 +512,7 @@ body.onb-open .sheet-bg{z-index:96}body.onb-open .sheet{z-index:97}
 #mc{position:fixed;inset:0;z-index:95;background:radial-gradient(120% 60% at 50% 0%,#2a2214 0%,#000 55%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px);animation:mcIn .45s cubic-bezier(.2,.8,.2,1) both}
 #mc.out{animation:mcOut .35s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes mcIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}@keyframes mcOut{to{opacity:0;transform:translateY(24px)}}
-body.mc-open{overflow:hidden}
+body.mc-open{overflow:hidden} #mc.ac{background:radial-gradient(120% 60% at 50% 0%,#2a1416 0%,#000 55%)} #mc.ac .mck-hd svg{stroke:#ff6961} .ac-ends{display:flex;justify-content:space-between;color:var(--l3);font-size:12px;margin:8px 4px 0}
 .mck-x{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:34px;height:34px;border-radius:17px;border:0;background:rgba(120,120,128,.28);color:var(--l1);display:grid;place-items:center;padding:0;z-index:2;cursor:pointer}
 .mck-x svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.4;fill:none}
 .mck-in{max-width:560px;margin:0 auto}
@@ -942,7 +942,7 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   return a}
 /* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
    Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
-const APPV=103,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+const APPV=104,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
 function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
 async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
 async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
@@ -1570,6 +1570,9 @@ const MET={
   digestion:{name:'Verdauung',icon:'leaf',col:'#30d158',agg:'avg',main:'feel',unit:'/5',
     fields:[{k:'type',l:'Stuhltyp (Bristol)',t:'select',opts:BRISTOL},{k:'feel',l:'Bauchgefühl',t:'scale',max:5},{k:'sym',l:'Beschwerden',t:'chips',opts:['Blähungen','Krämpfe','Völlegefühl','Sodbrennen','Übelkeit']}],
     txt:e=>[e.type?'Typ '+e.type:'',e.feel?'Gefühl '+e.feel+'/5':'',(e.sym||[]).join(', ')].filter(Boolean).join(' · ')||'Eintrag',note:'Bristol-Skala: Typ 3–4 gilt als ideal.'},
+  irrit:{name:'Gereiztheit',icon:'flame',col:'#ff453a',date:true,agg:'avg',main:'lvl',unit:'/10',
+    fields:[{k:'lvl',l:'Wie gereizt? (1 = ganz ruhig, 10 = sehr gereizt)',t:'scale',max:10},{k:'note',l:'Notiz',t:'text',ph:'optional, z.B. warum'}],
+    txt:e=>`${e.lvl??'–'}/10`,note:'1 = ganz ruhig, 10 = sehr gereizt. Die Frage kommt jeden Tag ab 15 Uhr in der App.'},
   soreness:{name:'Muskelkater',icon:'dumbbell',col:'#ff6482',agg:'max',main:'lvl',unit:'/10',
     fields:[{k:'mus',l:'Welche Muskeln?',t:'chips',opts:MUSCLES},{k:'lvl',l:'Stärke',t:'scale',max:10}],
     txt:e=>`${e.lvl??'–'}/10${(e.mus||[]).length?' · '+e.mus.join(', '):''}`}
@@ -1675,6 +1678,23 @@ function mcShow(){const ds=iso(new Date()),n=new Date(),sl=HL('sleep').find(x=>x
       <div class="fgroup"><label>Heute<input id="mc-kg" inputmode="decimal" value="${wt?fmt(wt.kg):''}" placeholder="${lw?fmt(lw.kg)+' kg (zuletzt)':'kg'}"></label></div></div>
     <button class="btn primary full mck-go" data-act="mc-save">${ico('check')}Fertig</button>
     <p class="mck-f">Ausschalten: Einstellungen → Morgen-Check</p></div>`;
+  document.body.appendChild(o);document.body.classList.add('mc-open')}
+/* ---------- Nachmittags-Frage ab 15:00: Gereiztheit (S.acheck, S.acDay, S.acSkip) ---------- */
+const acToday=()=>{const n=new Date();return n.getHours()>=15?iso(n):null};
+const acDone=ds=>HL('irrit').some(x=>x.ts.slice(0,10)===ds);
+const acOpen=()=>{const d=acToday();return !!d&&S.acheck!==false&&S.acDay!==d&&!acDone(d)&&S.acSkip===d};
+function acMaybe(){const d=acToday();if(!d||S.acheck===false||!(S.profile&&S.profile.onboarded))return;if(S.acDay===d||S.acSkip===d||acDone(d))return;
+  if(document.body.classList.contains('open')||$('#onb')||$('#mc')||$('#intro'))return;acShow()}
+function acShow(){const n=new Date(),ds=iso(n),e=HL('irrit').find(x=>x.ts.slice(0,10)===ds)||{};
+  const o=document.createElement('div');o.id='mc';o.className='ac';
+  o.innerHTML=`<button class="mck-x" data-act="ac-later" aria-label="Später">${ico('x')}</button>
+  <div class="mck-in"><div class="mck-hd">${ico('flame')}<div><h1>Kurz nachgefragt</h1><span>${DAYS[wd(n)]}, ${n.getDate()}. ${MONTHS[n.getMonth()]}</span></div></div>
+    <div class="mck-c"><div class="mck-t" style="color:#ff6961">${ico('flame')}Wie gereizt bist du heute?</div>
+      <div class="scale" id="ac-lvl" data-v="${e.lvl??''}">${Array.from({length:10},(_,i)=>`<button type="button" class="${+e.lvl===i+1?'on':''}" data-act="h-scale" data-v="${i+1}">${i+1}</button>`).join('')}</div>
+      <div class="ac-ends"><span>ganz ruhig</span><span>sehr gereizt</span></div>
+      <div class="fgroup" style="margin-top:14px"><label>Notiz<input id="ac-note" value="${esc(e.note||'')}" placeholder="optional"></label></div></div>
+    <button class="btn primary full mck-go" data-act="ac-save">${ico('check')}Fertig</button>
+    <p class="mck-f">Ausschalten: Einstellungen → Gereiztheit-Frage</p></div>`;
   document.body.appendChild(o);document.body.classList.add('mc-open')}
 function mcClose(){const o=$('#mc');document.body.classList.remove('mc-open');if(o){o.classList.add('out');setTimeout(()=>o.remove(),380)}}
 /* ---------- Gewohnheiten / Sucht-Zähler ---------- */
@@ -2128,7 +2148,7 @@ function renderHealth(){const ts=iso(new Date()),w=dayAgg('water',ts)||0,c=dayAg
   </div>
   <div class="sh"><span>Täglich</span></div>
   <div class="list">${hRow('sleep','moon','#a59dff','Schlaf',metricSummary('sleep'))}${hRow('water','drop','#64d2ff','Wasser',metricSummary('water'))}${hRow('caffeine','cup','#c08552','Koffein',metricSummary('caffeine'))}
-    ${hRow('mood','bolt','#e6b800','Stress & Energie',metricSummary('mood'))}${hRow('digestion','leaf','#30d158','Verdauung',metricSummary('digestion'))}${hRow('soreness','dumbbell','#ff6482','Muskelkater',metricSummary('soreness'))}</div>
+    ${hRow('mood','bolt','#e6b800','Stress & Energie',metricSummary('mood'))}${hRow('irrit','flame','#ff453a','Gereiztheit',metricSummary('irrit'))}${hRow('digestion','leaf','#30d158','Verdauung',metricSummary('digestion'))}${hRow('soreness','dumbbell','#ff6482','Muskelkater',metricSummary('soreness'))}</div>
   <div class="sh"><span>Messwerte</span></div>
   <div class="list">${hRow('weight','scale','#a59dff','Gewicht',lw?kg(lw.kg)+' kg · '+short(lw.date):'Noch kein Eintrag')}${hRow('bp','heart','var(--red)','Blutdruck',lb?lb.sys+'/'+lb.dia+' mmHg · '+dtLabel(lb.ts).split(' · ')[0]:'Noch keine Messung')}
     ${hRow('glucose','dropf','#ff9f0a','Nüchternblutzucker',metricSummary('glucose'))}${hRow('blood','dropf','#ff375f','Blutwerte',S.health.blood.length?S.health.blood.length+' Laborberichte · zuletzt '+dmy([...S.health.blood].sort((a,b)=>b.date.localeCompare(a.date))[0].date):'Labor-Ergebnisse erfassen')}</div>
@@ -2154,7 +2174,7 @@ function weekFacts(ws){const ts=iso(new Date()),days=[];for(let i=0;i<7;i++){con
     ws2=[...S.weights].filter(w=>w.date>=addDays(ws,-3)&&w.date<=addDays(ws,6)).sort((a,b)=>a.date.localeCompare(b.date));
   const ex=[];days.forEach(ds=>{const v=tlObj(ds);(v&&v.ex||[]).forEach(e=>{if(+e.kg>0){const l=lastEx(e.n,ds);if(l&&+e.kg>+l.kg)ex.push(e.n+' '+fmt(l.kg)+'→'+fmt(e.kg)+' kg')}})});
   return{ws,we:addDays(ws,6),n:days.length,train:{done:tD,planned:tP},supp:{taken:sT,planned:sP,pct:sP?Math.round(sT/sP*100):null,missed:Object.entries(miss).sort((a,b)=>b[1]-a[1]).slice(0,3)},
-    sleep:avgOf(days.map(ds=>dayAgg('sleep',ds))),sleepQ:avgOf(days.map(ds=>dayAgg('sleep',ds,'q'))),energy:avgOf(days.map(ds=>dayAgg('mood',ds,'energy'))),stress:avgOf(days.map(ds=>dayAgg('mood',ds,'stress'))),
+    sleep:avgOf(days.map(ds=>dayAgg('sleep',ds))),sleepQ:avgOf(days.map(ds=>dayAgg('sleep',ds,'q'))),energy:avgOf(days.map(ds=>dayAgg('mood',ds,'energy'))),irrit:avgOf(days.map(ds=>dayAgg('irrit',ds))),irritMax:(v=>v.length?Math.max(...v):null)(days.map(ds=>dayAgg('irrit',ds)).filter(x=>x!==null)),stress:avgOf(days.map(ds=>dayAgg('mood',ds,'stress'))),
     water:avgOf(days.map(ds=>dayAgg('water',ds))),waterGoal:S.health.waterGoal||0,caffeine:avgOf(days.map(ds=>dayAgg('caffeine',ds))),
     kcal:kc,kcalGoal:kg,protein:pr,proteinGoal:pg,eatDays:eatD.length,weight:ws2.length>1?[ws2[0].kg,ws2.at(-1).kg]:ws2.length?[ws2[0].kg,ws2[0].kg]:null,prs:ex.slice(0,4)}}
 function localReview(f,p){const pts=[],r1=v=>v===null?null:Math.round(v*10)/10;
@@ -2162,6 +2182,7 @@ function localReview(f,p){const pts=[],r1=v=>v===null?null:Math.round(v*10)/10;
   if(f.prs.length)pts.push(`Stärker geworden: ${f.prs.slice(0,2).join(', ')}.`);
   if(f.supp.pct!==null)pts.push(`Supplements: ${f.supp.pct} % eingenommen${f.supp.missed.length?` – am meisten vergessen: ${f.supp.missed[0][0]}`:''}.`);
   if(f.sleep!==null)pts.push(`Schlaf: Ø ${fr(f.sleep,1)} h${p&&p.sleep!==null?` (${f.sleep-p.sleep>=0?'+':''}${fr(f.sleep-p.sleep,1)} h zur Vorwoche)`:''}${f.energy!==null?`, Energie Ø ${fr(f.energy,1)}/10`:''}.`);
+  if(f.irrit!==null)pts.push(`Gereiztheit: Ø ${fr(f.irrit,1)}/10${f.irritMax!==null?`, höchster Wert ${f.irritMax}/10`:''}${p&&p.irrit!==null&&p.irrit!==undefined?` (${f.irrit-p.irrit>=0?'+':''}${fr(f.irrit-p.irrit,1)} zur Vorwoche)`:''}.`);
   if(f.kcal!==null&&f.kcalGoal)pts.push(`Ernährung: Ø ${Math.round(f.kcal)} von ${Math.round(f.kcalGoal)} kcal${f.protein!==null&&f.proteinGoal?`, Protein ${Math.round(f.protein)}/${Math.round(f.proteinGoal)} g`:''}.`);
   if(f.weight&&f.weight[0]!==f.weight[1])pts.push(`Gewicht: ${fr(f.weight[0],1)} → ${fr(f.weight[1],1)} kg.`);
   let tip='Weiter so – halte den Rhythmus auch nächste Woche.';
@@ -2170,7 +2191,7 @@ function localReview(f,p){const pts=[],r1=v=>v===null?null:Math.round(v*10)/10;
   else if(f.train.planned>f.train.done)tip='Hol verpasste Trainings am nächsten Restday nach.';
   else if(f.water!==null&&f.waterGoal&&f.water<f.waterGoal*.85)tip='Stell dir eine volle Flasche Wasser hin – du lagst unter deinem Wasserziel.';
   else if(f.protein!==null&&f.proteinGoal&&f.protein<f.proteinGoal*.9)tip='Plane bei jeder Mahlzeit eine Proteinquelle ein.';
-  return{title:f.train.done>=f.train.planned&&(f.supp.pct??100)>=90?'Starke Woche!':'Deine Woche im Überblick',points:pts.slice(0,5),tip}}
+  return{title:f.train.done>=f.train.planned&&(f.supp.pct??100)>=90?'Starke Woche!':'Deine Woche im Überblick',points:pts.slice(0,6),tip}}
 const MEAL_PROMPT=`Auf dem Foto ist eine Mahlzeit, ein Snack oder ein Getränk. Schätze die Nährwerte für die GANZE sichtbare Portion. Antworte NUR mit JSON:
 {"food":boolean,"name":string,"items":[{"name":string,"g":number}],"kcal":number,"protein":number,"fat":number,"satfat":number,"carbs":number,"sugar":number,"fiber":number,"confidence":"hoch"|"mittel"|"tief"}
 Regeln: name kurz auf Deutsch (Schweizer Schreibweise, «ss» statt «ß»), z.B. «Poulet mit Reis und Gemüse». items: die erkennbaren Bestandteile mit geschätzter Menge in Gramm. Werte als Zahlen ohne Einheit, Gramm auf 1 Dezimale. Ist kein Essen zu sehen: {"food":false}.`;
@@ -2213,6 +2234,7 @@ Antworte NUR mit JSON: {"title":string,"points":[string],"tip":string}
 - title: max. 5 Wörter.
 - points: 3 bis 5 Punkte, je max. 18 Wörter, mit konkreten Zahlen. Erwähne Auffälligkeiten und Zusammenhänge (z.B. Schlaf und Energie, Fortschritte bei Gewichten, vergessene Supplements).
 - tip: ein konkreter, umsetzbarer Tipp für die nächste Woche, max. 20 Wörter.
+- irrit = Gereiztheit (1 = ganz ruhig, 10 = sehr gereizt), irritMax = höchster Tageswert. Wenn vorhanden, IMMER einen Punkt dazu (Durchschnitt, Vergleich zur Vorwoche, evtl. Zusammenhang mit Schlaf/Stress).
 - Keine medizinischen Diagnosen oder Dosierungsempfehlungen. Felder ohne Daten (null) weglassen.`;
 let rvWs=null;
 const lastWs=()=>addDays(iso(monOf(new Date())),-7);
@@ -2382,7 +2404,7 @@ function renderHome(){
     <div class="lt-r"><button class="konto-btn" data-act="konto" aria-label="Konto">${ico('wallet')}<span><small>Konto</small>CHF ${spentAll().toFixed(0)}</span></button><button class="gear" data-act="go" data-s="settings" aria-label="Einstellungen">${ico('gear')}</button></div></div>
   ${S.created&&S.created<lastWs()&&S.reviewSeen!==lastWs()?`<button class="due-card rv-due" style="margin-bottom:10px" data-act="review">${ico('spark')}<div class="f1"><b>Dein Wochenrückblick ist da</b><span>KW ${isoWeek(parse(lastWs()))} – Training, Supplements, Schlaf und Ernährung.</span></div>${CHEV}</button>`:''}
   ${syncWarn()}
-  ${mcOpen()?`<button class="due-card" style="margin-bottom:10px" data-act="mc-open">${ico('sun')}<div class="f1"><b>Morgen-Check offen</b><span>Schlaf, Energie, Stress und Muskelkater eintragen.</span></div>${CHEV}</button>`:''}
+  ${acOpen()?`<button class="due-card" style="margin-bottom:10px" data-act="ac-open">${ico('flame')}<div class="f1"><b>Gereiztheit eintragen</b><span>Wie gereizt bist du heute? (1–10)</span></div>${CHEV}</button>`:''}${mcOpen()?`<button class="due-card" style="margin-bottom:10px" data-act="mc-open">${ico('sun')}<div class="f1"><b>Morgen-Check offen</b><span>Schlaf, Energie, Stress und Muskelkater eintragen.</span></div>${CHEV}</button>`:''}
   <div class="wk tap" data-act="train-stats">
     <div class="hh"><span class="k" style="color:var(--tint2)">${ico(t.rest?'moon':'dumbbell')}${t.rest?'Restday':'Training'}</span><span class="r">Statistik${CHEV}</span></div>
     <div class="wk-t">${esc(title)}</div>
@@ -3130,6 +3152,7 @@ function buildPushPlan(){const n=N(),now=Date.now(),ts=iso(new Date()),out=[],ad
       if(S.mcheck!==false&&S.mcDay!==ds)parts.push('Morgen-Check');if(low.length)parts.push('⚠︎ '+low.slice(0,2).join(', '));
       if(parts.length)add('m:'+ds,atMs(ds,n.morningTime||'07:00'),'☀️ Guten Morgen – dein Tag',parts.join(' · '))}
     else if(n.stock&&low.length)add('s:'+ds,atMs(ds,n.stockTime),'⚠️ Bitte nachbestellen',low.join(' · '));
+    if(n.morning!==false&&S.acheck!==false&&S.acDay!==ds&&!acDone(ds))add('a:'+ds,atMs(ds,'15:00'),'🔥 Kurz nachgefragt','Wie gereizt bist du heute? Tippe zum Eintragen (1–10).');
     if(n.weight&&wd(d)===5&&!S.weights.some(w=>w.date===ds))add('w:'+ds,atMs(ds,n.weightTime),'⚖️ Wiegetag','Trag dein Gewicht in TestTrack ein.');
     if(n.bp)add('b:'+ds,atMs(ds,n.bpTime),'❤️ Blutdruck messen','Messung in TestTrack eintragen.');
     if(n.morning!==false&&wd(d)===0&&i>0)add('r:'+ds,atMs(ds,'09:00'),'📊 Dein Wochenrückblick ist da','Training, Supplements, Schlaf und Ernährung der letzten Woche – jetzt ansehen.')}
@@ -3242,6 +3265,7 @@ function renderSettings(){
     <div class="row tap" data-act="stats">${sq('chart','var(--teal)')}<div class="rc"><span class="rt f1">Statistik</span>${CHEV}</div></div>
     <div class="row tap" data-act="splash-toggle">${sq('pill','var(--gray)')}<div class="rc"><span class="rt f1">Startbildschirm-Animation</span><span class="tv2">${S.splash===false?'Aus':'An'}</span></div></div>
     <div class="row tap" data-act="mc-toggle">${sq('sun','var(--orange)')}<div class="rc"><span class="rt f1">Morgen-Check ab 5 Uhr</span><span class="tv2">${S.mcheck===false?'Aus':'An'}</span></div></div>
+    <div class="row tap" data-act="ac-toggle">${sq('flame','var(--red)')}<div class="rc"><span class="rt f1">Gereiztheit-Frage ab 15 Uhr</span><span class="tv2">${S.acheck===false?'Aus':'An'}</span></div></div>
     <div class="row tap" data-act="edit-start">${sq('calendar','var(--tint)')}<div class="rc"><span class="rt f1">Trainingsstart</span><span class="tv2">${dmy(S.startDate)}</span>${CHEV}</div></div>
     <div class="row tap" data-act="notif">${sq('bell','var(--red)')}<div class="rc"><span class="rt f1">Mitteilungen</span><span class="tv2">${pushOnHere()?'An':'Aus'}</span>${CHEV}</div></div>
     <div class="row tap" data-act="ai-open">${sq('camera','var(--purple)')}<div class="rc"><span class="rt f1">KI-Erkennung</span><span class="tv2">${aiProv(aiKey())?'Aktiv':'Aus'}</span>${CHEV}</div></div>
@@ -3919,6 +3943,12 @@ const A={
   'pres-off':()=>{try{localStorage.removeItem('testtrack-pres');localStorage.removeItem('testtrack-demo')}catch(e){}location.replace(location.pathname)},
   'mc-toggle':()=>{S.mcheck=S.mcheck===false;save()},
   'mc-open':()=>mcShow(),
+  'ac-toggle':()=>{S.acheck=S.acheck===false;save()},
+  'ac-open':()=>acShow(),
+  'ac-later':()=>{S.acSkip=iso(new Date());save();mcClose();toast('Später eintragen – du findest es in der Übersicht')},
+  'ac-save':()=>{const ds=iso(new Date()),x=$('#ac-lvl'),lvl=x&&x.dataset.v?+x.dataset.v:'';if(lvl===''){alert('Bitte eine Zahl von 1 bis 10 wählen.');return}
+    const note=$('#ac-note').value.trim(),ex=HL('irrit').find(e=>e.ts.slice(0,10)===ds);if(ex)Object.assign(ex,{lvl,note});else HL('irrit').push({id:uid(),ts:ds+'T15:00',lvl,note});
+    S.acDay=ds;delete S.acSkip;save();mcClose();toast('Eingetragen')},
   'mc-later':()=>{S.mcSkip=iso(new Date());save();mcClose();toast('Später eintragen – du findest es in der Übersicht')},
   'mc-none':b=>{const on=!b.classList.contains('on');b.classList.toggle('on',on);$('#mc-sore').style.display=on?'none':'';if(on){$('#mc-sl').dataset.v='';$$('#mc-sl button,#mc-mus button').forEach(x=>x.classList.remove('on'))}},
   'mc-save':()=>{const ds=iso(new Date()),v=id=>{const x=$('#'+id);return x&&x.dataset.v?+x.dataset.v:''};let n=0;
@@ -4206,15 +4236,15 @@ if(DEMO&&!(S.profile&&S.profile.onboarded)){if(FRESH){sampleHistory(S);S.weights
 /* Zusammenfassung für CashTrack gleich beim Start (wird mit dem ersten Abgleich gesendet) */
 if(!DEMO){ttSumSet();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 render();go('home');
-splash(()=>{if(!(S.profile&&S.profile.onboarded))showOnboarding(FRESH);else mcMaybe();setTimeout(syncStart,700)});
+splash(()=>{if(!(S.profile&&S.profile.onboarded))showOnboarding(FRESH);else{mcMaybe();acMaybe()}setTimeout(syncStart,700)});
 SCR().addEventListener('scroll',onScroll,{passive:true});onScroll();
 let lastDay=iso(new Date());
-setInterval(()=>{if(document.body.classList.contains('open'))return;if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}renderHome();renderMeals();runAnims()},60000);
+setInterval(()=>{if(document.body.classList.contains('open'))return;if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}renderHome();renderMeals();runAnims();acMaybe()},60000);
 const markActive=()=>{try{localStorage.setItem('testtrack-active',String(Date.now()))}catch(e){}};
 setInterval(()=>{if(!document.hidden)markActive()},30000);addEventListener('pagehide',markActive);
 let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();markActive();if(syncT&&!DEMO&&syncSt().uid){clearTimeout(syncT);syncT=null;syncPush()}return}
   if(hidAt&&Date.now()-hidAt>15*60000&&S.splash!==false&&!/demo/.test(location.search)&&S.profile&&S.profile.onboarded&&!$('#onb')&&!$('#splash'))splash(()=>{});hidAt=0});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render();mcMaybe();if(syncSt().uid&&Date.now()-syncPulledAt>15000)syncPull().then(n=>{if(n)toast('Daten aus dem Konto aktualisiert')}).then(syncPush).then(()=>pushUpload()).catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('open')){if(iso(new Date())!==lastDay){lastDay=iso(new Date());calSel=lastDay}render();mcMaybe();acMaybe();if(syncSt().uid&&Date.now()-syncPulledAt>15000)syncPull().then(n=>{if(n)toast('Daten aus dem Konto aktualisiert')}).then(syncPush).then(()=>pushUpload()).catch(()=>{})}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='push'&&!document.hidden){toast((d.title||'')+(d.body?' – '+d.body:''),null,null,6000);if(d.title&&/Einnahme|Injektion|Training|Morgen/.test(d.title))render()}});
 </script>
