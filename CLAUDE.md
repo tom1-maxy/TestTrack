@@ -17,7 +17,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v104**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v105**.
    **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v15**) – nur hochzählen, wenn `finanz/` geändert wurde.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
@@ -82,7 +82,7 @@
   - Mehrere Pläne, ein aktiver Plan.
   - «Training abschliessen» öffnet `trainLogSheet(ds)`: Titel, Chips und Notizen. Gespeichert in `S.trainLog[ds]={t,note,extra?}`.
   - Statistik Woche (Kalenderwoche Mo–So) / Monat / Jahr, plus PDF.
-  - **Trainiert = Trainingstag** (v103): `dayType(ds)` gibt 'train' zurück, wenn `S.trainLog[ds]` existiert (auch an einem Restday) → Ernährungsziele, Mahlzeiten-Plan und Shakes für Trainingstage gelten dann. Ein geplanter Trainingstag ohne Training bleibt Trainingstag.
+  - **Trainiert = Trainingstag** (v103): `dayType(ds)` gibt 'train' zurück, wenn `S.trainLog[ds]` existiert (auch an einem Restday) → Ernährungsziele, Mahlzeiten-Plan und Shakes für Trainingstage gelten dann. Ein geplanter Trainingstag ohne Training bleibt Trainingstag – ausser er ist als **ausgelassen** markiert (v105): Knopf «Training ausgelassen» im Training-eintragen-Fenster (nur geplante Trainingstage ohne Training, `tl-skip`/`tl-unskip`) → `S.trainSkip[ds]=true`, `trSkip(ds)`. Folgen: Ernährung = Restday, zählt nicht als verpasst/geplant (`trData`, `weekFacts`, «Training nachtragen»), Serie läuft weiter, kein Push «Training heute», Wochenleiste grauer Strich (`.wd.skip`). Training sichern löscht die Markierung. Heute ist in der Wochenleiste jetzt auch antippbar.
 - **Ernährung:**
   - Frühstück, Mittagessen, Abendessen und eingefügte Mahlzeiten (`S.meals`: on all/train/rest/once, date/from/to). Ziele für Trainingstag und Restday.
   - Mit ✓ «wie geplant gegessen» abhaken.

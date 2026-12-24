@@ -151,7 +151,7 @@ h1{font-size:34px;font-weight:700;letter-spacing:.012em;line-height:41px;margin:
 .fgroup>label>select.u-sel{flex:none;width:auto;min-width:0;padding:11px 18px 11px 10px;color:var(--tint);text-align-last:right}
 .list.fresh{background:rgba(255,159,10,.16);box-shadow:inset 0 0 0 1px rgba(255,159,10,.55)}.list.fresh .rt{color:#ffb340;font-weight:600}.list.fresh .rs{color:rgba(255,200,130,.85)}.list.fresh .row+.row .rc,.list.fresh .rc{border-color:rgba(255,159,10,.3)}
 .fr-l{color:#ff9f0a!important;display:flex;align-items:center;gap:6px}.fr-l svg{width:15px;height:15px}.btn.fr-b{background:#ff9f0a;color:#1a1000;font-weight:600}.ib.fr-ok{color:#ff9f0a;margin-left:6px}
-.wd.extra i{background:#2f5bd3}.wd.extra i svg{stroke:#fff}.wd.miss i{background:rgba(255,69,58,.9)}.wd.miss i svg{stroke:#fff}
+.wd.extra i{background:#2f5bd3}.wd.extra i svg{stroke:#fff}.wd.miss i{background:rgba(255,69,58,.9)}.wd.miss i svg{stroke:#fff}.wd.skip i{background:rgba(142,142,147,.45)}.wd.skip i svg{stroke:#fff}
 .tr-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--l2)}.tr-leg span{display:flex;align-items:center;gap:5px}.tr-leg i{width:9px;height:9px;border-radius:3px;display:inline-block}
 .ex-r{background:var(--bg2);border-radius:12px;padding:10px 12px 10px 14px;margin-bottom:8px}
 .ex-h{display:flex;align-items:center;gap:8px}.ex-n{flex:1;min-width:0;background:transparent;border:0;color:var(--l1);font:inherit;font-size:16px;font-weight:600;padding:4px 0;outline:none}
@@ -784,7 +784,8 @@ const chipsOf=m=>{const c=[['kcal','',' kcal'],['protein','P ',' g'],['fat','F '
 const macroTxt=o=>[o.kcal?o.kcal+' kcal':'',o.protein?'P '+o.protein+' g':'',o.fat?'F '+o.fat+' g':'',o.carbs?'KH '+o.carbs+' g':'',o.fiber?'BS '+o.fiber+' g':''].filter(Boolean).join(' · ');
 /* Trainingstag oder Restday – kommt aus dem Trainingsplan */
 /* trainiert (Training eingetragen) = Trainingstag, auch an einem Restday → Ernährungsziele passen sich an */
-const dayType=(d=new Date())=>{const x=typeof d==='string'?parse(d):d;return (S.trainLog&&S.trainLog[iso(x)])||!S.training[wd(x)].rest?'train':'rest'};
+const trSkip=ds=>!!(S.trainSkip&&S.trainSkip[ds]&&!S.trainLog[ds]);
+const dayType=(d=new Date())=>{const x=typeof d==='string'?parse(d):d,ds=iso(x);return (S.trainLog&&S.trainLog[ds])||(!S.training[wd(x)].rest&&!trSkip(ds))?'train':'rest'};
 const DT={train:'Trainingstag',rest:'Restday'};
 /* einmalige Mahlzeiten (on:'once') gelten nur an ihrem Datum */
 const mealsFor=(t=dayType(),ds=iso(new Date()))=>S.meals.filter(m=>m.on==='once'?m.date===ds:((!m.on||m.on==='all'||m.on===t)&&!(ds&&m.from&&ds<m.from)&&!(ds&&m.to&&ds>m.to))).sort((a,b)=>a.time.localeCompare(b.time));
@@ -942,7 +943,7 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   return a}
 /* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
    Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
-const APPV=104,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+const APPV=105,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
 function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
 async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
 async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
@@ -1174,7 +1175,7 @@ function thumb(it,size){
 function streak(){
   const d=sod(new Date()),start=parse(S.startDate);let n=0;
   if(!S.training[wd(d)].rest&&!S.trainLog[iso(d)])d.setDate(d.getDate()-1);
-  while(d>=start&&n<5000){const p=S.training[wd(d)];if(p.rest||S.trainLog[iso(d)]){n++;d.setDate(d.getDate()-1)}else break}
+  while(d>=start&&n<5000){const p=S.training[wd(d)];if(p.rest||S.trainLog[iso(d)]||trSkip(iso(d))){n++;d.setDate(d.getDate()-1)}else break}
   return n;
 }
 /* ---------- Ernährungs-Statistik (Kalenderwochen Mo–So) ---------- */
@@ -1248,6 +1249,8 @@ function trainLogSheet(ds){const v=S.trainLog[ds],p=S.training[wd(parse(ds))],re
     <button type="button" class="btn ghost wide" style="margin:2px 0 18px" data-act="tlx-add">${ico('plus')}Übung hinzufügen</button>
     <label>Notizen (optional)<textarea id="tl-n" rows="3" placeholder="z.B. wie es lief">${esc(v&&v.note||'')}</textarea></label>
     ${v?`<button class="btn ghost wide danger-t" style="margin-top:10px" data-act="train-del" data-d="${ds}">Training entfernen</button>`:''}
+    ${!v&&!rest?(trSkip(ds)?`<div class="hint-c" style="margin-top:14px">Dieser Trainingstag ist als <b>ausgelassen</b> markiert – er zählt nicht als verpasst, und für die Ernährung gelten die Restday-Ziele.</div><button class="btn ghost wide" style="margin-top:10px" data-act="tl-unskip" data-d="${ds}">Doch nicht ausgelassen</button>`
+      :`<button class="btn ghost wide" style="margin-top:10px" data-act="tl-skip" data-d="${ds}">${ico('x')}Training ausgelassen</button>`):''}
     <div class="sheet-actions"><button class="btn primary" data-act="train-save" data-d="${ds}">Sichern</button></div>`)}
 function accAdjSheet(ds,sid){const L=(S.log[ds]||{})[sid];if(!L||typeof L!=='object'){toast('Kein Zubehör bei dieser Einnahme');return}
   openSheet('Zubehör anpassen',`<p style="margin:0 4px 14px">Wie viel hast du bei dieser Einnahme wirklich gebraucht? Die Differenz wird im Lager abgezogen bzw. zurückgebucht.</p>
@@ -1256,7 +1259,7 @@ function accAdjSheet(ds,sid){const L=(S.log[ds]||{})[sid];if(!L||typeof L!=='obj
     <div class="sheet-actions"><button class="btn primary" data-act="aa-save" data-d="${ds}" data-id="${sid}">Sichern</button></div>`)}
 const trTitle=ds=>{const v=S.trainLog[ds];if(v&&typeof v==='object'&&v.t)return v.t;const p=S.training[wd(parse(ds))];return p.title||(p.rest?'Zusatztraining':'Training')};
 function trData(mode){const t=sod(new Date()),ts=iso(t),start=[S.startDate||ts,...Object.keys(S.trainLog).filter(k=>S.trainLog[k])].sort()[0],days=rangeOf(mode,true),n=Math.max(1,days.filter(x=>x<=ts).length);
-  const planned=ds=>ds>=start&&!S.training[wd(parse(ds))].rest&&(ds<ts||S.trainLog[ds]),done=ds=>!!S.trainLog[ds];
+  const planned=ds=>ds>=start&&!S.training[wd(parse(ds))].rest&&!trSkip(ds)&&(ds<ts||S.trainLog[ds]),done=ds=>!!S.trainLog[ds];
   let bk;if(mode==='year'){bk=[];for(const d of yearMonths()){const ym=d.getFullYear()+'-'+pad(d.getMonth()+1),dd=days.filter(x=>x.startsWith(ym));
       bk.push({l:MONTHS[d.getMonth()].slice(0,3),v:dd.filter(done).length,p:Math.max(dd.filter(planned).length,dd.filter(done).length)})}}
   else bk=days.map(ds=>{const d=parse(ds),rest=S.training[wd(d)].rest,dn=done(ds),miss=planned(ds)&&!dn&&ds<ts;return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:dn?1:0,p:planned(ds)||dn||(ds>ts&&ds>=start&&!rest)?1:0,c:dn&&rest?'#2f5bd3':'',pc:miss?'#ff453a':''}});
@@ -2166,7 +2169,7 @@ function renderHealth(){const ts=iso(new Date()),w=dayAgg('water',ts)||0,c=dayAg
 const avgOf=a=>{a=a.filter(v=>v!==null&&v!==undefined&&!isNaN(v));return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
 function weekFacts(ws){const ts=iso(new Date()),days=[];for(let i=0;i<7;i++){const d=addDays(ws,i);if(d<=ts)days.push(d)}
   const start=S.startDate||ws;let tP=0,tD=0,sP=0,sT=0;const miss={};
-  days.forEach(ds=>{const d=parse(ds),pl=!S.training[wd(d)].rest&&ds>=start&&(ds<ts||S.trainLog[ds]);if(pl)tP++;if(S.trainLog[ds])tD++;
+  days.forEach(ds=>{const d=parse(ds),pl=!S.training[wd(d)].rest&&!trSkip(ds)&&ds>=start&&(ds<ts||S.trainLog[ds]);if(pl)tP++;if(S.trainLog[ds])tD++;
     const nm=new Date().getHours()*60+new Date().getMinutes();
     dosesFor(d).forEach(o=>{if(isSkipped(ds,o.id))return;const tk=isTaken(ds,o.id);if(ds===ts&&!tk&&toMin(o.time)>nm)return;sP++;if(tk)sT++;else{const it=stockById(o.stockId);if(it)miss[it.name]=(miss[it.name]||0)+1}})});
   const eatD=days.filter(ds=>eatList(ds).length),kc=avgOf(eatD.map(ds=>eatenOf(ds,'kcal'))),pr=avgOf(eatD.map(ds=>eatenOf(ds,'protein'))),
@@ -2395,8 +2398,8 @@ function renderHome(){
   const empty=S.stock.filter(x=>x.qty<=0&&inUse(x)),low=S.stock.filter(isLow);
   const title=t.rest?(t.title&&t.title!=='Restday'?t.title:'Erholung'):(t.title||'Training');
   const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-w);
-  const st0=S.startDate||ts,week=S.training.map((d,i)=>{const di=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),dsi=iso(di),tl=S.trainLog[dsi],ok=!d.rest&&tl,ex=d.rest&&tl,miss=!d.rest&&!tl&&dsi<ts&&dsi>=st0;
-    return`<div class="wd ${d.rest?'r':'t'} ${ok?'done':''} ${ex?'extra':''} ${miss?'miss':''} ${i===w?'now':''} ${i===w&&JUST==='train'?'just':''}" ${dsi<ts?`data-act="tl-open" data-d="${dsi}"`:''}><span>${DS[i]}</span><i>${ok||ex?'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':miss?'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>':''}</i></div>`}).join('');
+  const st0=S.startDate||ts,week=S.training.map((d,i)=>{const di=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),dsi=iso(di),tl=S.trainLog[dsi],ok=!d.rest&&tl,ex=d.rest&&tl,sk=!d.rest&&!tl&&trSkip(dsi),miss=!d.rest&&!tl&&!sk&&dsi<ts&&dsi>=st0;
+    return`<div class="wd ${d.rest?'r':'t'} ${ok?'done':''} ${ex?'extra':''} ${miss?'miss':''} ${sk?'skip':''} ${i===w?'now':''} ${i===w&&JUST==='train'?'just':''}" ${dsi<=ts?`data-act="tl-open" data-d="${dsi}"`:''}><span>${DS[i]}</span><i>${ok||ex?'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':miss?'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>':sk?'<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>':''}</i></div>`}).join('');
   const gK=goalOf('kcal'),eK=Math.round(eatenOf(ts,'kcal'));
   const stCol=empty.length?'var(--red)':low.length?'var(--orange)':'var(--tint2)';
   $('#home').innerHTML=`
@@ -2443,7 +2446,7 @@ function renderTraining(){
   <button class="tr-card" data-act="train-stats"><div class="hh"><span class="k" style="color:var(--tint2)">${ico('chart')}Statistik</span><span class="r">Alle Details${CHEV}</span></div>
     <div class="tr-k"><div><b>${d7.D.length}<small>/${pw}</small></b><span>diese Woche</span></div><div><b>${d30.D.length}</b><span>diesen Monat</span></div><div><b>${streak()}</b><span>Tage Serie</span></div></div>
     <div class="tr-b">${barsSvg(d30.bk,'v','p','var(--tint)')}</div></button>
-  ${(()=>{const t=iso(new Date()),st0=S.startDate||t,miss=Array.from({length:7},(_,i)=>addDays(t,-i-1)).filter(ds=>ds>=st0&&!S.training[wd(parse(ds))].rest&&!S.trainLog[ds]).length;
+  ${(()=>{const t=iso(new Date()),st0=S.startDate||t,miss=Array.from({length:7},(_,i)=>addDays(t,-i-1)).filter(ds=>ds>=st0&&!S.training[wd(parse(ds))].rest&&!S.trainLog[ds]&&!trSkip(ds)).length;
     return`<div class="list" style="margin-top:12px"><div class="row tap" data-act="tl-past">${sq('calendar',miss?'var(--orange)':'var(--gray)')}<div class="rc"><div class="f1"><div class="rt">Training nachtragen</div><div class="rs">${miss?miss+(miss===1?' Tag':' Tage')+' diese Woche nicht eingetragen':'Vergessen? Für frühere Tage eintragen'}</div></div>${CHEV}</div></div></div>`})()}
   ${(()=>{const pr=exProgress().slice(0,3);return pr.length?`<div class="sh"><span>Fortschritt</span><button class="a" data-act="train-stats">Alle</button></div><div class="list">${exProgRows(pr)}</div>`:''})()}
   ${(()=>{const ap=S.plans.find(x=>x.id===S.activePlan);return`<div class="sh"><span>Aktiver Trainingsplan</span>${S.plans.length>1?`<span class="mu sm">${S.plans.length} Pläne</span>`:''}</div>
@@ -3146,7 +3149,7 @@ function buildPushPlan(){const n=N(),now=Date.now(),ts=iso(new Date()),out=[],ad
     if(n.intake){const g={};doses.forEach(o=>(g[o.time]=g[o.time]||[]).push(o));Object.entries(g).forEach(([t,L])=>{const med=L.some(o=>(stockById(o.stockId)||{}).kind==='Medizin');
       add('d:'+ds+'@'+t,atMs(ds,t)-(+n.lead||0)*60000,`${med?'💉':'💊'} ${t} · ${L.length>1?L.length+' Einnahmen':med?'Injektion':'Einnahme'}`,L.map(doseTxt).join(' · '))})}
     if(n.eve){const tm=dosesFor(parse(addDays(ds,1))).filter(o=>!n.off[o.sid]&&(stockById(o.stockId)||{}).kind==='Medizin');if(tm.length)add('e:'+ds,atMs(ds,n.eveTime),'🗓 Morgen: '+[...new Set(tm.map(o=>stockById(o.stockId).name))].join(', '),tm.map(o=>o.time+' '+doseTxt(o)).join(' · ')+' – Material bereitlegen.')}
-    const trainToday=!day.rest&&ds>=(S.startDate||ds)&&!S.trainLog[ds];
+    const trainToday=!day.rest&&ds>=(S.startDate||ds)&&!S.trainLog[ds]&&!trSkip(ds);
     if(n.train&&trainToday)add('t:'+ds,atMs(ds,n.trainTime),'🏋️ Training heute: '+(day.title||'Training'),(day.exercises||[]).map(e=>e.name).join(' · ')||'Viel Erfolg!');
     if(n.morning!==false){const parts=[];if(!day.rest)parts.push('Training '+(day.title||''));if(doses.length)parts.push(doses.length+(doses.length===1?' Einnahme':' Einnahmen')+' (erste '+doses[0].time+')');
       if(S.mcheck!==false&&S.mcDay!==ds)parts.push('Morgen-Check');if(low.length)parts.push('⚠︎ '+low.slice(0,2).join(', '));
@@ -3398,7 +3401,9 @@ const A={
   'train-save':b=>{const ds=b.dataset.d,t=($('#tl-t').value||'').trim(),note=($('#tl-n').value||'').trim();if(!t){alert('Schreib kurz auf, was du trainiert hast – z.B. Push oder Beine.');$('#tl-t').focus();return}
     const ex=$$('#tl-ex .ex-r').map(r=>{const n=r.querySelector('.ex-n').value.trim(),s=r.querySelector('.ex-s').value.trim(),rp=r.querySelector('.ex-rp').value.trim(),k=r.querySelector('.ex-kg').value.trim();
       return n?{n,s:s===''?'':num(s),r:rp,kg:k===''?'':num(k)}:null}).filter(Boolean);
-    const rest=S.training[wd(parse(ds))].rest;S.trainLog[ds]={t,note,...(rest?{extra:true}:{}),...(ex.length?{ex}:{})};if(ds===iso(new Date()))JUST='train';save();closeSheet();toast(rest?'Nachholtraining eingetragen':'Training eingetragen')},
+    const rest=S.training[wd(parse(ds))].rest;S.trainLog[ds]={t,note,...(rest?{extra:true}:{}),...(ex.length?{ex}:{})};if(S.trainSkip)delete S.trainSkip[ds];if(ds===iso(new Date()))JUST='train';save();closeSheet();toast(rest?'Nachholtraining eingetragen':'Training eingetragen')},
+  'tl-skip':b=>{const ds=b.dataset.d;(S.trainSkip||(S.trainSkip={}))[ds]=true;save();closeSheet();toast('Als ausgelassen markiert – Ernährung gilt als Restday')},
+  'tl-unskip':b=>{const ds=b.dataset.d;if(S.trainSkip)delete S.trainSkip[ds];save();closeSheet();toast('Wieder als Trainingstag geplant')},
   'train-del':b=>{const ds=b.dataset.d;if(!confirm('Dieses Training wieder entfernen?'))return;delete S.trainLog[ds];save();closeSheet();toast('Training entfernt')},
   /* Ernährung neu */
   'meal-open':b=>mealSheet(b.dataset.meal||''),
@@ -3899,8 +3904,8 @@ const A={
   'snap-use':b=>{const L=snapAll(),x=L[+b.dataset.i];if(!x)return;
     if(!confirm('Diesen Stand mit deinen aktuellen Daten zusammenführen?'))return;try{const old=JSON.parse(x.s);for(const k of Object.keys(old))S[k]=syncMerge(S[k],old[k]);migrate();save();closeSheet();toast('Früherer Stand zusammengeführt')}catch(e){alert('Das hat nicht geklappt.')}},
   'tl-past':()=>{const t=iso(new Date()),st0=S.startDate||t;openSheet('Training nachtragen',`<p style="margin:0 4px 12px">Vergessen einzutragen? Wähl den Tag – du kannst auch Gewichte und Notizen nachtragen oder ein Training ändern.</p>
-    <div class="list">${Array.from({length:14},(_,i)=>addDays(t,-i)).map(ds=>{const d=S.training[wd(parse(ds))],tl=S.trainLog[ds],miss=!d.rest&&!tl&&ds<t&&ds>=st0;
-      return`<div class="row tap" data-act="tl-open" data-d="${ds}"><div class="rc"><div class="f1"><div class="rt">${dayLbl(ds)}${ds!==t&&ds>=addDays(t,-2)?' · '+short(ds):''}</div><div class="rs">${tl?'<span style="color:var(--green)">✓ '+esc(trTitle(ds)||'Trainiert')+'</span>':miss?'<span style="color:var(--red)">Verpasst · '+esc(d.title||'Training')+' geplant</span>':d.rest?'Restday':esc(d.title||'Training')+' geplant'}</div></div>${CHEV}</div></div>`}).join('')}</div>`)},
+    <div class="list">${Array.from({length:14},(_,i)=>addDays(t,-i)).map(ds=>{const d=S.training[wd(parse(ds))],tl=S.trainLog[ds],sk=!d.rest&&!tl&&trSkip(ds),miss=!d.rest&&!tl&&!sk&&ds<t&&ds>=st0;
+      return`<div class="row tap" data-act="tl-open" data-d="${ds}"><div class="rc"><div class="f1"><div class="rt">${dayLbl(ds)}${ds!==t&&ds>=addDays(t,-2)?' · '+short(ds):''}</div><div class="rs">${tl?'<span style="color:var(--green)">✓ '+esc(trTitle(ds)||'Trainiert')+'</span>':sk?'<span class="mu">Ausgelassen · '+esc(d.title||'Training')+'</span>':miss?'<span style="color:var(--red)">Verpasst · '+esc(d.title||'Training')+' geplant</span>':d.rest?'Restday':esc(d.title||'Training')+' geplant'}</div></div>${CHEV}</div></div>`}).join('')}</div>`)},
   'tl-open':b=>trainLogSheet(b.dataset.d),
   'day-step':b=>{if(b.disabled)return;const t=iso(new Date()),n=addDays(TD(),+b.dataset.v);if(n<addDays(t,-60))return;DAY=n>=t?null:n;render()},
   'day-today':()=>{DAY=null;render()},
