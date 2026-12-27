@@ -943,7 +943,7 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   return a}
 /* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
    Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
-const APPV=105,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+const APPV=106,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
 function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
 async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
 async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
@@ -1221,7 +1221,7 @@ function nuStatsHtml(){const d=nuData(nuMode,nuOff),L=d.logged.length,pc=(a,b)=>
     <p>Wochen laufen immer von Montag bis Sonntag. Gezählt werden nur Tage, an denen du etwas eingetragen hast. Ob ein Tag ein Trainingstag oder Restday ist, kommt aus deinem Trainingsplan.</p>`}
 
 /* ---------- Trainings-Statistik ---------- */
-let trMode='month';
+let trMode='month',trOff=0;
 /* ---------- Übungen mit Gewicht: S.trainLog[ds].ex=[{n,s,r,kg}] ---------- */
 const tlObj=ds=>{const v=S.trainLog[ds];return v&&typeof v==='object'?v:null};
 function lastEx(name,before){const ks=Object.keys(S.trainLog).filter(k=>k<before).sort().reverse();for(const k of ks){const v=tlObj(k),e=v&&(v.ex||[]).find(x=>norm(x.n)===norm(name)&&+x.kg>0);if(e)return{...e,ds:k}}return null}
@@ -1258,17 +1258,19 @@ function accAdjSheet(ds,sid){const L=(S.log[ds]||{})[sid];if(!L||typeof L!=='obj
       <div class="stp"><button type="button" class="ib" data-act="aa-step" data-id="${aid}" data-v="-1">−</button><b id="aa-${aid}" data-v="${pcs}">${pcs}</b><button type="button" class="ib" data-act="aa-step" data-id="${aid}" data-v="1">+</button></div></div></div>`}).join('')}</div>
     <div class="sheet-actions"><button class="btn primary" data-act="aa-save" data-d="${ds}" data-id="${sid}">Sichern</button></div>`)}
 const trTitle=ds=>{const v=S.trainLog[ds];if(v&&typeof v==='object'&&v.t)return v.t;const p=S.training[wd(parse(ds))];return p.title||(p.rest?'Zusatztraining':'Training')};
-function trData(mode){const t=sod(new Date()),ts=iso(t),start=[S.startDate||ts,...Object.keys(S.trainLog).filter(k=>S.trainLog[k])].sort()[0],days=rangeOf(mode,true),n=Math.max(1,days.filter(x=>x<=ts).length);
+function trData(mode,off=0){const t=sod(new Date()),ts=iso(t),start=[S.startDate||ts,...Object.keys(S.trainLog).filter(k=>S.trainLog[k])].sort()[0],NR=nuRange(mode,off),days=NR.all,n=Math.max(1,days.filter(x=>x<=ts).length);
   const planned=ds=>ds>=start&&!S.training[wd(parse(ds))].rest&&!trSkip(ds)&&(ds<ts||S.trainLog[ds]),done=ds=>!!S.trainLog[ds];
-  let bk;if(mode==='year'){bk=[];for(const d of yearMonths()){const ym=d.getFullYear()+'-'+pad(d.getMonth()+1),dd=days.filter(x=>x.startsWith(ym));
+  let bk;if(mode==='year'){bk=[];for(const d of Array.from({length:12},(_,i)=>new Date(NR.a.getFullYear(),i,1))){const ym=d.getFullYear()+'-'+pad(d.getMonth()+1),dd=days.filter(x=>x.startsWith(ym));
       bk.push({l:MONTHS[d.getMonth()].slice(0,3),v:dd.filter(done).length,p:Math.max(dd.filter(planned).length,dd.filter(done).length)})}}
   else bk=days.map(ds=>{const d=parse(ds),rest=S.training[wd(d)].rest,dn=done(ds),miss=planned(ds)&&!dn&&ds<ts;return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:dn?1:0,p:planned(ds)||dn||(ds>ts&&ds>=start&&!rest)?1:0,c:dn&&rest?'#2f5bd3':'',pc:miss?'#ff453a':''}});
   const D=days.filter(done),P=days.filter(planned).length,types={};D.forEach(ds=>{const k=trTitle(ds);types[k]=(types[k]||0)+1});
   const wk=mode==='week'?1:Math.max(1,n/7),all=Object.keys(S.trainLog).filter(k=>S.trainLog[k]).sort();
-  return{days,bk,D,P,types,perWeek:D.length/wk,all,missed:Math.max(0,P-days.filter(ds=>planned(ds)&&done(ds)).length)}}
-function trainStatsHtml(){const d=trData(trMode),pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0,lab={week:'Mo–So diese Woche',month:'diesen Monat',year:'dieses Jahr'}[trMode],w=wd(new Date());
+  return{days,bk,D,P,types,perWeek:D.length/wk,all,label:NR.label,missed:Math.max(0,P-days.filter(ds=>planned(ds)&&done(ds)).length)}}
+function trainStatsHtml(){const d=trData(trMode,trOff),pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0,lab=trOff?d.label:{week:'Mo–So diese Woche',month:'diesen Monat',year:'dieses Jahr'}[trMode],w=wd(new Date());
   const plannedW=S.training.filter(x=>!x.rest).length,tmax=Math.max(1,...Object.values(d.types));
   return`<div class="seg" style="margin:0 0 12px">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${trMode===v?'on':''}" data-act="tr-mode" data-v="${v}">${t}</button>`).join('')}</div>
+    <div class="per-nav"><button data-act="tr-off" data-v="-1" aria-label="zurück">‹</button><b>${d.label}${trOff?'':' · jetzt'}</b><button data-act="tr-off" data-v="1" aria-label="weiter">›</button></div>
+    ${trOff?`<button class="btn ghost wide" style="margin:0 0 12px" data-act="tr-off" data-v="0">Zurück zu ${trMode==='week'?'dieser Woche':trMode==='month'?'diesem Monat':'diesem Jahr'}</button>`:''}
     <div class="bpst" style="margin-top:0"><div><b>${d.D.length}</b><span>Trainings</span></div><div><b>${pct}%</b><span>vom Plan</span></div><div><b>${fr(d.perWeek)}</b><span>pro Woche</span></div><div><b>${streak()}</b><span>Tage Serie</span></div></div>
     <div class="calc" style="margin-top:12px"><div class="rs" style="margin-bottom:8px">${lab}</div>${barsSvg(d.bk,'v','p','var(--tint)')}
       <div class="tr-leg"><span><i style="background:var(--tint)"></i>trainiert</span><span><i style="background:#2f5bd3"></i>nachgeholt (Restday)</span><span><i style="background:#ff453a"></i>verpasst</span><span><i style="background:rgba(235,235,245,.18)"></i>geplant</span></div></div>
@@ -3482,8 +3484,9 @@ const A={
     closeSheet();save();setTimeout(()=>A.plans(),380)},
   'plan-del':b=>{if(!confirm('Plan löschen?'))return;S.plans=S.plans.filter(x=>x.id!==b.dataset.id);closeSheet();save();setTimeout(()=>A.plans(),380)},
   'train-stats':()=>{openSheet('Trainings-Statistik',trainStatsHtml());runAnims($('#sheet-c'))},
-  'tr-mode':b=>{trMode=b.dataset.v;const sc=$('#sheet-c').scrollTop;A['train-stats']();$('#sheet-c').scrollTop=sc},
-  'tr-pdf':()=>{const d=trData(trMode),doc=PdfDoc('Trainings-Protokoll',modeLabel(trMode)+' · bis '+dmy(iso(new Date())));const pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0;
+  'tr-off':b=>{const v=+b.dataset.v;trOff=v===0?0:Math.max(-520,Math.min(520,trOff+v));const sc=$('#sheet-c').scrollTop;A['train-stats']();$('#sheet-c').scrollTop=sc},
+  'tr-mode':b=>{trMode=b.dataset.v;trOff=0;const sc=$('#sheet-c').scrollTop;A['train-stats']();$('#sheet-c').scrollTop=sc},
+  'tr-pdf':()=>{const d=trData(trMode,trOff),doc=PdfDoc('Trainings-Protokoll',trOff?d.label:modeLabel(trMode)+' · bis '+dmy(iso(new Date())));const pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0;
     doc.kpis([['Trainings',d.D.length],['vom Plan',pct+'%'],['pro Woche',fr(d.perWeek)],['Verpasst',d.missed]]);doc.bars(d.bk.map(b=>b.v),d.bk.map(b=>b.l),[.56,.77,1]);
     if(Object.keys(d.types).length){doc.h2('Nach Trainingsart');doc.table([[40,'Training'],[400,'Anzahl']],Object.entries(d.types).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v+'×']))}
     doc.h2('Absolvierte Trainings');doc.table([[40,'Datum'],[160,'Training'],[300,'Notiz']],[...d.D].reverse().map(ds=>[DS[wd(parse(ds))]+', '+dmy(ds),trTitle(ds)+(S.training[wd(parse(ds))].rest?' (nachgeholt)':''),String((S.trainLog[ds]||{}).note||'').slice(0,60)]));
