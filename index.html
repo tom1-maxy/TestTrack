@@ -943,7 +943,7 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   return a}
 /* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
    Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
-const APPV=106,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+const APPV=107,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
 function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
 async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
 async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
@@ -1392,9 +1392,9 @@ function weightCard(){const l=lastW(),f=firstW(),wk=weighDue(),vals=[...S.weight
     <div class="hf">${wk.due?'Tippe hier, um dein aktuelles Gewicht einzutragen.':`${l&&f?(l.kg-f.kg>=0?'+':'')+kg(l.kg-f.kg)+' kg seit Start · ':''}${ageOf(S.profile.birth)??'–'} Jahre · ${S.profile.height||'–'} cm`}</div></button>`}
 
 /* ---------- Statistik ---------- */
-let statMode='week';
+let statMode='week',statOff=0;
 function statData(mode){
-  const today=sod(new Date()),now=new Date(),nm=now.getHours()*60+now.getMinutes(),[p0,p1]=periodBounds(mode,today);
+  const today=sod(new Date()),now=new Date(),nm=now.getHours()*60+now.getMinutes(),[p0,p1]=periodBounds(mode);
   let from=new Date(p0);const c=S.created?parse(S.created):from;if(c>from)from=c;
   const buckets=[],per={},acc={},days=[];let P=0,T=0;
   if(mode==='year')for(const d of yearMonths()){buckets.push({k:d.getFullYear()+'-'+pad(d.getMonth()+1),l:MONTHS[d.getMonth()].slice(0,3),p:0,v:0,kc:0,kd:0})}
@@ -1424,7 +1424,8 @@ function statsHtml(){
   const d=statData(statMode),pct=d.P?Math.round(d.T/d.P*100):0,lab={week:'diese Woche (Mo–So)',month:'diesen Monat',year:'dieses Jahr'}[statMode];
   const kb=d.buckets.map(b=>({...b,avgk:b.kd?Math.round(b.kc/b.kd):0}));
   return`<div class="seg" style="margin:0 0 4px">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${statMode===v?'on':''}" data-act="stat-mode" data-v="${v}">${t}</button>`).join('')}</div>
-    <p style="margin:6px 4px 14px">${lab}${d.from?' · ab '+dmy(d.from):''}</p>
+    <div style="margin-top:10px">${perNav('stat-off',statOff,statMode)}</div>
+    <p style="margin:6px 4px 14px">${statOff?'':lab}${d.from?' · ab '+dmy(d.from):''}</p>
     <div class="mcard"><div class="hh"><span class="k" style="color:var(--tint2)">${ico('pill')}Einnahmen</span><span class="r">${d.T} von ${d.P}</span></div>
       <div class="st-top"><div class="st-ring">${ring(d.P?d.T/d.P:0,92,10,'var(--tint)','st'+statMode)}<div class="mc-c"><b style="font-size:24px">${pct}%</b><span>Treue</span></div></div>
       <div class="f1">${barsSvg(d.buckets,'v','p','var(--tint)')}</div></div></div>
@@ -1592,10 +1593,16 @@ const lastOf=k=>[...HL(k)].sort((a,b)=>b.ts.localeCompare(a.ts))[0];
 function dayAgg(k,ds,f){const m=MET[k],L=HL(k).filter(e=>e.ts.startsWith(ds)&&e[f||m.main]!==undefined&&e[f||m.main]!=='');if(!L.length)return null;const v=L.map(e=>+e[f||m.main]);
   return m.agg==='sum'?v.reduce((a,b)=>a+b,0):m.agg==='max'?Math.max(...v):v.reduce((a,b)=>a+b,0)/v.length}
 /* Kalender-Zeitraum: Woche Mo–So, Monat ab dem 1., Jahr ab 1. Januar. full=true inkl. kommende Tage (für Diagramme) */
-function periodBounds(mode,t=sod(new Date())){if(mode==='week'){const a=new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7);return[a,new Date(a.getFullYear(),a.getMonth(),a.getDate()+6)]}
+/* PO = Zeitraum-Verschiebung (‹ ›) beim Aufbau einer Statistik, sonst 0 */
+let PO=0;const withPO=(o,f)=>{const old=PO;PO=o||0;try{return f()}finally{PO=old}};
+const refDay=mode=>{const t=sod(new Date());if(!PO)return t;return mode==='week'?new Date(t.getFullYear(),t.getMonth(),t.getDate()+7*PO):mode==='month'?new Date(t.getFullYear(),t.getMonth()+PO,1):new Date(t.getFullYear()+PO,0,1)};
+const perNav=(act,off,mode)=>`<div class="per-nav"><button data-act="${act}" data-v="-1" aria-label="zurück">‹</button><b>${nuRange(mode,off).label}${off?'':' · jetzt'}</b><button data-act="${act}" data-v="1" aria-label="weiter">›</button></div>${off?`<button class="btn ghost wide" style="margin:0 0 12px" data-act="${act}" data-v="0">Zurück zu ${mode==='week'?'dieser Woche':mode==='month'?'diesem Monat':'diesem Jahr'}</button>`:''}`;
+const offStep=(cur,v)=>v===0?0:Math.max(-520,Math.min(520,cur+v));
+const isEl=b=>b&&typeof b.closest==='function';
+function periodBounds(mode,t=refDay(mode)){if(mode==='week'){const a=new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7);return[a,new Date(a.getFullYear(),a.getMonth(),a.getDate()+6)]}
   if(mode==='month')return[new Date(t.getFullYear(),t.getMonth(),1),new Date(t.getFullYear(),t.getMonth()+1,0)];return[new Date(t.getFullYear(),0,1),new Date(t.getFullYear(),11,31)]}
-function rangeOf(mode,full){const t=sod(new Date()),[a,b]=periodBounds(mode,t),e=full?b:t,out=[];for(let d=new Date(a);d<=e;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))out.push(iso(d));return out}
-const yearMonths=()=>{const y=new Date().getFullYear();return Array.from({length:12},(_,i)=>new Date(y,i,1))};
+function rangeOf(mode,full){const t=sod(new Date()),[a,b]=periodBounds(mode),e=full||b<t?b:t,out=[];for(let d=new Date(a);d<=e;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))out.push(iso(d));return out}
+const yearMonths=()=>{const y=refDay('year').getFullYear();return Array.from({length:12},(_,i)=>new Date(y,i,1))};
 function seriesOf(mode,fn){const days=rangeOf(mode,true);if(mode==='year'){const bk=[];for(const d of yearMonths()){const ym=d.getFullYear()+'-'+pad(d.getMonth()+1),vs=days.filter(x=>x.startsWith(ym)&&x<=iso(new Date())).map(fn).filter(v=>v!==null);
     bk.push({l:MONTHS[d.getMonth()].slice(0,3),v:vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:0})}return bk}
   return days.map(ds=>{const d=parse(ds),v=fn(ds);return{l:mode==='week'?DS[wd(d)]:(d.getDate()%5===1?String(d.getDate()):''),v:v??0}})}
@@ -1604,7 +1611,7 @@ const fr=(v,d=1)=>v===null||v===undefined||isNaN(v)?'–':String(Math.round(v*10
 function metricSummary(k){const m=MET[k],ts=iso(new Date());
   if(m.agg==='sum'){const t=dayAgg(k,ts)||0;return k==='water'?`Heute ${wfmt(t)} von ${wfmt(S.health.waterGoal)}`:`Heute ${t} mg`}
   const l=lastOf(k);return l?`${dtLabel(l.ts).split(' · ')[0]} · ${m.txt(l)}`:'Noch kein Eintrag'}
-let mMode='week';
+let mMode='week',mOff=0;
 function metricHtml(k){
   const m=MET[k],ts=iso(new Date()),days=rangeOf(mMode),st=statsOf(days.map(ds=>dayAgg(k,ds))),L=[...HL(k)].sort((a,b)=>b.ts.localeCompare(a.ts)),last=L[0];
   let top;
@@ -1627,7 +1634,7 @@ function metricHtml(k){
   if(k==='soreness'){const c={};HL(k).filter(e=>days.includes(e.ts.slice(0,10))).forEach(e=>(e.mus||[]).forEach(x=>c[x]=(c[x]||0)+1));const t2=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);extra.push(['Am häufigsten',t2.join(', ')||'–'])}
   const lab={week:'Woche',month:'Monat',year:'Jahr'}[mMode],dec=k==='glucose'||k==='sleep'?1:0;
   return`<div class="mcard">${top}</div>
-    <div class="seg" style="margin:14px 0 0">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${mMode===v?'on':''}" data-act="m-mode" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>
+    <div class="seg" style="margin:14px 0 0">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${mMode===v?'on':''}" data-act="m-mode" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div><div style="margin-top:10px">${perNav('m-off',mOff,mMode).replace(/data-act="m-off"/g,'data-act="m-off" data-k="'+k+'"')}</div>
     <div class="calc" style="margin-top:10px">${barsSvg(seriesOf(mMode,ds=>dayAgg(k,ds)),'v',null,m.col)}
       <div class="bpst"><div><b>${st?mVal(k,st.avg,dec):'–'}</b><span>Ø ${m.agg==='sum'?mUnit(k)+' pro Tag':m.unit}</span></div><div><b>${st?mVal(k,st.min,dec):'–'}</b><span>Min.</span></div><div><b>${st?mVal(k,st.max,dec):'–'}</b><span>Max.</span></div><div><b>${st?st.n:0}</b><span>Tage erfasst</span></div></div>
       ${extra.length?`<div class="bpst" style="grid-template-columns:repeat(${extra.length},1fr)">${extra.map(([l,v])=>`<div><b style="font-size:15px">${v}</b><span>${l}</span></div>`).join('')}</div>`:''}</div>
@@ -1707,7 +1714,7 @@ const habCount=(hid,ds)=>(S.health.habitLog[ds]||{})[hid]||0;
 function habAvgBefore(h,ds,n=14){let t=0;for(let i=1;i<=n;i++)t+=habCount(h.id,addDays(ds,-i));return t/n}
 function quitInfo(h){if(!h.quit)return null;const ms=Date.now()-parse(h.quit).getTime(),d=Math.floor(ms/864e5),hrs=Math.floor(ms/36e5)%24,avg=habAvgBefore(h,h.quit),avoided=Math.round(avg*ms/864e5);
   return{d,hrs,avoided,saved:avoided*(+h.price||0)}}
-let hbMode='week';
+let hbMode='week',hbOff=0;
 function habitsHtml(){const ts=iso(new Date());
   return S.health.habits.map(h=>{const q=quitInfo(h),c=habCount(h.id,ts),wk=statsOf(rangeOf('week').map(ds=>habCount(h.id,ds)));
     return`<div class="mcard hab"><div class="hh"><span class="k" style="color:${h.quit?'var(--green)':'var(--orange)'}">${ico(h.quit?'check':'flame')}${esc(h.name)}</span><button class="link" style="font-size:15px;margin:0;padding:0;line-height:1" data-act="hab-edit" data-id="${h.id}">Bearbeiten</button></div>
@@ -1717,7 +1724,7 @@ function habitsHtml(){const ts=iso(new Date());
       :`<div class="hab-c"><button class="hab-b" data-act="hab-cnt" data-id="${h.id}" data-n="-1">−</button><div class="f1" style="text-align:center"><div class="big">${c}</div><div class="hf" style="margin:2px 0 0">${esc(h.unit)} heute · Ø ${fr(wk?wk.avg:0)}/Tag</div></div><button class="hab-b plus" data-act="hab-cnt" data-id="${h.id}" data-n="1">+</button></div>
         <div style="margin-top:10px">${barsSvg(seriesOf(hbMode,ds=>habCount(h.id,ds)),'v',null,'var(--orange)')}</div>
         <div class="row-btns"><button class="btn small ghost" data-act="hab-quit" data-id="${h.id}">Ich habe aufgehört</button></div>`}</div>`}).join('')+
-  `<div class="seg" style="margin:12px 0 0">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${hbMode===v?'on':''}" data-act="hb-mode" data-v="${v}">${t}</button>`).join('')}</div>
+  `<div class="seg" style="margin:12px 0 0">${[['week','Woche'],['month','Monat'],['year','Jahr']].map(([v,t])=>`<button class="${hbMode===v?'on':''}" data-act="hb-mode" data-v="${v}">${t}</button>`).join('')}</div><div style="margin-top:10px">${perNav('hb-off',hbOff,hbMode)}</div>
    <div class="row-btns" style="margin-top:12px"><button class="btn ghost" style="flex:1" data-act="hab-edit">${ico('plus')}Gewohnheit</button><button class="btn ghost" style="flex:1" data-act="hab-pdf">${ico('share')}PDF</button></div>
    <p>Zähle, wie viel du konsumierst. Sobald du aufhörst, zeigt TestTrack, wie lange du schon frei bist, was du vermieden und gespart hast.</p>`}
 
@@ -3483,7 +3490,7 @@ const A={
       if($('#pl-act').checked){S.training=JSON.parse(JSON.stringify(days));S.activePlan=np.id}}
     closeSheet();save();setTimeout(()=>A.plans(),380)},
   'plan-del':b=>{if(!confirm('Plan löschen?'))return;S.plans=S.plans.filter(x=>x.id!==b.dataset.id);closeSheet();save();setTimeout(()=>A.plans(),380)},
-  'train-stats':()=>{openSheet('Trainings-Statistik',trainStatsHtml());runAnims($('#sheet-c'))},
+  'train-stats':b=>{if(isEl(b))trOff=0;openSheet('Trainings-Statistik',trainStatsHtml());runAnims($('#sheet-c'))},
   'tr-off':b=>{const v=+b.dataset.v;trOff=v===0?0:Math.max(-520,Math.min(520,trOff+v));const sc=$('#sheet-c').scrollTop;A['train-stats']();$('#sheet-c').scrollTop=sc},
   'tr-mode':b=>{trMode=b.dataset.v;trOff=0;const sc=$('#sheet-c').scrollTop;A['train-stats']();$('#sheet-c').scrollTop=sc},
   'tr-pdf':()=>{const d=trData(trMode,trOff),doc=PdfDoc('Trainings-Protokoll',trOff?d.label:modeLabel(trMode)+' · bis '+dmy(iso(new Date())));const pct=d.P?Math.round(Math.min(d.D.length,d.P)/d.P*100):0;
@@ -3858,8 +3865,9 @@ const A={
     if(!confirm(`${it.name} ab jetzt beenden? Die Einnahme erscheint ab ${takenToday?'morgen':'heute'} nicht mehr. Du kannst sie unter «Einnahme bearbeiten» jederzeit wieder verlängern.`))return;
     s.end=takenToday?t:addDays(t,-1);closeSheet();save()},
   /* Statistik & Fortschritt */
-  stats:()=>{openSheet('Statistik',statsHtml());runAnims($('#sheet-c'))},
-  'stat-mode':b=>{statMode=b.dataset.v;const sc=$('#sheet-c').scrollTop;A.stats();$('#sheet-c').scrollTop=0},
+  stats:b=>{if(isEl(b))statOff=0;openSheet('Statistik',withPO(statOff,statsHtml));runAnims($('#sheet-c'))},
+  'stat-off':b=>{statOff=offStep(statOff,+b.dataset.v);const sc=$('#sheet-c').scrollTop;A.stats();$('#sheet-c').scrollTop=sc},
+  'stat-mode':b=>{statMode=b.dataset.v;statOff=0;const sc=$('#sheet-c').scrollTop;A.stats();$('#sheet-c').scrollTop=0},
   progress:()=>{openSheet('Fortschritt',progressHtml())},
   'w-range':b=>{wRange=b.dataset.v;const sc=$('#sheet-c').scrollTop;A.progress();$('#sheet-c').scrollTop=sc},
   'weight-edit':b=>{const id=b.dataset&&b.dataset.id,w=S.weights.find(x=>x.id===id)||{date:iso(new Date()),kg:(lastW()||{}).kg||'',note:''};
@@ -3970,8 +3978,9 @@ const A={
   /* Gesundheit */
   'supp-today':()=>{calMode='day';renderCal();go('cal')},
   'h-open':b=>{const k=b.dataset.k;if(k==='weight')return A.progress();if(k==='bp')return go('bp');if(k==='habits')return A.habits();if(k==='blood')return A.blood();
-    openSheet(MET[k].name,metricHtml(k));runAnims($('#sheet-c'))},
-  'm-mode':b=>{mMode=b.dataset.v;const sc=$('#sheet-c').scrollTop;A['h-open']({dataset:{k:b.dataset.k}});$('#sheet-c').scrollTop=sc},
+    if(isEl(b))mOff=0;openSheet(MET[k].name,withPO(mOff,()=>metricHtml(k)));runAnims($('#sheet-c'))},
+  'm-off':b=>{mOff=offStep(mOff,+b.dataset.v);const sc=$('#sheet-c').scrollTop;A['h-open']({dataset:{k:b.dataset.k}});$('#sheet-c').scrollTop=sc},
+  'm-mode':b=>{mMode=b.dataset.v;mOff=0;const sc=$('#sheet-c').scrollTop;A['h-open']({dataset:{k:b.dataset.k}});$('#sheet-c').scrollTop=sc},
   'h-quick':b=>{const k=b.dataset.k,n=new Date(),e={id:uid(),ts:(curPage==='meals'?TD():iso(n))+'T'+pad(n.getHours())+':'+pad(n.getMinutes())};let qv=+b.dataset.v;if(!qv){qv=num(($('#hq-v')||{}).value)*(k==='water'?WU[wu()]:1);if(!(qv>0)){alert('Bitte eine Menge eingeben.');return}qv=Math.round(qv);b.dataset.v=qv}e[MET[k].main]=qv;if(k==='caffeine')e.src=b.dataset.src;
     HL(k).push(e);JUST='q'+k;save();if(document.body.classList.contains('open')&&$('.snav .st').textContent===MET[k].name){const sc=$('#sheet-c').scrollTop;A['h-open']({dataset:{k}});$('#sheet-c').scrollTop=sc}
     else toast(`+${k==='water'?wfmt(+b.dataset.v):b.dataset.v+' '+MET[k].unit} ${MET[k].name}`)},
@@ -3992,12 +4001,13 @@ const A={
     <p>Die Einheit gilt für die ganze App (Anzeige, Statistik und PDF). Gespeichert wird intern immer genau.</p><div class="sheet-actions"><button class="btn primary" data-act="water-goal-save">Sichern</button></div>`),
   'water-goal-save':()=>{const u=$('#wg-u').value,v=num($('#wg-v').value);if(!(v>0)){alert('Bitte ein Ziel eingeben.');return}S.health.waterUnit=u;S.health.waterGoal=Math.round(v*WU[u]);closeSheet();save();setTimeout(()=>A['h-open']({dataset:{k:'water'}}),380)},
   'h-del':b=>{if(!confirm('Eintrag löschen?'))return;const k=b.dataset.k;S.health.logs[k]=HL(k).filter(x=>x.id!==b.dataset.id);closeSheet();save();setTimeout(()=>A['h-open']({dataset:{k}}),380)},
-  'h-pdf':b=>{const k=b.dataset.k,doc=PdfDoc(MET[k].name+'-Protokoll',modeLabel(mMode)+' · bis '+dmy(iso(new Date())));metricSection(doc,k,mMode);if(MET[k].note)doc.note(MET[k].note);
+  'h-pdf':b=>{const k=b.dataset.k,doc=PdfDoc(MET[k].name+'-Protokoll',mOff?nuRange(mMode,mOff).label:modeLabel(mMode)+' · bis '+dmy(iso(new Date())));withPO(mOff,()=>metricSection(doc,k,mMode));if(MET[k].note)doc.note(MET[k].note);
     shareFile(doc.done(),`${MET[k].name.replace(/[^A-Za-zÄÖÜäöü]+/g,'-')}-Protokoll-${iso(new Date())}.pdf`,'application/pdf')},
   'health-pdf':()=>shareFile(healthReport(),`Gesundheitsbericht-${iso(new Date())}.pdf`,'application/pdf'),
   /* Gewohnheiten */
-  habits:()=>{openSheet('Sucht-Zähler',habitsHtml())},
-  'hb-mode':b=>{hbMode=b.dataset.v;const sc=$('#sheet-c').scrollTop;A.habits();$('#sheet-c').scrollTop=sc},
+  habits:b=>{if(isEl(b))hbOff=0;openSheet('Sucht-Zähler',withPO(hbOff,habitsHtml))},
+  'hb-off':b=>{hbOff=offStep(hbOff,+b.dataset.v);const sc=$('#sheet-c').scrollTop;A.habits();$('#sheet-c').scrollTop=sc},
+  'hb-mode':b=>{hbMode=b.dataset.v;hbOff=0;const sc=$('#sheet-c').scrollTop;A.habits();$('#sheet-c').scrollTop=sc},
   'hab-cnt':b=>{const ts=iso(new Date()),h=S.health.habits.find(x=>x.id===b.dataset.id);S.health.habitLog[ts]=S.health.habitLog[ts]||{};
     const v=Math.max(0,habCount(h.id,ts)+ +b.dataset.n);S.health.habitLog[ts][h.id]=v;
     if(h.quit&&+b.dataset.n>0){if(!confirm(`Rückfall eintragen? Der Zähler «frei seit» für ${h.name} startet dann neu.`)){S.health.habitLog[ts][h.id]=v-1;return}h.quit=null}
@@ -4013,7 +4023,7 @@ const A={
   'hab-save':b=>{const n=$('#hb-n').value.trim();if(!n){alert('Bitte einen Namen eingeben.');return}const d={name:n,unit:$('#hb-u').value.trim()||'Stück',price:num($('#hb-p').value)};
     const h=S.health.habits.find(x=>x.id===b.dataset.id);if(h){Object.assign(h,d);if($('#hb-q'))h.quit=$('#hb-q').value||null}else S.health.habits.push({id:uid(),quit:null,...d});closeSheet();save();setTimeout(()=>A.habits(),380)},
   'hab-del':b=>{if(!confirm('Gewohnheit und alle Zählungen löschen?'))return;S.health.habits=S.health.habits.filter(x=>x.id!==b.dataset.id);closeSheet();save();setTimeout(()=>A.habits(),380)},
-  'hab-pdf':()=>{const days=rangeOf(hbMode),doc=PdfDoc('Sucht-Zähler',modeLabel(hbMode)+' · bis '+dmy(iso(new Date())));
+  'hab-pdf':()=>{const days=withPO(hbOff,()=>rangeOf(hbMode,!!hbOff)),doc=PdfDoc('Sucht-Zähler',hbOff?nuRange(hbMode,hbOff).label:modeLabel(hbMode)+' · bis '+dmy(iso(new Date())));
     S.health.habits.forEach(h=>{const st=statsOf(days.map(ds=>habCount(h.id,ds))),q=quitInfo(h);doc.h2(h.name);doc.kpis([['Ø pro Tag',st?fr(st.avg):'–'],['Total',days.reduce((a,ds)=>a+habCount(h.id,ds),0)+' '+h.unit],['Status',q?q.d+' Tage frei':'aktiv'],['Gespart',q&&q.saved?chf(q.saved):'–']]);
       const s=seriesOf(hbMode,ds=>habCount(h.id,ds));doc.bars(s.map(b=>b.v),s.map(b=>b.l),[1,.62,.04])});
     doc.table([[40,'Datum'],...S.health.habits.slice(0,4).map((h,i)=>[160+i*95,h.name])],days.filter(ds=>S.health.habits.some(h=>habCount(h.id,ds))).map(ds=>[dmy(ds),...S.health.habits.slice(0,4).map(h=>habCount(h.id,ds))]));
