@@ -943,7 +943,7 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   return a}
 /* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
    Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
-const APPV=112,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+const APPV=113,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
 function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
 async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
 async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
@@ -3076,7 +3076,7 @@ function stockHtml(){
   const nEmpty=S.stock.filter(x=>x.qty<=0).length;
   return`<div class="stats">
     <div class="stat tap" data-act="konto"><div class="v"><small>CHF</small>${total.toFixed(0)}</div><div class="l">Total ausgegeben ›</div></div>
-    <div class="stat"><div class="v"><small>CHF</small>${monthly.toFixed(0)}</div><div class="l">Kosten pro Monat</div></div>
+    <div class="stat tap" data-act="month-cost"><div class="v"><small>CHF</small>${monthly.toFixed(0)}</div><div class="l">Kosten pro Monat ›</div></div>
     ${(()=>{const nNew=freshCount();return`<div class="stat tap${nNew?' st-new':''}" data-act="used">${nNew?`<button class="st-x" data-act="used-clear" aria-label="ausblenden">${ico('x')}</button>`:''}<div class="v" style="color:${nNew?'var(--orange)':'var(--tint2)'}">${nEmpty+openEmptied().length}</div><div class="l">${nNew?nNew+' neu leer ›':'verbraucht ›'}</div></div>`})()}</div>
   ${S.stock.length>2?`<div class="search st-search">${ico('search')}<input id="st-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Im Lager suchen" value="${esc(window.__stq||'')}"><button type="button" class="st-qx" data-act="st-q-clear" aria-label="Suche löschen" style="${window.__stq?'':'display:none'}">${ico('x')}</button></div>`:''}
   <div class="sh"><span>Bestand</span><button class="a" data-act="st-edit">Hinzufügen</button></div>
