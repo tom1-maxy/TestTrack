@@ -943,7 +943,7 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   return a}
 /* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
    Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
-const APPV=111,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+const APPV=112,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
 function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
 async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
 async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
@@ -4007,13 +4007,10 @@ const A={
     if(!(e.kcal>0))return;if(!confirm(`Ausgleich eintragen?\n\n+${e.kcal} kcal (P ${e.protein} g · F ${e.fat} g · KH ${e.carbs} g) bis zum Tagesziel.\nNur für Tage, an denen du nicht alles eingetragen hast.`))return;
     (S.eat[ts]=S.eat[ts]||[]).push(e);save();toast('Ausgleich eingetragen',()=>{S.eat[ts]=eatList(ts).filter(x=>x.id!==e.id);save()},'Rückgängig')},
   'x-add':b=>extraSheet(b.dataset.d||iso(new Date())),
-  'month-cost':()=>{const today=iso(new Date()),rows=S.stock.map(it=>{const cm=perWeek(it.id)*30.44/7,up=unitPrice(it);return{it,cm,up,m:cm*up}}).filter(x=>x.m>0.005).sort((a,b)=>b.m-a.m);
+  'month-cost':()=>{const rows=S.stock.map(it=>({it,m:perWeek(it.id)*30.44/7*unitPrice(it)})).filter(x=>x.m>0.005).sort((a,b)=>b.m-a.m);
     const grp=[['Supplements & Medizin',rows.filter(x=>x.it.kind!=='Zubehör')],['Zubehör',rows.filter(x=>x.it.kind==='Zubehör')]].filter(g=>g[1].length),tot=rows.reduce((a,x)=>a+x.m,0);
-    const how=x=>{const it=x.it,ss=S.schedule.filter(s=>s.stockId===it.id&&!(s.end&&s.end<today)&&s.repeat!=='once');const amt=x.cm*(it.perUnit||1);
-      return`${ss.map(s=>doseTxt(it,s.dose,s.doseUnit)+(it.loss>0?' + '+fmt(it.loss)+' '+uLabel(it.contentUnit,it.loss)+' Verlust':'')+' · '+(s.repeat==='interval'?'alle '+s.every+' Tage':daysLabel(s.days))).join(' / ')||'als Zubehör bei Einnahmen'}<br>≈ ${it.kind==='Zubehör'?`${fmt(Math.round(amt*10)/10)} Stück pro Monat × ${chf(x.up/(it.perUnit||1))}`:`${fmt(r2(amt))} ${uLabel(it.contentUnit,amt)} pro Monat = ${fmt(r2(x.cm))} ${esc(cLabel(it.container||'Packung',x.cm))} × ${chf(x.up)}`}`};
-    openSheet('Kosten pro Monat',`<p style="margin:0 4px 12px">So rechnet die App: Menge pro Einnahme (inkl. Verlust) × wie oft × Preis pro Packung. 1 Monat = 30.4 Tage.</p>
-      ${grp.map(([l,L])=>`<div class="lbl">${l} · ${chf(L.reduce((a,x)=>a+x.m,0))}</div><div class="list">${L.map(x=>`<div class="row">${thumb(x.it,36)}<div class="rc"><div class="f1"><div class="rt">${esc(x.it.name)}</div><div class="rs">${how(x)}</div></div><span class="tv2" style="color:var(--l1);font-weight:700">${chf(x.m)}</span></div></div>`).join('')}</div>`).join('')}
-      <div class="list" style="margin-top:14px"><div class="row"><div class="rc"><span class="rt f1"><b>Total pro Monat</b></span><span class="tv2" style="color:var(--l1);font-weight:700">${chf(tot)}</span></div></div></div>`)},
+    openSheet('Kosten pro Monat',`<div style="text-align:center;margin:6px 0 16px"><div style="font-family:var(--rd);font-size:34px;font-weight:700;color:var(--l1)">${chf(tot)}</div><div class="mu sm">pro Monat ca.</div></div>
+      ${grp.map(([l,L])=>`<div class="lbl">${l}</div><div class="list">${L.map(x=>`<div class="row">${thumb(x.it,36)}<div class="rc"><span class="rt f1">${esc(x.it.name)}</span><span class="tv2" style="color:var(--l1);font-weight:600">${chf(x.m)}</span></div></div>`).join('')}</div>`).join('')||'<p>Noch keine geplanten Einnahmen mit Preis.</p>'}`)},
   'x-pick':b=>{const it=stockById(b.dataset.id);if(!it)return;$('#x-it').value=it.id;$$('#x-list .x-r').forEach(r=>r.classList.toggle('on',r===b));$('#x-unit').innerHTML=unitOpts(defUnit(it));$('#x-hint').textContent='Noch '+fmt(r2(pcsOf(it)))+' '+uLabel(it.contentUnit,2)+' an Lager';const d=$('#x-dose');if(d)d.focus()},
   'x-save':b=>{const ds=b.dataset.d,it=stockById($('#x-it').value),dose=num($('#x-dose').value),unit=$('#x-unit').value;if(!it)return;if(!(dose>0)){alert('Bitte eine Menge eingeben.');return}
     const need=useC(it,dose,unit);if(!(need>0)){alert('Diese Einheit passt nicht zu diesem Produkt. Wähl z.B. '+uLabel(it.contentUnit,2)+'.');return}

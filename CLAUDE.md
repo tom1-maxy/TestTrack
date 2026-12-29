@@ -17,7 +17,7 @@
 
 ## Release-Ablauf
 1. `index.html` ändern (eine Datei, CSS und JS inline).
-2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v111**.
+2. In `sw.js` die Cache-Version hochzählen: `const CACHE = 'testtrack-vNN'`. Zuletzt **v112**.
    **CashTrack** (`finanz/`): eigene Version in `finanz/sw.js` (`const CACHE = 'finanz-vN'`, zuletzt **v15**) – nur hochzählen, wenn `finanz/` geändert wurde.
 3. Testen (siehe unten). Dann committen und mit `git -c push.negotiate=true push origin main` pushen.
 4. Deploy prüfen: `gh api "repos/tom1-maxy/TestTrack/actions/runs?event=dynamic&per_page=1" --jq '.workflow_runs[0]|.head_sha[:7]+" "+.status+" "+(.conclusion//"")'` (nur Pages-Läufe; die Push-Action läuft zusätzlich alle 5 Min.).
@@ -105,7 +105,7 @@
   - **Nadellänge in mm oder Inch** (`#f-nmu`, Chips ½"–1½" `nin`): intern immer `nmm` (mm); bei Inch zusätzlich `nUnit:'in'`, `nIn`. Anzeige `nmmTxt()` z.B. `1½" (38.1 mm)`; `parseInch` versteht 0.5, 1/2, 1 1/2, ½.
   - Eigene Warngrenze `warnPcs`. Nach dem Abhaken Zubehör anpassen (`accAdjSheet`).
   - Menge pro Stück mit Einheit (`strengthAmt`/`strengthUnit`: mg/µg/g/IE; `strength` intern in mg).
-  - **Kosten pro Monat** (Konto → «pro Monat ca. ›», `month-cost`, v111): Aufschlüsselung pro Artikel = `perWeek` (inkl. Verlust `loss`) × 30.44/7 × `unitPrice`, getrennt Supplements/Medizin und Zubehör. Rechnung am 29.12. mit echten Daten geprüft: stimmt (Zubehör zählt mit).
+  - **Kosten pro Monat** (Konto → «pro Monat ca. ›», `month-cost`, v111): schlichte Liste Name + CHF pro Monat (v112, ohne Rechenweg) = `perWeek` (inkl. Verlust `loss`) × 30.44/7 × `unitPrice`, getrennt Supplements/Medizin und Zubehör. Rechnung am 29.12. mit echten Daten geprüft: stimmt (Zubehör zählt mit).
   - Preise, +1, Konto (neu aufgebraucht in Orange → Lager → Verbraucht), Verbraucht/Verlust.
   - **Geschenkt/gratis:** Schalter `f-gift` / `r-gift` → `it.gift`, Preis 0; Karte zeigt «Geschenkt». Bezahltes Nachfüllen entfernt `gift`.
   - Neues Lager-Item ohne Anzahl wird nicht gespeichert (Hinweis auf «Einzelne Stück»). In «Verbraucht» Zeile antippen = `st-edit`.
