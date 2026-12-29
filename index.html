@@ -257,11 +257,11 @@ main{transition:transform .45s cubic-bezier(.2,.9,.25,1),filter .45s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Konto */
 .lt{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.konto-btn{display:flex;align-items:center;gap:8px;background:var(--bg2);border:.5px solid rgba(142,197,255,.25);border-radius:14px;padding:7px 12px 7px 10px;color:var(--tint2);cursor:pointer;margin-bottom:4px;transition:transform .15s}
+.konto-btn{display:flex;align-items:center;gap:6px;background:var(--bg2);border:.5px solid rgba(142,197,255,.2);border-radius:12px;padding:5px 10px 5px 8px;white-space:nowrap;flex:none;color:var(--tint2);cursor:pointer;margin-bottom:4px;transition:transform .15s}
 .konto-btn:active{transform:scale(.95)}
-.konto-btn svg{width:22px;height:22px}
-.konto-btn span{display:flex;flex-direction:column;align-items:flex-start;font-family:var(--rd);font-size:16px;font-weight:700;color:var(--l1);line-height:1.1;letter-spacing:0}
-.konto-btn small{font-family:var(--sf);font-size:10.5px;font-weight:600;color:var(--l2);text-transform:uppercase;letter-spacing:.02em}
+.konto-btn svg{width:17px;height:17px}
+.konto-btn span{display:flex;flex-direction:column;align-items:flex-start;font-family:var(--rd);font-size:13.5px;font-weight:700;color:var(--l1);line-height:1.15;letter-spacing:0;white-space:nowrap}
+.konto-btn small{font-family:var(--sf);font-size:9.5px;font-weight:600;color:var(--l2);text-transform:uppercase;letter-spacing:.02em}
 .konto-hero{background:linear-gradient(160deg,#16263a,#1c1c1e 70%);border:.5px solid rgba(142,197,255,.2);border-radius:14px;padding:18px 16px}
 .kh-l{font-size:13px;color:var(--l2);font-weight:600}
 .kh-v{font-family:var(--rd);font-size:44px;font-weight:700;letter-spacing:0;margin-top:4px;line-height:1}
@@ -943,7 +943,7 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   return a}
 /* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
    Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
-const APPV=107,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+const APPV=108,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
 function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
 async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
 async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
