@@ -945,7 +945,7 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   return a}
 /* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
    Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
-const APPV=114,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+const APPV=115,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
 function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
 async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
 async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
@@ -1585,7 +1585,7 @@ const MET={
     txt:e=>[e.type?'Typ '+e.type:'',e.feel?'Gefühl '+e.feel+'/5':'',(e.sym||[]).join(', ')].filter(Boolean).join(' · ')||'Eintrag',note:'Bristol-Skala: Typ 3–4 gilt als ideal.'},
   irrit:{name:'Gereiztheit',icon:'flame',col:'#ff453a',date:true,agg:'avg',main:'lvl',unit:'/5',
     fields:[{k:'lvl',l:'Wie gereizt bist du?',t:'emo'},{k:'note',l:'Notiz',t:'text',ph:'optional, z.B. warum'}],
-    txt:e=>e.lvl?`${IRR[e.lvl-1][0]} ${IRR[e.lvl-1][1]}`:'–',note:'😄 super bis 🤬 ganz schlimm. Die Frage kommt jeden Tag ab 15 Uhr in der App.'},
+    txt:e=>e.lvl?`${IRR[e.lvl-1][0]} ${IRR[e.lvl-1][1]}`:'–',note:'😁 super bis 👹 ganz schlimm. Die Frage kommt jeden Tag ab 15 Uhr in der App.'},
   soreness:{name:'Muskelkater',icon:'dumbbell',col:'#ff6482',agg:'max',main:'lvl',unit:'/10',
     fields:[{k:'mus',l:'Welche Muskeln?',t:'chips',opts:MUSCLES},{k:'lvl',l:'Stärke',t:'scale',max:10}],
     txt:e=>`${e.lvl??'–'}/10${(e.mus||[]).length?' · '+e.mus.join(', '):''}`}
@@ -1700,7 +1700,7 @@ function mcShow(){const ds=iso(new Date()),n=new Date(),sl=HL('sleep').find(x=>x
     <p class="mck-f">Ausschalten: Einstellungen → Morgen-Check</p></div>`;
   document.body.appendChild(o);document.body.classList.add('mc-open')}
 /* ---------- Nachmittags-Frage ab 15:00: Gereiztheit (S.acheck, S.acDay, S.acSkip) ---------- */
-const IRR=[['😄','Super'],['🙂','Gut'],['😐','Geht so'],['😠','Gereizt'],['🤬','Ganz schlimm']];
+const IRR=[['😁','Super'],['🙂','Gut'],['😐','Geht so'],['😠','Gereizt'],['👹','Ganz schlimm']];
 const emoRow=(id,v)=>`<div class="emo5" id="${id}" data-v="${v??''}">${IRR.map(([e,l],i)=>`<button type="button" class="${+v===i+1?'on':''}" data-act="h-scale" data-v="${i+1}"><i>${e}</i><span>${l}</span></button>`).join('')}</div>`;
 const acToday=()=>{const n=new Date();return n.getHours()>=15?iso(n):null};
 const acDone=ds=>HL('irrit').some(x=>x.ts.slice(0,10)===ds);
