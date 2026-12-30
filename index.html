@@ -512,7 +512,7 @@ body.onb-open .sheet-bg{z-index:96}body.onb-open .sheet{z-index:97}
 #mc{position:fixed;inset:0;z-index:95;background:radial-gradient(120% 60% at 50% 0%,#2a2214 0%,#000 55%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px);animation:mcIn .45s cubic-bezier(.2,.8,.2,1) both}
 #mc.out{animation:mcOut .35s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes mcIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}@keyframes mcOut{to{opacity:0;transform:translateY(24px)}}
-body.mc-open{overflow:hidden} .x-r .x-ck{opacity:0;color:var(--tint);display:flex}.x-r .x-ck svg{width:20px;height:20px}.x-r.on{background:rgba(142,197,255,.12)}.x-r.on .x-ck{opacity:1} #ai-mic.rec{background:rgba(255,69,58,.18);color:#ff6961} #mc.ac{background:radial-gradient(120% 60% at 50% 0%,#2a1416 0%,#000 55%)} #mc.ac .mck-hd svg{stroke:#ff6961} .ac-ends{display:flex;justify-content:space-between;color:var(--l3);font-size:12px;margin:8px 4px 0}
+body.mc-open{overflow:hidden} .x-r .x-ck{opacity:0;color:var(--tint);display:flex}.x-r .x-ck svg{width:20px;height:20px}.x-r.on{background:rgba(142,197,255,.12)}.x-r.on .x-ck{opacity:1} #ai-mic.rec{background:rgba(255,69,58,.18);color:#ff6961} #mc.ac{background:radial-gradient(120% 60% at 50% 0%,#2a1416 0%,#000 55%)} #mc.ac .mck-hd svg{stroke:#ff6961} .emo5{display:flex;gap:6px}.emo5 button{flex:1;min-width:0;border:0;background:var(--bg3);color:var(--l2);border-radius:14px;padding:10px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;transition:transform .15s}.emo5 button i{font-style:normal;font-size:30px;line-height:1;filter:grayscale(.35);opacity:.75}.emo5 button span{font-size:11px;font-weight:600;line-height:1.15;text-align:center;min-height:2.3em;display:flex;align-items:center}.emo5 button.on{background:rgba(142,197,255,.16);box-shadow:0 0 0 1.5px var(--tint);color:var(--tint)}.emo5 button.on i{filter:none;opacity:1;transform:scale(1.12)}.emo5 button:active{transform:scale(.94)}
 .mck-x{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:34px;height:34px;border-radius:17px;border:0;background:rgba(120,120,128,.28);color:var(--l1);display:grid;place-items:center;padding:0;z-index:2;cursor:pointer}
 .mck-x svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.4;fill:none}
 .mck-in{max-width:560px;margin:0 auto}
@@ -852,6 +852,8 @@ if(FRESH)S=DEMO?defaults():emptyState();
 /* nie eingerichtet (kein Onboarding fertig) → leer statt Beispieldaten */
 else if(!DEMO&&!(S.profile&&S.profile.onboarded))S=emptyState();
 function migrate(){
+/* Gereiztheit: alte Skala 1–10 → 5 Smileys (1 = super … 5 = ganz schlimm) */
+((S.health&&S.health.logs&&S.health.logs.irrit)||[]).forEach(e=>{if(!e.e5){if(+e.lvl>0)e.lvl=Math.max(1,Math.min(5,Math.ceil(+e.lvl/2)));e.e5=true}});
 /* alte Einnahme-Pläne (eine Uhrzeit, nur Wochentage) ins neue Format übernehmen */
 S.schedule.forEach(x=>{if(!x.times){x.times=[x.time||'08:00'];x.repeat='weekly';x.every=2;x.start=null;x.end=null;
   Object.values(S.log).forEach(day=>{if(day[x.id]!==undefined){day[x.id+'@'+x.times[0]]=day[x.id];delete day[x.id]}});delete x.time}});
@@ -943,7 +945,7 @@ function syncMerge(a,b){if(a===undefined)return b;if(b===undefined)return a;
   return a}
 /* v101: 3-Wege-Zusammenführen. Basis = zuletzt gemeinsamer Stand pro Schlüssel (IndexedDB 'testtrack-syncbase').
    Nur was seit der Basis auf einem Gerät wirklich geändert wurde, setzt sich durch – ein altes Gerät überschreibt nichts mehr. */
-const APPV=113,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
+const APPV=114,jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),BASE={p:null};
 function baseDb(){return BASE.p||(BASE.p=new Promise(res=>{try{const q=indexedDB.open('testtrack-syncbase',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
 async function baseGet(k){const db=await baseDb();if(!db)return undefined;return new Promise(r=>{try{const q=db.transaction('b').objectStore('b').get(k);q.onsuccess=()=>{try{r(q.result==null?undefined:JSON.parse(q.result))}catch(e){r(undefined)}};q.onerror=()=>r(undefined)}catch(e){r(undefined)}})}
 async function baseSet(o){const db=await baseDb();if(!db)return;return new Promise(r=>{try{const tx=db.transaction('b','readwrite'),s=tx.objectStore('b');for(const k in o)s.put(o[k],k);tx.oncomplete=tx.onerror=tx.onabort=()=>r()}catch(e){r()}})}
@@ -1471,7 +1473,7 @@ function sampleHistory(st){
     (S.health.logs.sleep=S.health.logs.sleep||[]).push({id:uid(),ts:ds+'T08:00',h:slH,q:Math.max(1,Math.min(5,Math.round(slH-3.5+R(-0.6,0.6))))});
     (S.health.logs.water=S.health.logs.water||[]).push({id:uid(),ts:ds+'T12:00',ml:Math.round(R(1500,3400)/50)*50});
     (S.health.logs.caffeine=S.health.logs.caffeine||[]).push({id:uid(),ts:ds+'T07:30',mg:[95,158,190,253,295][i%5],src:'Kaffee'});
-    (S.health.logs.irrit=S.health.logs.irrit||[]).push({id:uid(),ts:ds+'T15:00',lvl:Math.max(1,Math.min(10,Math.round(12.5-slH*1.1+([95,158,190,253,295][i%5]-95)/80-(tday.rest?0:0.8)+R(-1,1)))),note:''});
+    (S.health.logs.irrit=S.health.logs.irrit||[]).push({id:uid(),ts:ds+'T15:00',lvl:Math.max(1,Math.min(5,Math.round((12.5-slH*1.1+([95,158,190,253,295][i%5]-95)/80-(tday.rest?0:0.8)+R(-1,1))/2))),note:'',e5:true});
     (S.health.logs.mood=S.health.logs.mood||[]).push({id:uid(),ts:ds+'T08:00',energy:Math.max(1,Math.min(10,Math.round(slH*1.5-4.2+(trY?0.5:0)+R(-1.2,1.2)))),stress:Math.max(1,Math.min(10,Math.round(11-slH+R(-1.5,1.5)))),note:''});
     if(i%7===0)(S.health.logs.glucose=S.health.logs.glucose||[]).push({id:uid(),ts:ds+'T07:00',v:Math.round(R(4.6,5.8)*10)/10,note:''});
     if(i%2===0)(S.health.logs.digestion=S.health.logs.digestion||[]).push({id:uid(),ts:ds+'T09:00',type:[3,4,4,5,4][i%5],feel:3+i%3,sym:i%6===0?['Blähungen']:[]});
@@ -1581,9 +1583,9 @@ const MET={
   digestion:{name:'Verdauung',icon:'leaf',col:'#30d158',agg:'avg',main:'feel',unit:'/5',
     fields:[{k:'type',l:'Stuhltyp (Bristol)',t:'select',opts:BRISTOL},{k:'feel',l:'Bauchgefühl',t:'scale',max:5},{k:'sym',l:'Beschwerden',t:'chips',opts:['Blähungen','Krämpfe','Völlegefühl','Sodbrennen','Übelkeit']}],
     txt:e=>[e.type?'Typ '+e.type:'',e.feel?'Gefühl '+e.feel+'/5':'',(e.sym||[]).join(', ')].filter(Boolean).join(' · ')||'Eintrag',note:'Bristol-Skala: Typ 3–4 gilt als ideal.'},
-  irrit:{name:'Gereiztheit',icon:'flame',col:'#ff453a',date:true,agg:'avg',main:'lvl',unit:'/10',
-    fields:[{k:'lvl',l:'Wie gereizt? (1 = ganz ruhig, 10 = sehr gereizt)',t:'scale',max:10},{k:'note',l:'Notiz',t:'text',ph:'optional, z.B. warum'}],
-    txt:e=>`${e.lvl??'–'}/10`,note:'1 = ganz ruhig, 10 = sehr gereizt. Die Frage kommt jeden Tag ab 15 Uhr in der App.'},
+  irrit:{name:'Gereiztheit',icon:'flame',col:'#ff453a',date:true,agg:'avg',main:'lvl',unit:'/5',
+    fields:[{k:'lvl',l:'Wie gereizt bist du?',t:'emo'},{k:'note',l:'Notiz',t:'text',ph:'optional, z.B. warum'}],
+    txt:e=>e.lvl?`${IRR[e.lvl-1][0]} ${IRR[e.lvl-1][1]}`:'–',note:'😄 super bis 🤬 ganz schlimm. Die Frage kommt jeden Tag ab 15 Uhr in der App.'},
   soreness:{name:'Muskelkater',icon:'dumbbell',col:'#ff6482',agg:'max',main:'lvl',unit:'/10',
     fields:[{k:'mus',l:'Welche Muskeln?',t:'chips',opts:MUSCLES},{k:'lvl',l:'Stärke',t:'scale',max:10}],
     txt:e=>`${e.lvl??'–'}/10${(e.mus||[]).length?' · '+e.mus.join(', '):''}`}
@@ -1666,6 +1668,7 @@ function entryForm(k,e){const m=MET[k],n=new Date(),now=iso(n)+'T'+pad(n.getHour
     else if(f.t==='text')h+=`<label>${f.l}<input id="h-${f.k}" value="${esc(v??'')}" placeholder="${f.ph||''}"></label>`;
     else if(f.t==='select')h+=`<label>${f.l}<select id="h-${f.k}"><option value="">–</option>${f.opts.map((o,i)=>`<option value="${i+1}" ${+v===i+1?'selected':''}>${o}</option>`).join('')}</select></label>`;
     else if(f.t==='scale')h+=`<div class="lbl">${f.l}</div><div class="scale" id="h-${f.k}" data-v="${v??''}">${Array.from({length:f.max},(_,i)=>`<button type="button" class="${+v===i+1?'on':''}" data-act="h-scale" data-v="${i+1}">${i+1}</button>`).join('')}</div>`;
+    else if(f.t==='emo')h+=`<div class="lbl">${f.l}</div>${emoRow('h-'+f.k,v)}`;
     else if(f.t==='chips')h+=`<div class="lbl">${f.l}</div><div class="chipsel" id="h-${f.k}">${f.opts.map(o=>`<button type="button" class="${(v||[]).includes(o)?'on':''}" data-act="h-chip">${o}</button>`).join('')}</div>`});
   return h}
 
@@ -1697,6 +1700,8 @@ function mcShow(){const ds=iso(new Date()),n=new Date(),sl=HL('sleep').find(x=>x
     <p class="mck-f">Ausschalten: Einstellungen → Morgen-Check</p></div>`;
   document.body.appendChild(o);document.body.classList.add('mc-open')}
 /* ---------- Nachmittags-Frage ab 15:00: Gereiztheit (S.acheck, S.acDay, S.acSkip) ---------- */
+const IRR=[['😄','Super'],['🙂','Gut'],['😐','Geht so'],['😠','Gereizt'],['🤬','Ganz schlimm']];
+const emoRow=(id,v)=>`<div class="emo5" id="${id}" data-v="${v??''}">${IRR.map(([e,l],i)=>`<button type="button" class="${+v===i+1?'on':''}" data-act="h-scale" data-v="${i+1}"><i>${e}</i><span>${l}</span></button>`).join('')}</div>`;
 const acToday=()=>{const n=new Date();return n.getHours()>=15?iso(n):null};
 const acDone=ds=>HL('irrit').some(x=>x.ts.slice(0,10)===ds);
 const acOpen=()=>{const d=acToday();return !!d&&S.acheck!==false&&S.acDay!==d&&!acDone(d)&&S.acSkip===d};
@@ -1707,8 +1712,7 @@ function acShow(){const n=new Date(),ds=iso(n),e=HL('irrit').find(x=>x.ts.slice(
   o.innerHTML=`<button class="mck-x" data-act="ac-later" aria-label="Später">${ico('x')}</button>
   <div class="mck-in"><div class="mck-hd">${ico('flame')}<div><h1>Kurz nachgefragt</h1><span>${DAYS[wd(n)]}, ${n.getDate()}. ${MONTHS[n.getMonth()]}</span></div></div>
     <div class="mck-c"><div class="mck-t" style="color:#ff6961">${ico('flame')}Wie gereizt bist du heute?</div>
-      <div class="scale" id="ac-lvl" data-v="${e.lvl??''}">${Array.from({length:10},(_,i)=>`<button type="button" class="${+e.lvl===i+1?'on':''}" data-act="h-scale" data-v="${i+1}">${i+1}</button>`).join('')}</div>
-      <div class="ac-ends"><span>ganz ruhig</span><span>sehr gereizt</span></div>
+      ${emoRow('ac-lvl',e.lvl)}
       <div class="fgroup" style="margin-top:14px"><label>Notiz<input id="ac-note" value="${esc(e.note||'')}" placeholder="optional"></label></div></div>
     <button class="btn primary full mck-go" data-act="ac-save">${ico('check')}Fertig</button>
     <p class="mck-f">Ausschalten: Einstellungen → Gereiztheit-Frage</p></div>`;
@@ -1860,7 +1864,7 @@ function PdfDoc(title,sub){const pages=[];let p,y;
     note(t){need(20);p.text(40,y,t,7.5,false,GR);y-=14},
     done(){pages.forEach((pg,i)=>{pg.line(40,48,555,48,[.85,.85,.87],.5);pg.text(40,34,'Erstellt mit TestTrack am '+dmy(iso(new Date()))+'. Ersetzt keine ärztliche Beurteilung.',7.5,false,GR);pg.text(555,34,'Seite '+(i+1)+' von '+pages.length,7.5,false,GR,'right')});return buildPdf(pages)}}}
 function metricSection(doc,k,mode,withChart=true){const m=MET[k],days=rangeOf(mode),st=statsOf(days.map(ds=>dayAgg(k,ds))),dec=k==='glucose'||k==='sleep'?1:0;
-  const rows=HL(k).filter(e=>days.includes(e.ts.slice(0,10))).sort((a,b)=>a.ts.localeCompare(b.ts)).map(e=>[DS[wd(parse(e.ts.slice(0,10)))]+', '+dmy(e.ts.slice(0,10)),m.date?'':e.ts.slice(11,16),m.txt(e).replace(/&amp;/g,'&'),e.note||'']);
+  const rows=HL(k).filter(e=>days.includes(e.ts.slice(0,10))).sort((a,b)=>a.ts.localeCompare(b.ts)).map(e=>[DS[wd(parse(e.ts.slice(0,10)))]+', '+dmy(e.ts.slice(0,10)),m.date?'':e.ts.slice(11,16),(k==='irrit'&&e.lvl?e.lvl+'/5 '+IRR[e.lvl-1][1]:m.txt(e)).replace(/&amp;/g,'&'),e.note||'']);
   doc.kpis([['Ø '+(m.agg==='sum'?'pro Tag':m.unit),st?mVal(k,st.avg,dec)+(m.agg==='sum'?' '+mUnit(k):''):'–'],['Minimum',st?mVal(k,st.min,dec):'–'],['Maximum',st?mVal(k,st.max,dec):'–'],['Tage erfasst',st?st.n:0]]);
   if(withChart){const s=seriesOf(mode,ds=>dayAgg(k,ds));doc.bars(s.map(b=>b.v),s.map(b=>b.l),hexRgb(m.col))}
   doc.table([[40,'Datum'],[140,'Zeit'],[180,'Eintrag'],[430,'Notiz']],rows)}
@@ -2199,7 +2203,7 @@ function localReview(f,p){const pts=[],r1=v=>v===null?null:Math.round(v*10)/10;
   if(f.prs.length)pts.push(`Stärker geworden: ${f.prs.slice(0,2).join(', ')}.`);
   if(f.supp.pct!==null)pts.push(`Supplements: ${f.supp.pct} % eingenommen${f.supp.missed.length?` – am meisten vergessen: ${f.supp.missed[0][0]}`:''}.`);
   if(f.sleep!==null)pts.push(`Schlaf: Ø ${fr(f.sleep,1)} h${p&&p.sleep!==null?` (${f.sleep-p.sleep>=0?'+':''}${fr(f.sleep-p.sleep,1)} h zur Vorwoche)`:''}${f.energy!==null?`, Energie Ø ${fr(f.energy,1)}/10`:''}.`);
-  if(f.irrit!==null)pts.push(`Gereiztheit: Ø ${fr(f.irrit,1)}/10${f.irritMax!==null?`, höchster Wert ${f.irritMax}/10`:''}${p&&p.irrit!==null&&p.irrit!==undefined?` (${f.irrit-p.irrit>=0?'+':''}${fr(f.irrit-p.irrit,1)} zur Vorwoche)`:''}.`);
+  if(f.irrit!==null)pts.push(`Gereiztheit: Ø ${fr(f.irrit,1)}/5 ${IRR[Math.min(4,Math.max(0,Math.round(f.irrit)-1))][0]}${f.irritMax!==null?`, schlimmster Tag ${IRR[f.irritMax-1][0]} ${IRR[f.irritMax-1][1]}`:''}${p&&p.irrit!==null&&p.irrit!==undefined?` (${f.irrit-p.irrit>=0?'+':''}${fr(f.irrit-p.irrit,1)} zur Vorwoche)`:''}.`);
   if(f.kcal!==null&&f.kcalGoal)pts.push(`Ernährung: Ø ${Math.round(f.kcal)} von ${Math.round(f.kcalGoal)} kcal${f.protein!==null&&f.proteinGoal?`, Protein ${Math.round(f.protein)}/${Math.round(f.proteinGoal)} g`:''}.`);
   if(f.weight&&f.weight[0]!==f.weight[1])pts.push(`Gewicht: ${fr(f.weight[0],1)} → ${fr(f.weight[1],1)} kg.`);
   let tip='Weiter so – halte den Rhythmus auch nächste Woche.';
@@ -2264,7 +2268,7 @@ Antworte NUR mit JSON: {"title":string,"points":[string],"tip":string}
 - title: max. 5 Wörter.
 - points: 3 bis 5 Punkte, je max. 18 Wörter, mit konkreten Zahlen. Erwähne Auffälligkeiten und Zusammenhänge (z.B. Schlaf und Energie, Fortschritte bei Gewichten, vergessene Supplements).
 - tip: ein konkreter, umsetzbarer Tipp für ${m?'den nächsten Monat':'die nächste Woche'}, max. 20 Wörter.
-- irrit = Gereiztheit (1 = ganz ruhig, 10 = sehr gereizt), irritMax = höchster Tageswert. Wenn vorhanden, IMMER einen Punkt dazu (Durchschnitt, Vergleich zur Vorwoche, evtl. Zusammenhang mit Schlaf/Stress).
+- irrit = Gereiztheit (1 = super, 2 = gut, 3 = geht so, 4 = gereizt, 5 = ganz schlimm), irritMax = höchster Tageswert. Wenn vorhanden, IMMER einen Punkt dazu (Durchschnitt, Vergleich zur Vorwoche, evtl. Zusammenhang mit Schlaf/Stress).
 - Keine medizinischen Diagnosen oder Dosierungsempfehlungen. Felder ohne Daten (null) weglassen.`;
 let rvWs=null;
 const lastWs=()=>addDays(iso(monOf(new Date())),-7);
@@ -2302,7 +2306,7 @@ function monthReviewSheet(ym){rvYm=ym=ym||rvYm||lastYm();S.reviews=S.reviews||{}
 /* ---------- Zusammenhänge (letzte 60 Tage) ---------- */
 function pearson(P){const n=P.length;if(n<3)return null;const mx=P.reduce((a,p)=>a+p[0],0)/n,my=P.reduce((a,p)=>a+p[1],0)/n;let sxy=0,sxx=0,syy=0;P.forEach(([x,y])=>{sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2;syy+=(y-my)**2});return sxx&&syy?sxy/Math.sqrt(sxx*syy):null}
 function scatterSvg(P,col,xl,yl){const W=340,H=170,L=30,R=10,T=10,B=30,xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  const px=(x1-x0)*.08||1,py=(y1-y0)*.12||1;x0-=px;x1+=px;y0-=py;y1+=py;if(yl==='Energie'||yl==='Stress'||yl==='Gereiztheit'){y1=Math.min(y1,10.4);y0=Math.max(y0,.6)}const X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+  const px=(x1-x0)*.08||1,py=(y1-y0)*.12||1;x0-=px;x1+=px;y0-=py;y1+=py;if(yl==='Energie'||yl==='Stress'){y1=Math.min(y1,10.4);y0=Math.max(y0,.6)}if(yl==='Gereiztheit'){y1=Math.min(y1,5.3);y0=Math.max(y0,.7)}const X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
   const n=P.length,mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n,sl=P.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0)/(P.reduce((a,p)=>a+(p[0]-mx)**2,0)||1),ic=my-sl*mx;
   const g=[0,.5,1].map(f=>{const v=y0+(y1-y0)*f;return`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="rgba(235,235,245,.08)"/><text x="${L-5}" y="${(Y(v)+3.5).toFixed(1)}" text-anchor="end">${fr(v,0)}</text>`}).join('');
   return`<svg class="wchart" viewBox="0 0 ${W} ${H}">${g}<text x="${L}" y="${H-14}">${fr(x0+px,1)}</text><text x="${W-R}" y="${H-14}" text-anchor="end">${fr(x1-px,1)}</text><text x="${(L+W-R)/2}" y="${H-1}" text-anchor="middle">${xl} →</text>
@@ -2333,7 +2337,7 @@ function corrSheet(){const d=corrData(),N=5;
     ${card('Schlaf → Gereiztheit',d.I1,'#ff453a','Schlaf (h)','Gereiztheit','Mehr Schlaf, gereizter','Mehr Schlaf, weniger gereizt')}
     ${card('Koffein → Gereiztheit am selben Tag',d.I2,'#ff453a','Koffein (mg)','Gereiztheit','Mehr Koffein, gereizter','Mehr Koffein, weniger gereizt')}
     ${card('Stress → Gereiztheit',d.I3,'#ff453a','Stress','Gereiztheit','Mehr Stress, gereizter','Mehr Stress, weniger gereizt')}
-    ${cmp('Training → Gereiztheit am selben Tag',d.TI,'/10','#ff453a',false,'Mit Training','Ohne Training','An Trainingstagen')}
+    ${cmp('Training → Gereiztheit am selben Tag',d.TI,'/5','#ff453a',false,'Mit Training','Ohne Training','An Trainingstagen')}
     <div class="sf">Ein Zusammenhang heisst nicht automatisch, dass das eine das andere verursacht. Je mehr Tage du einträgst, desto genauer wird es.</div>`);runAnims($('#sheet-c'))}
 
 /* ---------- Arzt-Bericht (PDF): Medikamente/Supplemente mit Einnahmetreue, Injektionen, Blutwerte, Blutdruck, Gewicht, Befinden ---------- */
@@ -2480,7 +2484,7 @@ function renderHome(){
   ${syncWarn()}
   ${(()=>{const n=new Date(),ts=iso(n);if(n.getHours()<19||!eatList(ts).length)return'';const rk=Math.round(goalOf('kcal',ts)-eatenOf(ts,'kcal')),rp=Math.round(goalOf('protein',ts)-eatenOf(ts,'protein'));
     return rk>=250||rp>=20?`<button class="due-card" style="margin-bottom:10px" data-act="go" data-s="meals">${ico('spark')}<div class="f1"><b>Noch offen heute</b><span>${[rk>0?rk+' kcal':'',rp>0?rp+' g Protein':''].filter(Boolean).join(' · ')} bis zum Tagesziel</span></div>${CHEV}</button>`:''})()}
-  ${acOpen()?`<button class="due-card" style="margin-bottom:10px" data-act="ac-open">${ico('flame')}<div class="f1"><b>Gereiztheit eintragen</b><span>Wie gereizt bist du heute? (1–10)</span></div>${CHEV}</button>`:''}${mcOpen()?`<button class="due-card" style="margin-bottom:10px" data-act="mc-open">${ico('sun')}<div class="f1"><b>Morgen-Check offen</b><span>Schlaf, Energie, Stress und Muskelkater eintragen.</span></div>${CHEV}</button>`:''}
+  ${acOpen()?`<button class="due-card" style="margin-bottom:10px" data-act="ac-open">${ico('flame')}<div class="f1"><b>Gereiztheit eintragen</b><span>Wie gereizt bist du heute?</span></div>${CHEV}</button>`:''}${mcOpen()?`<button class="due-card" style="margin-bottom:10px" data-act="mc-open">${ico('sun')}<div class="f1"><b>Morgen-Check offen</b><span>Schlaf, Energie, Stress und Muskelkater eintragen.</span></div>${CHEV}</button>`:''}
   <div class="wk tap" data-act="train-stats">
     <div class="hh"><span class="k" style="color:var(--tint2)">${ico(t.rest?'moon':'dumbbell')}${t.rest?'Restday':'Training'}</span><span class="r">Statistik${CHEV}</span></div>
     <div class="wk-t">${esc(title)}</div>
@@ -4057,8 +4061,8 @@ const A={
   'ac-toggle':()=>{S.acheck=S.acheck===false;save()},
   'ac-open':()=>acShow(),
   'ac-later':()=>{S.acSkip=iso(new Date());save();mcClose();toast('Später eintragen – du findest es in der Übersicht')},
-  'ac-save':()=>{const ds=iso(new Date()),x=$('#ac-lvl'),lvl=x&&x.dataset.v?+x.dataset.v:'';if(lvl===''){alert('Bitte eine Zahl von 1 bis 10 wählen.');return}
-    const note=$('#ac-note').value.trim(),ex=HL('irrit').find(e=>e.ts.slice(0,10)===ds);if(ex)Object.assign(ex,{lvl,note});else HL('irrit').push({id:uid(),ts:ds+'T15:00',lvl,note});
+  'ac-save':()=>{const ds=iso(new Date()),x=$('#ac-lvl'),lvl=x&&x.dataset.v?+x.dataset.v:'';if(lvl===''){alert('Bitte ein Smiley wählen.');return}
+    const note=$('#ac-note').value.trim(),ex=HL('irrit').find(e=>e.ts.slice(0,10)===ds);if(ex)Object.assign(ex,{lvl,note,e5:true});else HL('irrit').push({id:uid(),ts:ds+'T15:00',lvl,note,e5:true});
     S.acDay=ds;delete S.acSkip;save();mcClose();toast('Eingetragen')},
   'mc-later':()=>{S.mcSkip=iso(new Date());save();mcClose();toast('Später eintragen – du findest es in der Übersicht')},
   'mc-none':b=>{const on=!b.classList.contains('on');b.classList.toggle('on',on);$('#mc-sore').style.display=on?'none':'';if(on){$('#mc-sl').dataset.v='';$$('#mc-sl button,#mc-mus button').forEach(x=>x.classList.remove('on'))}},
@@ -4086,7 +4090,8 @@ const A={
   'h-save':b=>{const k=b.dataset.k,m=MET[k],t=$('#h-ts').value;if(!t){alert('Bitte Datum/Zeit angeben.');return}
     const e={ts:m.date?t+'T'+(k==='sleep'&&$('#h-wake')&&$('#h-wake').value?$('#h-wake').value:'08:00'):t.slice(0,16)};
     for(const f of m.fields){const el=$('#h-'+f.k);if(f.t==='num'){const v=el.value.trim();e[f.k]=v===''?'':num(v)}else if(f.t==='text')e[f.k]=el.value.trim();else if(f.t==='select')e[f.k]=el.value?+el.value:'';
-      else if(f.t==='scale')e[f.k]=el.dataset.v?+el.dataset.v:'';else if(f.t==='chips')e[f.k]=$$('#h-'+f.k+' .on').map(x=>x.textContent)}
+      else if(f.t==='scale'||f.t==='emo')e[f.k]=el.dataset.v?+el.dataset.v:'';else if(f.t==='chips')e[f.k]=$$('#h-'+f.k+' .on').map(x=>x.textContent)}
+    if(k==='irrit')e.e5=true;
     if(k==='sleep'&&$('#h-bed')){e.bed=$('#h-bed').value;e.wake=$('#h-wake').value;if(!(e.h>0)){alert('Bitte die Uhrzeiten wählen.');return}}
     if(k==='water'&&e.ml!==''){const u=$('#h-wu').value;S.health.waterUnit=u;e.ml=Math.round(e.ml*WU[u])}
     if(e[m.main]===''||e[m.main]===undefined){alert('Bitte '+m.fields.find(f=>f.k===m.main).l+' angeben.');return}
